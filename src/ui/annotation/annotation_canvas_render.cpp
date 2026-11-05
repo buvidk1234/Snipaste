@@ -13,7 +13,8 @@ namespace snipaste::ui
 
 void AnnotationCanvas::paintEvent(QPaintEvent *event)
 {
-    const QImage display = displayImage();
+    const bool vectorPreview = graphicsProxyWidget() != nullptr;
+    const QImage display = vectorPreview ? m_image : displayImage();
 
     QPainter painter(this);
     if (!testAttribute(Qt::WA_TranslucentBackground))
@@ -24,10 +25,24 @@ void AnnotationCanvas::paintEvent(QPaintEvent *event)
     const QRectF localFrame = frame.translated(-QPointF(m_coordinateOrigin));
     if (m_backgroundVisible)
         paintBackground(painter, display, localFrame);
+    if (!m_annotationsVisible)
+        return;
     const qreal scale = frame.width() / qMax(1, m_image.width());
     painter.save();
     painter.translate(localFrame.topLeft());
     painter.scale(scale, scale);
+    if (vectorPreview)
+    {
+        QVector<Shape> shapes = m_document.shapes();
+        if (m_textEditing && m_textShapeIndex >= 0)
+            shapes.removeAt(m_textShapeIndex);
+        annotation::AnnotationRenderer(m_image.size()).drawAnnotations(painter, m_image, shapes, m_effectCache.get());
+    }
+    if (m_previewOnly)
+    {
+        painter.restore();
+        return;
+    }
     if (m_dragging)
     {
         Shape preview = currentShape();

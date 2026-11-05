@@ -70,8 +70,66 @@ class PasteEditorView final : public QGraphicsView
     {
         painter->save();
         painter->resetTransform();
+        if (m_owner->m_selectionThumbnailDragging && m_owner->m_selectionThumbnailMoved)
+        {
+            const QRect selection = QRect(m_owner->m_selectionThumbnailOrigin,
+                                          m_owner->m_selectionThumbnailCurrent).normalized();
+            painter->setPen(QPen(QColor(255, 210, 70, 235), 1, Qt::DashLine));
+            painter->setBrush(Qt::NoBrush);
+            const QRect clipped = selection.intersected(m_owner->rect());
+            if (!clipped.isEmpty())
+                painter->drawRect(clipped.adjusted(0, 0, -1, -1));
+        }
         m_owner->paintBorder(*painter);
         painter->restore();
+    }
+
+    void mousePressEvent(QMouseEvent *event) override
+    {
+        if (isInteractive() && event->button() == Qt::LeftButton)
+            QGraphicsView::mousePressEvent(event);
+        else
+            m_owner->mousePressEvent(event);
+    }
+
+    void mouseMoveEvent(QMouseEvent *event) override
+    {
+        if (isInteractive() && !m_owner->m_pressed && !m_owner->m_selectionThumbnailCandidate)
+            QGraphicsView::mouseMoveEvent(event);
+        else
+        {
+            m_owner->mouseMoveEvent(event);
+            viewport()->setCursor(m_owner->cursor());
+        }
+    }
+
+    void mouseReleaseEvent(QMouseEvent *event) override
+    {
+        if (isInteractive() && !m_owner->m_pressed && !m_owner->m_selectionThumbnailCandidate)
+            QGraphicsView::mouseReleaseEvent(event);
+        else
+            m_owner->mouseReleaseEvent(event);
+    }
+
+    void mouseDoubleClickEvent(QMouseEvent *event) override
+    {
+        if (isInteractive())
+            QGraphicsView::mouseDoubleClickEvent(event);
+        else
+            m_owner->mouseDoubleClickEvent(event);
+    }
+
+    void wheelEvent(QWheelEvent *event) override
+    {
+        if (isInteractive())
+            QGraphicsView::wheelEvent(event);
+        else
+            m_owner->wheelEvent(event);
+    }
+
+    void contextMenuEvent(QContextMenuEvent *event) override
+    {
+        m_owner->contextMenuEvent(event);
     }
 
   private:
@@ -88,8 +146,9 @@ void PasteWindow::createEditor()
     m_editor->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_editor->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_editor->setStyleSheet(QStringLiteral("QGraphicsView { background: transparent; border: none; }"));
-    m_editor->setAlignment(Qt::AlignCenter);
-    m_editor->setAttribute(Qt::WA_TransparentForMouseEvents);
+    m_editor->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    m_editor->setTransformationAnchor(QGraphicsView::NoAnchor);
+    m_editor->setResizeAnchor(QGraphicsView::NoAnchor);
     m_editor->installEventFilter(this);
     m_editor->viewport()->installEventFilter(this);
     auto *scene = new QGraphicsScene(m_editor);
@@ -102,7 +161,6 @@ void PasteWindow::createEditor()
     m_canvas->installEventFilter(this);
     m_canvasProxy = scene->addWidget(m_canvas);
     m_canvasProxy->setGraphicsEffect(new PasteColorEffect);
-    m_editor->hide();
 
     m_toolbar = new QFrame(this, Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint);
     m_toolbar->setObjectName(QStringLiteral("pasteToolbar"));
@@ -141,6 +199,7 @@ void PasteWindow::createEditor()
     stack->addWidget(m_annotationOptions, 0, Qt::AlignLeft);
     m_annotationOptions->hide();
     auto *group = new QButtonGroup(m_toolbar);
+    group->setObjectName(QStringLiteral("annotationTools"));
     group->setExclusive(false);
     const qreal compact = qMin<qreal>(1, qMax<qreal>(0, (screen()->availableGeometry().width() - 40) / 576.0));
     const auto button = [actions, row, compact](CaptureIcon icon, const QString &name, const QString &shortcut) {
@@ -186,7 +245,6 @@ void PasteWindow::createEditor()
                 m_annotationOptions->showPage(b->property("toolNumber").toInt() - 1);
                 m_canvas->setTool(static_cast<AnnotationCanvas::Tool>(b->property("annotationTool").toInt()));
             }
-            m_editor->setAttribute(Qt::WA_TransparentForMouseEvents, !checked);
             m_annotationOptions->setVisible(checked);
             updateEditorGeometry();
             setFocus();
@@ -194,7 +252,7 @@ void PasteWindow::createEditor()
         return b;
     };
     auto *shapes = tool(CaptureIcon::Shapes, QStringLiteral("形状"), AnnotationCanvas::Tool::Rectangle, 1, QString());
-    auto *lines = tool(CaptureIcon::Line, QStringLiteral("线条"), AnnotationCanvas::Tool::Line, 2, QString());
+    auto *lines = tool(CaptureIcon::Arrow, QStringLiteral("线条"), AnnotationCanvas::Tool::Arrow, 2, QString());
     const auto choices = [this](QToolButton *b, const QList<QPair<QString, AnnotationCanvas::Tool>> &items) {
         auto *menu = new QMenu(b);
         for (const auto &item : items)
@@ -376,11 +434,13 @@ void PasteWindow::updateEditorGeometry()
     const QTransform rotation = QTransform().rotate(90 * m_rotationQuarterTurns);
     const QTransform flip = QTransform::fromScale(m_flipHorizontal ? -1 : 1, m_flipVertical ? -1 : 1);
     const QTransform orientation = rotation * flip;
-    m_canvasProxy->setTransform(orientation);
-    const QRectF bounds = m_canvasProxy->mapRectToScene(m_canvas->rect());
-    m_editor->setSceneRect(bounds);
-    m_editor->setTransform(QTransform::fromScale(width() / bounds.width(), height() / bounds.height()));
-    m_editor->centerOn(bounds.center());
+    const QRectF sourceBounds(m_canvas->rect());
+    const QRectF bounds = orientation.mapRect(sourceBounds);
+    // Normalize the image origin in the same transform used for annotation
+    // input, avoiding negative scrollbar rounding after rotation or mirroring.
+    m_editor->setSceneRect(sourceBounds);
+    m_editor->setTransform(orientation * QTransform::fromTranslate(-bounds.x(), -bounds.y()) *
+                          QTransform::fromScale(width() / bounds.width(), height() / bounds.height()));
     const qreal ratio = m_disableDpiScaling ? 1.0 : devicePixelRatioF();
     const bool nativeSize = qAbs(width() * ratio - m_image.width()) < 0.5 &&
                             qAbs(height() * ratio - m_image.height()) < 0.5;
@@ -390,7 +450,21 @@ void PasteWindow::updateEditorGeometry()
     effect->inverted = m_inverted;
     effect->setEnabled(m_grayscale || m_inverted);
     effect->update();
-    m_editor->setVisible(isVisible() && m_showToolbar && m_showAnnotations && !m_selectionThumbnailCandidate);
+    const auto tools = m_toolbar->findChild<QButtonGroup *>(QStringLiteral("annotationTools"));
+    bool activeTool = false;
+    if (tools)
+        for (auto *button : tools->buttons())
+            activeTool |= button->isChecked();
+    const bool editing = m_showToolbar && m_showAnnotations && activeTool;
+    m_editor->setInteractive(editing);
+    m_canvas->setPreviewOnly(!editing);
+    m_canvas->setAnnotationsVisible(m_showAnnotations);
+    if (!editing)
+    {
+        setCursor(Qt::ArrowCursor);
+        m_editor->viewport()->setCursor(Qt::ArrowCursor);
+    }
+    m_editor->setVisible(isVisible());
     m_toolbar->setWindowFlag(Qt::WindowStaysOnTopHint, m_alwaysOnTop);
     m_toolbar->setVisible(isVisible() && m_showToolbar && !m_clickThrough);
     if (!m_toolbar->isVisible())
@@ -499,36 +573,8 @@ void PasteWindow::startScrollCapture()
 bool PasteWindow::eventFilter(QObject *watched, QEvent *event)
 {
     auto *widget = qobject_cast<QWidget *>(watched);
-    if (m_editor && watched == m_editor->viewport())
-    {
-        if (event->type() == QEvent::ContextMenu)
-        {
-            auto *context = static_cast<QContextMenuEvent *>(event);
-            QContextMenuEvent forwarded(context->reason(), widget->mapTo(this, context->pos()),
-                                        context->globalPos(), context->modifiers());
-            contextMenuEvent(&forwarded);
-            return true;
-        }
-        if (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::MouseMove ||
-            event->type() == QEvent::MouseButtonRelease)
-        {
-            auto *mouse = static_cast<QMouseEvent *>(event);
-            const bool start = event->type() == QEvent::MouseButtonPress && mouse->button() == Qt::RightButton &&
-                mouseModifierMatches(mouseAction(14, QStringLiteral("无")), mouse->modifiers()) &&
-                mouseAction(15, QStringLiteral("鼠标右键拖拽")) == QStringLiteral("鼠标右键拖拽");
-            if (start || m_selectionThumbnailCandidate)
-            {
-                QMouseEvent forwarded(mouse->type(), widget->mapTo(this, mouse->position().toPoint()),
-                    mouse->globalPosition(), mouse->button(), mouse->buttons(), mouse->modifiers());
-                if (event->type() == QEvent::MouseButtonPress) mousePressEvent(&forwarded);
-                else if (event->type() == QEvent::MouseMove) mouseMoveEvent(&forwarded);
-                else mouseReleaseEvent(&forwarded);
-                return true;
-            }
-        }
-    }
     if (event->type() == QEvent::Wheel && m_showToolbar && m_canvas &&
-        !m_editor->testAttribute(Qt::WA_TransparentForMouseEvents) && widget &&
+        m_editor->isInteractive() && widget &&
         (widget == m_toolbar || m_toolbar->isAncestorOf(widget)))
     {
         QApplication::sendEvent(m_canvas, event);

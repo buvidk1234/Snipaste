@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.28)
 
 project(snipaste
-    VERSION 0.1.6
+    VERSION 0.1.7
     DESCRIPTION "Open source screenshot, pin and annotation tool"
     LANGUAGES CXX
 )
@@ -27,20 +27,20 @@ if(SNIPASTE_RELEASE_VERSION MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+-(.+)$")
 endif()
 set(SNIPASTE_UPDATE_REPOSITORY "buvidk1234/snipaste" CACHE STRING "GitHub repository hosting update releases")
 
-# Keep Ninja header tracking correct with localized MSVC console output.
+# Ninja matches /showIncludes output byte for byte. Probe with the same source
+# encoding flags as compilation and leave the localized prefix undecoded.
 if(MSVC AND CMAKE_GENERATOR MATCHES "Ninja")
     set(snipaste_dependency_probe_dir "${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/snipaste-dependency-probe")
     file(MAKE_DIRECTORY "${snipaste_dependency_probe_dir}")
     file(WRITE "${snipaste_dependency_probe_dir}/snipaste-dependency-probe.h" "#pragma once\n")
     file(WRITE "${snipaste_dependency_probe_dir}/probe.cpp" "#include \"snipaste-dependency-probe.h\"\n")
     execute_process(
-        COMMAND "${CMAKE_COMMAND}" -E env "VSLANG=1033"
-            "${CMAKE_CXX_COMPILER}" /nologo /showIncludes /EP
+        COMMAND "${CMAKE_CXX_COMPILER}" /nologo /utf-8 /showIncludes /EP
             "${snipaste_dependency_probe_dir}/probe.cpp"
         OUTPUT_VARIABLE snipaste_dependency_probe_output
         ERROR_VARIABLE snipaste_dependency_probe_error
         RESULT_VARIABLE snipaste_dependency_probe_result
-        ENCODING AUTO
+        ENCODING NONE
     )
     string(REGEX MATCH "(^|[\r\n])([^\r\n]*:)[ \t]+[^\r\n]*snipaste-dependency-probe[.]h"
         snipaste_dependency_probe_match "${snipaste_dependency_probe_output}${snipaste_dependency_probe_error}")
@@ -49,7 +49,6 @@ if(MSVC AND CMAKE_GENERATOR MATCHES "Ninja")
     endif()
     set(CMAKE_CXX_CL_SHOWINCLUDES_PREFIX "${CMAKE_MATCH_2}")
     set(CMAKE_CL_SHOWINCLUDES_PREFIX "${CMAKE_CXX_CL_SHOWINCLUDES_PREFIX}")
-    list(PREPEND CMAKE_CXX_COMPILER_LAUNCHER "${CMAKE_COMMAND}" -E env "VSLANG=1033")
 endif()
 
 if(APPLE)
@@ -621,6 +620,11 @@ if(BUILD_TESTING)
             ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
             TIMEOUT 60)
     endforeach()
+
+    if(WIN32)
+        set_property(TEST paste_editor paste_editor_dpi_1.25 paste_editor_dpi_1.5 paste_editor_dpi_2
+            APPEND PROPERTY ENVIRONMENT "QT_QPA_FONTDIR=$ENV{WINDIR}/Fonts")
+    endif()
 
     qt_add_executable(snipaste_application_tests tests/application_controller_test.cpp)
     target_link_libraries(snipaste_application_tests PRIVATE snipaste_app Qt6::Test)

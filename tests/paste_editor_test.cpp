@@ -3,6 +3,7 @@
 #include "platform/keyboard.h"
 #include "ui/annotation/annotation_canvas.h"
 #include "ui/annotation/annotation_options.h"
+#include "ui/annotation/annotation_renderer.h"
 #include "ui/paste/paste_manager.h"
 #include "ui/paste/paste_window.h"
 #include "ui/snip/snip_overlay.h"
@@ -31,6 +32,7 @@
 #include <QTimer>
 #include <QToolButton>
 #include <QWheelEvent>
+#include <QWindow>
 #include <memory>
 
 using namespace snipaste;
@@ -141,6 +143,12 @@ class PasteEditorTest : public QObject
     void rightDragKeepsCropPositionAndSuppressesMenu();
     void annotationsFinishHideCopyAndUndo();
     void textInputKeepsSpacesAndFinishCommits();
+    void finishedPreviewDoesNotAcceptInput_data();
+    void finishedPreviewDoesNotAcceptInput();
+    void zoomedTextStaysSharpAfterFinishing_data();
+    void zoomedTextStaysSharpAfterFinishing();
+    void finishedPreviewTracksZoom_data();
+    void finishedPreviewTracksZoom();
     void proxyKeepsSourceCoordinatesAfterTransforms();
     void shadowHasVisiblePixelsAndFollowsWindow();
     void movingPinsReusesPaintedSurfaces_data();
@@ -663,6 +671,280 @@ void PasteEditorTest::textInputKeepsSpacesAndFinishCommits()
     QCOMPARE(drawing->document().shapes().size(), 1);
     QCOMPARE(drawing->document().shapes().first().text, QStringLiteral("Hello world"));
     QVERIFY(pin->displayedImage() != baseImage());
+}
+
+void PasteEditorTest::finishedPreviewDoesNotAcceptInput_data()
+{
+    QTest::addColumn<qreal>("zoom");
+    QTest::addColumn<bool>("text");
+    for (int percentage : {100, 200, 400, 1000})
+        for (bool text : {false, true})
+            QTest::newRow(qPrintable(QStringLiteral("%1-%2").arg(percentage).arg(text ? "text" : "pen")))
+                << qreal(percentage) / 100 << text;
+}
+
+void PasteEditorTest::finishedPreviewDoesNotAcceptInput()
+{
+    QFETCH(qreal, zoom);
+    QFETCH(bool, text);
+    QImage source(180, 100, QImage::Format_ARGB32_Premultiplied);
+    source.fill(QColor(38, 42, 49));
+    ui::PasteManager manager;
+    manager.setFlashNew(false);
+    QCoreApplication::processEvents();
+    auto *pin = manager.createPaste(source);
+    pin->scaleBy(zoom);
+    QTest::keyClick(pin, text ? Qt::Key_T : Qt::Key_B);
+    auto *drawing = canvas(pin);
+    auto *editor = drawing->findChild<QPlainTextEdit *>(QStringLiteral("annotationTextEditor"));
+    auto *view = pin->findChild<QGraphicsView *>(QStringLiteral("pasteEditor"));
+    auto *proxy = drawing->graphicsProxyWidget();
+    const auto point = [view, proxy](QPointF source) { return view->mapFromScene(proxy->mapToScene(source)); };
+    auto *window = pin->windowHandle();
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    QTest::mouseMove(pin, point(QPointF(20, 20)));
+    QTest::mouseMove(window, point(QPointF(20, 20)));
+    if (text)
+    {
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, point(QPointF(20, 20)));
+        QVERIFY(editor->isVisible());
+        editor->setPlainText(QStringLiteral("Read only"));
+    }
+    else
+    {
+        QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, point(QPointF(20, 20)));
+        QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, point(QPointF(80, 40)));
+    }
+    auto *toolbar = pin->findChild<QFrame *>(QStringLiteral("pasteToolbar"));
+    auto *finish = toolbar->findChild<QToolButton *>(QStringLiteral("完成编辑"));
+    QTest::mouseMove(finish, finish->rect().center());
+    QTest::mouseMove(toolbar->windowHandle(), finish->mapTo(toolbar, finish->rect().center()));
+    QTest::mouseClick(toolbar->windowHandle(), Qt::LeftButton, Qt::NoModifier,
+                      finish->mapTo(toolbar, finish->rect().center()));
+    QVERIFY(!pin->toolbarVisible());
+    QVERIFY(!editor->isVisible());
+    const auto shapes = drawing->document().shapes();
+    QCOMPARE(shapes.size(), 1);
+    QVERIFY(view->isVisible());
+    QVERIFY(!view->isInteractive());
+    // Route through QWidgetWindow hit testing, including the scene's cached
+    // hover cursor, rather than addressing the parent widget directly.
+    const QPoint start(30, 30);
+    QTest::mouseMove(pin, start);
+    QTest::mouseMove(window, start);
+    QCOMPARE(window->cursor().shape(), Qt::ArrowCursor);
+    QCOMPARE(pin->childAt(start), view->viewport());
+    const QPoint position = pin->pos();
+    const QPoint delta(25, 21);
+    const QPoint end = pin->mapToGlobal(start + delta);
+    QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, start);
+    QTest::mouseMove(window, start + delta);
+    QCOMPARE(pin->pos(), position + delta);
+    QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, pin->mapFromGlobal(end));
+    QCOMPARE(pin->pos(), position + delta);
+    QCOMPARE(drawing->document().shapes(), shapes);
+
+    // A visible preview must also reject events explicitly sent to its scene.
+    QTest::mousePress(view->viewport(), Qt::LeftButton, Qt::NoModifier, point(QPointF(28, 28)));
+    QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, point(QPointF(90, 45)));
+    QVERIFY(!editor->isVisible());
+    QTest::keyClick(view->viewport(), Qt::Key_Delete);
+    QCOMPARE(drawing->document().shapes(), shapes);
+    QVERIFY(!pin->toolbarVisible());
+
+    QTest::keyClick(pin, text ? Qt::Key_T : Qt::Key_B);
+    QVERIFY(pin->toolbarVisible());
+    QTest::mousePress(window, Qt::LeftButton, Qt::NoModifier, point(QPointF(130, 70)));
+    QTest::mouseRelease(window, Qt::LeftButton, Qt::NoModifier, point(QPointF(150, 80)));
+    if (text)
+    {
+        QVERIFY(editor->isVisible());
+        editor->setPlainText(QStringLiteral("Edit again"));
+    }
+    QTest::mouseClick(finish, Qt::LeftButton);
+    QCOMPARE(drawing->document().shapes().size(), shapes.size() + 1);
+}
+
+void PasteEditorTest::zoomedTextStaysSharpAfterFinishing_data()
+{
+    QTest::addColumn<qreal>("zoom");
+    QTest::newRow("200-percent") << qreal(2);
+    QTest::newRow("400-percent") << qreal(4);
+    QTest::newRow("1000-percent") << qreal(10);
+}
+
+void PasteEditorTest::zoomedTextStaysSharpAfterFinishing()
+{
+    QFETCH(qreal, zoom);
+    QImage source(180, 100, QImage::Format_ARGB32_Premultiplied);
+    source.fill(QColor(38, 42, 49));
+    ui::PasteManager manager;
+    manager.setFlashNew(false);
+    manager.setShadowEnabled(false);
+    auto *pin = manager.createPaste(source);
+    pin->scaleBy(zoom);
+    QTest::keyClick(pin, Qt::Key_T);
+    auto *drawing = canvas(pin);
+    drawing->setTextFontSize(14);
+    drawing->setPenColor(QColor(237, 28, 36));
+    QTest::mouseClick(drawing, Qt::LeftButton, Qt::NoModifier, QPoint(20, 20));
+    auto *editor = drawing->findChild<QPlainTextEdit *>(QStringLiteral("annotationTextEditor"));
+    QVERIFY(editor && editor->isVisible());
+    editor->setPlainText(QStringLiteral("123 Sharp"));
+    editor->setCursorWidth(0);
+    const QImage pending = pin->grab().toImage();
+    QVERIFY(!drawing->renderedImage().isNull());
+    QCOMPARE(pin->grab().toImage(), pending);
+    drawing->finishTextInput();
+    drawing->setTool(ui::AnnotationCanvas::Tool::Pen);
+    QCOMPARE(drawing->document().shapes().size(), 1);
+    const QImage editing = pin->grab().toImage();
+    pin->setToolbarVisible(false);
+    const QImage finished = pin->grab().toImage();
+    QCOMPARE(finished, editing);
+
+    // Compare the display against text rasterized at the final screen size.
+    // Enlarging the native-size exported image must not be the display path.
+    QImage sharp(finished.size(), QImage::Format_ARGB32_Premultiplied);
+    sharp.fill(Qt::transparent);
+    QPainter painter(&sharp);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform);
+    painter.scale(qreal(sharp.width()) / source.width(), qreal(sharp.height()) / source.height());
+    painter.drawImage(QPoint(), source);
+    ui::annotation::AnnotationRenderer(source.size()).drawShape(painter, drawing->document().shapes().first());
+    painter.end();
+    const QImage enlargedExport = pin->displayedImage().scaled(sharp.size(), Qt::IgnoreAspectRatio,
+                                                             Qt::SmoothTransformation);
+    const auto error = [](const QImage &a, const QImage &b) {
+        quint64 sum = 0;
+        for (int y = 4; y < a.height() - 4; ++y)
+            for (int x = 4; x < a.width() - 4; ++x)
+                sum += qAbs(a.pixelColor(x, y).red() - b.pixelColor(x, y).red());
+        return sum;
+    };
+    QVERIFY2(error(finished, sharp) < error(finished, enlargedExport),
+             "Committed text was enlarged from a native-size bitmap instead of rasterized at display scale");
+    QCOMPARE(pin->displayedImage().size(), source.size());
+    const QPoint click = pin->rect().center();
+    QTest::mousePress(pin, Qt::RightButton, Qt::NoModifier, click);
+    QCOMPARE(pin->grab().toImage(), finished);
+    QMouseEvent jitter(QEvent::MouseMove, click + QPoint(1, 1), pin->mapToGlobal(click + QPoint(1, 1)),
+                       Qt::NoButton, Qt::RightButton, Qt::NoModifier);
+    QApplication::sendEvent(pin, &jitter);
+    QCOMPARE(pin->grab().toImage(), finished);
+    QTest::mouseRelease(pin, Qt::RightButton, Qt::NoModifier, click + QPoint(1, 1));
+    QCOMPARE(pin->grab().toImage(), finished);
+    bool menuOpened = false;
+    QImage menuFrame;
+    QTimer::singleShot(0, pin, [&] {
+        if (auto *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget()))
+        {
+            menuOpened = true;
+            menuFrame = pin->grab().toImage();
+            menu->close();
+        }
+    });
+    QContextMenuEvent context(QContextMenuEvent::Mouse, click, pin->mapToGlobal(click));
+    QApplication::sendEvent(pin, &context);
+    QVERIFY(menuOpened);
+    QCOMPARE(menuFrame, finished);
+    QCOMPARE(pin->grab().toImage(), finished);
+    const QString artifacts = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    if (!artifacts.isEmpty())
+    {
+        QDir().mkpath(artifacts);
+        const QString prefix = QDir(artifacts).filePath(QStringLiteral("paste-text-%1-").arg(qRound(zoom * 100)));
+        QVERIFY(finished.save(prefix + QStringLiteral("finished.png")));
+        QVERIFY(enlargedExport.save(prefix + QStringLiteral("enlarged-export.png")));
+    }
+}
+
+void PasteEditorTest::finishedPreviewTracksZoom_data()
+{
+    QTest::addColumn<int>("rotation");
+    QTest::addColumn<bool>("mirror");
+    QTest::newRow("normal") << 0 << false;
+    QTest::newRow("rotated") << 1 << false;
+    QTest::newRow("mirrored") << 0 << true;
+}
+
+void PasteEditorTest::finishedPreviewTracksZoom()
+{
+    QFETCH(int, rotation);
+    QFETCH(bool, mirror);
+    const QColor background(38, 42, 49);
+    QImage source(181, 103, QImage::Format_ARGB32_Premultiplied);
+    source.fill(background);
+    ui::PasteManager manager;
+    manager.setFlashNew(false);
+    manager.setShadowEnabled(false);
+    auto *pin = manager.createPaste(source);
+    pin->restoreTransform(rotation, mirror, false, false, false, 2.0, false, true);
+    QTest::keyClick(pin, Qt::Key_T);
+    auto *drawing = canvas(pin);
+    drawing->setTextFontSize(14);
+    drawing->setPenColor(QColor(237, 28, 36));
+    QTest::mouseClick(drawing, Qt::LeftButton, Qt::NoModifier, QPoint(24, 36));
+    drawing->findChild<QPlainTextEdit *>(QStringLiteral("annotationTextEditor"))->setPlainText(QStringLiteral("123"));
+    pin->setToolbarVisible(false);
+    const auto shapes = drawing->document().shapes();
+    QCOMPARE(shapes.size(), 1);
+    auto *view = pin->findChild<QGraphicsView *>(QStringLiteral("pasteEditor"));
+    const auto textBounds = [](const QImage &image) {
+        QRect bounds;
+        for (int y = 0; y < image.height(); ++y)
+        {
+            const auto *row = reinterpret_cast<const QRgb *>(image.constScanLine(y));
+            for (int x = 0; x < image.width(); ++x)
+                if (qRed(row[x]) > qGreen(row[x]) + 60)
+                    bounds |= QRect(x, y, 1, 1);
+        }
+        return bounds;
+    };
+    const QTransform orientation = QTransform().rotate(90 * rotation) *
+                                   QTransform::fromScale(mirror ? -1 : 1, 1);
+    const QRectF bounds = orientation.mapRect(QRectF(source.rect()));
+    for (qreal zoom : {2.2, 2.42, 3.7, 1.4, 1.0, 4.0, 10.0, 1.1})
+    {
+        pin->scaleBy(zoom / pin->scale());
+        QVERIFY(view->isVisible());
+        QVERIFY(!view->isInteractive());
+        pin->repaint();
+        QApplication::processEvents();
+        // QWidget::grab() lays out hidden children before painting and can
+        // conceal a stale viewport size. Inspect the actual window surface.
+        auto *surface = pin->backingStore()->paintDevice();
+        QCOMPARE(surface->devType(), int(QInternal::Image));
+        const QImage frame = static_cast<QImage *>(surface)->convertToFormat(QImage::Format_ARGB32_Premultiplied);
+        QImage expected(frame.size(), QImage::Format_ARGB32_Premultiplied);
+        expected.fill(Qt::transparent);
+        QPainter painter(&expected);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setRenderHint(QPainter::SmoothPixmapTransform);
+        painter.setTransform(orientation * QTransform::fromTranslate(-bounds.x(), -bounds.y()) *
+            QTransform::fromScale(frame.width() / bounds.width(), frame.height() / bounds.height()));
+        painter.drawImage(QPoint(), source);
+        ui::annotation::AnnotationRenderer(source.size()).drawShape(painter, shapes.first());
+        painter.end();
+        const QRect actualText = textBounds(frame), expectedText = textBounds(expected);
+        const QByteArray context = QByteArray::number(zoom) + ": actual " +
+            QByteArray::number(actualText.x()) + "," + QByteArray::number(actualText.y()) + "; expected " +
+            QByteArray::number(expectedText.x()) + "," + QByteArray::number(expectedText.y());
+        QVERIFY2(!actualText.isEmpty(), context.constData());
+        QVERIFY2((actualText.topLeft() - expectedText.topLeft()).manhattanLength() <= 2, context.constData());
+        QVERIFY2((actualText.bottomRight() - expectedText.bottomRight()).manhattanLength() <= 2, context.constData());
+        for (int x = 1; x < frame.width() - 1; ++x)
+        {
+            QCOMPARE(frame.pixelColor(x, 1), background);
+            QCOMPARE(frame.pixelColor(x, frame.height() - 2), background);
+        }
+        for (int y = 1; y < frame.height() - 1; ++y)
+        {
+            QCOMPARE(frame.pixelColor(1, y), background);
+            QCOMPARE(frame.pixelColor(frame.width() - 2, y), background);
+        }
+    }
 }
 
 void PasteEditorTest::proxyKeepsSourceCoordinatesAfterTransforms()

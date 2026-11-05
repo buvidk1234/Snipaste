@@ -124,7 +124,7 @@ void PasteWindow::editSize()
     width->setValue(qMax(1, this->width()));
     height->setValue(qMax(1, this->height()));
     auto *scale = new QDoubleSpinBox(&dialog);
-    scale->setRange(0.1, 5.0);
+    scale->setRange(0.1, 10.0);
     scale->setDecimals(2);
     scale->setSingleStep(0.05);
     scale->setValue(m_scale);
@@ -140,7 +140,7 @@ void PasteWindow::editSize()
     // percentage based changes.
     const auto updateScaleFromWidth = [this, width, scale, ratio] {
         if (m_image.width() > 0)
-            scale->setValue(qBound(0.1, qreal(width->value()) * ratio / m_image.width(), 5.0));
+            scale->setValue(qBound(0.1, qreal(width->value()) * ratio / m_image.width(), 10.0));
     };
     QObject::connect(
         width, qOverload<int>(&QSpinBox::valueChanged), &dialog, [this, width, height, updateScaleFromWidth] {
@@ -152,7 +152,7 @@ void PasteWindow::editSize()
         });
     if (dialog.exec() != QDialog::Accepted)
         return;
-    m_scale = qBound<qreal>(0.1, scale->value(), 5.0);
+    m_scale = qBound<qreal>(0.1, scale->value(), 10.0);
     m_thumbnailMode = false;
     rebuildImage();
 }
@@ -525,7 +525,7 @@ void PasteWindow::contextMenuEvent(QContextMenuEvent *event)
         bool ok = false;
         const double percentage = QInputDialog::getDouble(
             this, QStringLiteral("\u81ea\u5b9a\u4e49\u7f29\u653e"),
-            QStringLiteral("\u7f29\u653e\u767e\u5206\u6bd4:"), m_scale * 100.0, 10.0, 500.0, 1, &ok);
+            QStringLiteral("\u7f29\u653e\u767e\u5206\u6bd4:"), m_scale * 100.0, 10.0, 1000.0, 1, &ok);
         if (ok)
         {
             m_scale = percentage / 100.0;

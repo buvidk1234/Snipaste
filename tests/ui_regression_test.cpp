@@ -164,6 +164,8 @@ private slots:
     void pasteOutlineSurvivesFlashAndZoom();
     void pasteDisplayKeepsNativePixels_data();
     void pasteDisplayKeepsNativePixels();
+    void pasteWheelShowsScaleAndAllowsTenfoldZoom();
+    void pasteTenfoldScaleSurvivesRestoreAndThumbnail();
     void pasteSelectionClipboardSize_data();
     void pasteSelectionClipboardSize();
     void pasteCaptureOriginAndClipboardIsolation();
@@ -3279,6 +3281,92 @@ void UiRegressionTest::pasteOutlineSurvivesFlashAndZoom()
     QCOMPARE(pin->scale(), qreal(0.1));
     saveFrame(QStringLiteral("small"));
     QCOMPARE(pin->sourceImage(), source);
+}
+
+void UiRegressionTest::pasteWheelShowsScaleAndAllowsTenfoldZoom()
+{
+    QImage source(80, 60, QImage::Format_RGB32);
+    source.fill(QColor(38, 42, 49));
+    ui::PasteManager manager;
+    manager.setFlashNew(false);
+    auto *pin = manager.createPaste(source);
+    const auto scroll = [pin](int delta) {
+        const QPointF point(pin->rect().center());
+        QWheelEvent wheel(point, pin->mapToGlobal(point.toPoint()), {}, QPoint(0, delta),
+                          Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QApplication::sendEvent(pin, &wheel);
+        QVERIFY(wheel.isAccepted());
+    };
+    scroll(120);
+    auto *indicator = pin->findChild<QLabel *>(QStringLiteral("pasteScaleIndicator"));
+    QVERIFY(indicator);
+    QVERIFY(indicator->isVisible());
+    QCOMPARE(indicator->text(), QStringLiteral("大小: 110%"));
+    QVERIFY(indicator->testAttribute(Qt::WA_TransparentForMouseEvents));
+    QVERIFY(indicator->isWindow());
+    QCOMPARE(indicator->pos(), pin->mapToGlobal(QPoint(4, 4)));
+    for (int step = 0; step < 30; ++step)
+        scroll(120);
+    QCOMPARE(pin->scale(), 10.0);
+    QCOMPARE(indicator->text(), QStringLiteral("大小: 1000%"));
+    QCOMPARE(pin->size(), QSize(qRound(800 / pin->devicePixelRatioF()), qRound(600 / pin->devicePixelRatioF())));
+    QCOMPARE(pin->sourceImage(), source);
+    QCOMPARE(pin->displayedImage(), source);
+    const QString artifacts = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    if (!artifacts.isEmpty())
+    {
+        QDir().mkpath(artifacts);
+        QPixmap preview = pin->grab();
+        QPainter painter(&preview);
+        painter.drawPixmap(QPoint(4, 4), indicator->grab());
+        painter.end();
+        QVERIFY(preview.save(QDir(artifacts).filePath(QStringLiteral("paste-scale-1000.png"))));
+    }
+    QTRY_VERIFY_WITH_TIMEOUT(!indicator->isVisible(), 1500);
+    pin->setToolbarVisible(true);
+    scroll(-120);
+    QCOMPARE(indicator->text(), QStringLiteral("大小: 909%"));
+    QVERIFY(indicator->isVisible());
+    QVERIFY(indicator->visibleRegion().contains(indicator->rect().center()));
+    manager.hideAll();
+    QVERIFY(!indicator->isVisible());
+    manager.showAll();
+    QVERIFY(!indicator->isVisible());
+}
+
+void UiRegressionTest::pasteTenfoldScaleSurvivesRestoreAndThumbnail()
+{
+    QImage source(80, 60, QImage::Format_RGB32);
+    source.fill(Qt::cyan);
+    ui::PasteManager manager;
+    manager.setFlashNew(false);
+    auto *pin = manager.createPaste(source);
+    pin->restoreTransform(0, false, false, false, false, 10.0, false, true);
+    pin->showExisting();
+    QCOMPARE(pin->scale(), 10.0);
+    pin->setThumbnailMode(true);
+    QVERIFY(pin->scale() < 1.0);
+    pin->setThumbnailMode(false);
+    QCOMPARE(pin->scale(), 10.0);
+    pin->scaleBy(2.0);
+    QCOMPARE(pin->scale(), 10.0);
+    pin->setThumbnailMode(true);
+    QTest::mouseDClick(pin, Qt::LeftButton);
+    QCOMPARE(pin->scale(), 10.0);
+    QCOMPARE(manager.pasteClipboard({}), pin);
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    manager.saveState(directory.path());
+    manager.destroyAll();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    ui::PasteManager restored;
+    restored.setFlashNew(false);
+    restored.loadState(directory.path());
+    restored.showAll();
+    const auto windows = restored.windowsInGroup(0);
+    QCOMPARE(windows.size(), 1);
+    QCOMPARE(windows.first()->scale(), 10.0);
+    QCOMPARE(windows.first()->sourceImage(), source);
 }
 
 void UiRegressionTest::pasteDisplayKeepsNativePixels_data()

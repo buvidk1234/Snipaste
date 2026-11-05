@@ -27,6 +27,8 @@ class AnnotationRenderer
 public:
     explicit AnnotationRenderer(QSize imageSize) : m_imageSize(imageSize) {}
     QImage render(const QImage &image, const QVector<Shape> &shapes, EffectCache *cache = nullptr) const;
+    void drawAnnotations(QPainter &painter, const QImage &image, const QVector<Shape> &shapes,
+                         EffectCache *cache = nullptr) const;
     void drawShape(QPainter &painter, const Shape &shape, qreal scale = 1.0) const;
     // Unrotated, unerased pen/marker points, kept in one compositing operation.
     void drawStroke(QPainter &painter, const Shape &shape,
@@ -34,9 +36,12 @@ public:
     void drawEffect(QPainter &painter, const QImage &source, const Shape &shape) const;
 
 private:
+    void drawAnnotation(QPainter &painter, const QImage &source, const Shape &shape,
+                        EffectCache *cache, qsizetype index) const;
     void drawEffect(QPainter &painter, const QImage &source, const Shape &shape,
                     EffectCache *cache, qsizetype index) const;
     void applyErasedClip(QPainter &painter, const Shape &shape) const;
+    void drawMagnifier(QPainter &painter, const QImage &source, const Shape &shape) const;
     QSize m_imageSize;
 };
 

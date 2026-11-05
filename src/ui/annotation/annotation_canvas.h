@@ -87,6 +87,14 @@ class AnnotationCanvas final : public QWidget
     // The snipping overlay already draws the committed desktop and marks.
     // Painting that background again in a child can change fractional-DPI sampling.
     void setBackgroundVisible(bool visible) { m_backgroundVisible = visible; update(); }
+    void setAnnotationsVisible(bool visible)
+    {
+        if (m_annotationsVisible != visible) { m_annotationsVisible = visible; update(); }
+    }
+    void setPreviewOnly(bool enabled)
+    {
+        if (m_previewOnly != enabled) { m_previewOnly = enabled; update(); }
+    }
     EffectShape effectShape() const { return m_effectShape; }
     void setAutoSelectOnCreation(bool enabled) { m_autoSelectOnCreation = enabled; }
     // Re-apply the cursor after the parent capture overlay has switched
@@ -194,6 +202,8 @@ class AnnotationCanvas final : public QWidget
 
     QImage m_image;
     bool m_backgroundVisible = true;
+    bool m_previewOnly = false;
+    bool m_annotationsVisible = true;
     QSizeF m_logicalImageSize;
     bool m_hasFixedLogicalSize = false;
     QPoint m_coordinateOrigin;

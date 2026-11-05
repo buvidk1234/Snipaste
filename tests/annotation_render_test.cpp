@@ -67,6 +67,7 @@ class AnnotationRenderTest : public QObject
     Q_OBJECT
   private slots:
     void effectDependencies();
+    void previewPreservesEffectLayers();
     void effectBudgetAndSourceChanges();
     void strokePreview_data();
     void strokePreview();
@@ -83,6 +84,29 @@ class AnnotationRenderTest : public QObject
     void arrowPreviewTransforms();
     void arrowIcons();
 };
+
+void AnnotationRenderTest::previewPreservesEffectLayers()
+{
+    const QImage source = sourceImage();
+    const AnnotationRenderer renderer(source.size());
+    const auto original = layers();
+    auto text = area(Tool::Text, {70, 60}, {200, 100});
+    text.text = QStringLiteral("123 Sharp");
+    text.fontSize = 20;
+    text.textOutlineWidth = 1;
+    text.textOutlineColor = Qt::white;
+    for (qsizetype index = 0; index <= original.size(); ++index)
+    {
+        auto shapes = original;
+        shapes.insert(index, text);
+        const QImage reference = renderer.render(source, shapes);
+        QImage preview = source.convertToFormat(QImage::Format_ARGB32_Premultiplied);
+        QPainter painter(&preview);
+        renderer.drawAnnotations(painter, source, shapes);
+        painter.end();
+        QCOMPARE(preview, reference);
+    }
+}
 
 void AnnotationRenderTest::effectDependencies()
 {

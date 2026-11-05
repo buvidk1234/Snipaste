@@ -699,6 +699,81 @@ void AnnotationRenderer::drawEffect(QPainter &painter, const QImage &sourceFrame
         cache->store(index, std::move(generated));
 }
 
+void AnnotationRenderer::drawMagnifier(QPainter &painter, const QImage &image, const Shape &shape) const
+{
+    const QRectF target = magnifierTargetRect(shape);
+    if (target.width() < 2.0 || target.height() < 2.0)
+        return;
+    QRectF source = shape.sourceRect;
+    if (source.isEmpty()) {
+        source = QRectF(target.center().x() - target.width() / 4.0,
+                        target.center().y() - target.height() / 4.0,
+                        target.width() / 2.0,
+                        target.height() / 2.0);
+    }
+    const QRectF unclippedSource = source;
+    source = source.intersected(QRectF(image.rect()));
+    if (source.isEmpty())
+        return;
+    painter.save();
+    applyErasedClip(painter, shape);
+    if (shape.effectShape == EffectShape::Ellipse) {
+        QPainterPath clip;
+        clip.addEllipse(target);
+        painter.setClipPath(clip, Qt::IntersectClip);
+    } else if (shape.cornerRadius > 0.0) {
+        QPainterPath clip;
+        clip.addRoundedRect(target, shape.cornerRadius, shape.cornerRadius);
+        painter.setClipPath(clip, Qt::IntersectClip);
+    } else {
+        painter.setClipRect(target, Qt::IntersectClip);
+    }
+    // Map the source centre onto the target centre, including clipped sources.
+    annotation::paintMagnifiedRegion(painter, image, unclippedSource, target);
+    painter.restore();
+    Shape outline = shape;
+    outline.sourceRect = source;
+    drawShape(painter, outline, 1.0);
+}
+
+void AnnotationRenderer::drawAnnotation(QPainter &painter, const QImage &source, const Shape &shape,
+                                        EffectCache *cache, qsizetype index) const
+{
+    if (shape.tool == Tool::Magnifier)
+        drawMagnifier(painter, source, shape);
+    else if (shape.tool == Tool::Mosaic || shape.tool == Tool::Blur)
+        drawEffect(painter, source, shape, cache, index);
+    else
+        drawShape(painter, shape);
+}
+
+void AnnotationRenderer::drawAnnotations(QPainter &painter, const QImage &image,
+                                          const QVector<Shape> &shapes, EffectCache *cache) const
+{
+    if (cache)
+        cache->beginFrame(image, shapes, m_imageSize);
+    // Only pixel effects need a native-size composition of preceding layers.
+    // Text and geometry go straight to the display painter at its final zoom.
+    const bool needsComposition = std::any_of(shapes.cbegin(), shapes.cend(), [](const Shape &shape) {
+        return shape.tool == Tool::Mosaic || shape.tool == Tool::Blur || shape.tool == Tool::Magnifier;
+    });
+    QImage composition;
+    QPainter compositor;
+    if (needsComposition) {
+        composition = image.convertToFormat(QImage::Format_ARGB32_Premultiplied);
+        compositor.begin(&composition);
+        compositor.setRenderHint(QPainter::Antialiasing);
+    }
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing);
+    for (qsizetype index = 0; index < shapes.size(); ++index) {
+        drawAnnotation(painter, composition, shapes.at(index), cache, index);
+        if (compositor.isActive())
+            drawAnnotation(compositor, composition, shapes.at(index), cache, index);
+    }
+    painter.restore();
+}
+
 QImage AnnotationRenderer::render(const QImage &image, const QVector<Shape> &shapes, EffectCache *cache) const
 {
     if (cache)
@@ -706,56 +781,8 @@ QImage AnnotationRenderer::render(const QImage &image, const QVector<Shape> &sha
     QImage result = image.convertToFormat(QImage::Format_ARGB32_Premultiplied);
     QPainter painter(&result);
     painter.setRenderHint(QPainter::Antialiasing, true);
-    for (qsizetype index = 0; index < shapes.size(); ++index) {
-        const Shape &shape = shapes.at(index);
-        if (shape.tool == Tool::Magnifier) {
-            const QRectF target = magnifierTargetRect(shape);
-            if (target.width() < 2.0 || target.height() < 2.0)
-                continue;
-            QRectF source = shape.sourceRect;
-            if (source.isEmpty()) {
-                source = QRectF(target.center().x() - target.width() / 4.0,
-                                target.center().y() - target.height() / 4.0,
-                                target.width() / 2.0,
-                                target.height() / 2.0);
-            }
-            const QRectF unclippedSource = source;
-            source = source.intersected(QRectF(result.rect()));
-            if (source.isEmpty())
-                continue;
-            painter.save();
-            applyErasedClip(painter, shape);
-            if (shape.effectShape == EffectShape::Ellipse) {
-                QPainterPath clip;
-                clip.addEllipse(target);
-                painter.setClipPath(clip, Qt::IntersectClip);
-            } else if (shape.cornerRadius > 0.0) {
-                QPainterPath clip;
-                clip.addRoundedRect(target, shape.cornerRadius, shape.cornerRadius);
-                painter.setClipPath(clip, Qt::IntersectClip);
-            } else {
-                painter.setClipRect(target, Qt::IntersectClip);
-            }
-            // Map the source centre onto the target centre.  Drawing the
-            // clipped source directly through this transform avoids the
-            // top-left anchoring and stretching that occurred when a source
-            // rectangle touched the image boundary.
-            annotation::paintMagnifiedRegion(painter, result, unclippedSource, target);
-            painter.restore();
-            Shape outline = shape;
-            outline.sourceRect = source;
-            drawShape(painter, outline, 1.0);
-            continue;
-        }
-        if (shape.tool == Tool::Mosaic || shape.tool == Tool::Blur) {
-            // drawEffect snapshots its affected rectangle before drawing.
-            // Passing the image by reference avoids copying the whole desktop
-            // just to produce that small crop from an active paint device.
-            drawEffect(painter, result, shape, cache, index);
-            continue;
-        }
-        drawShape(painter, shape, 1.0);
-    }
+    for (qsizetype index = 0; index < shapes.size(); ++index)
+        drawAnnotation(painter, result, shapes.at(index), cache, index);
     painter.end();
     return result;
 }

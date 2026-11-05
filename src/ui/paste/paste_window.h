@@ -21,6 +21,7 @@ class QGraphicsView;
 class QGraphicsProxyWidget;
 class QMenu;
 class QPainter;
+class QLabel;
 
 namespace snipaste::core
 {
@@ -150,6 +151,7 @@ class PasteWindow final : public QWidget
     void updateDisplaySize();
     void hidePaste();
     void changeScale(qreal factor);
+    void showScaleIndicator();
     void setAlwaysOnTop(bool enabled);
     void toggleBackgroundMode();
     void toggleThumbnailMode();
@@ -216,6 +218,8 @@ class PasteWindow final : public QWidget
     bool m_flashBorder = false;
     int m_flashStep = 0;
     QTimer m_flashTimer;
+    QLabel *m_scaleIndicator = nullptr;
+    QTimer m_scaleIndicatorTimer;
     bool m_thumbnailMode = false;
     qreal m_scaleBeforeThumbnail = 1.0;
     PasteManager *m_pasteManager = nullptr;
@@ -223,6 +227,7 @@ class PasteWindow final : public QWidget
     bool m_showToolbar = false;
     bool m_showAnnotations = true;
     AnnotationCanvas *m_canvas = nullptr;
+    // Display and annotation input share one live scene and image transform.
     QGraphicsView *m_editor = nullptr;
     QGraphicsProxyWidget *m_canvasProxy = nullptr;
     QFrame *m_toolbar = nullptr;

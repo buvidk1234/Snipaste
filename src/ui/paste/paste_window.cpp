@@ -8,6 +8,7 @@
 #include <QCursor>
 #include <QGraphicsView>
 #include <QGuiApplication>
+#include <QLabel>
 #include <QPainter>
 #include <QScreen>
 #include <QSignalBlocker>
@@ -90,6 +91,8 @@ PasteWindow::PasteWindow(QImage image, QWidget *parent) : QWidget(parent)
     });
 
     setSourceImage(image);
+    createEditor();
+    updateEditorGeometry();
 }
 
 PasteWindow::~PasteWindow()
@@ -430,6 +433,7 @@ void PasteWindow::setBackgroundMode(const QString &mode)
 void PasteWindow::setSmoothScale(bool enabled)
 {
     m_smoothScale = enabled;
+    updateEditorGeometry();
     update();
 }
 
@@ -496,7 +500,7 @@ void PasteWindow::restoreTransform(int rotationQuarterTurns, bool flipHorizontal
     m_flipVertical = flipVertical;
     m_grayscale = grayscale;
     m_inverted = inverted;
-    m_scale = qBound<qreal>(0.1, scale, 5.0);
+    m_scale = qBound<qreal>(0.1, scale, 10.0);
     setBackgroundMode(transparentBackground ? QStringLiteral("透明") : QStringLiteral("伪透明"));
     m_alwaysOnTop = alwaysOnTop;
     rebuildImage();
@@ -517,6 +521,8 @@ bool PasteWindow::event(QEvent *event)
     {
         updateShadow();
         updateToolbarPosition();
+        if (m_scaleIndicator && m_scaleIndicator->isVisible())
+            m_scaleIndicator->move(mapToGlobal(QPoint(4, 4)));
     }
     if (event->type() == QEvent::Show || event->type() == QEvent::Hide ||
         event->type() == QEvent::Resize ||
@@ -526,8 +532,13 @@ bool PasteWindow::event(QEvent *event)
         updateEditorGeometry();
     }
     if (event->type() == QEvent::Hide)
+    {
+        m_scaleIndicatorTimer.stop();
+        if (m_scaleIndicator)
+            m_scaleIndicator->hide();
         if (auto *store = backingStore())
             store->resize(QSize(1, 1));
+    }
     return handled;
 }
 
@@ -542,14 +553,6 @@ void PasteWindow::closeEvent(QCloseEvent *event)
 void PasteWindow::paintEvent(QPaintEvent *)
 {
     QPainter painter(this);
-    // At 100% the backing store already has one device pixel for every
-    // source pixel.  Disabling interpolation in that case keeps fine text
-    // and screenshot edges crisp; interpolation remains enabled for an
-    // intentional zoom or a non-native size.
-    const qreal ratio = m_disableDpiScaling ? 1.0 : devicePixelRatioF();
-    const bool nativeSize = qAbs(qreal(width()) * ratio - qreal(m_image.width())) < 0.5 &&
-                            qAbs(qreal(height()) * ratio - qreal(m_image.height())) < 0.5;
-    painter.setRenderHint(QPainter::SmoothPixmapTransform, m_smoothScale && !nativeSize);
     if (m_backgroundMode == QStringLiteral("白色"))
         painter.fillRect(rect(), QColor(255, 255, 255, 245));
     else if (m_backgroundMode == QStringLiteral("黑色"))
@@ -558,22 +561,6 @@ void PasteWindow::paintEvent(QPaintEvent *)
         painter.fillRect(rect(), m_customBackgroundColor);
     else if (m_backgroundMode != QStringLiteral("透明"))
         painter.fillRect(rect(), QColor(255, 255, 255, 245));
-    if (!m_editor || !m_editor->isVisible())
-        painter.drawImage(rect(), m_image);
-
-    if (m_selectionThumbnailDragging && m_selectionThumbnailMoved)
-    {
-        const QRect selection = QRect(m_selectionThumbnailOrigin, m_selectionThumbnailCurrent).normalized();
-        QPen selectionPen(QColor(255, 210, 70, 235), 1, Qt::DashLine);
-        painter.setPen(selectionPen);
-        painter.setBrush(Qt::NoBrush);
-        const QRect clipped = selection.intersected(rect());
-        if (!clipped.isEmpty())
-            painter.drawRect(clipped.adjusted(0, 0, -1, -1));
-    }
-
-    if (!m_editor || !m_editor->isVisible())
-        paintBorder(painter);
 }
 
 void PasteWindow::paintBorder(QPainter &painter) const
@@ -666,7 +653,7 @@ void PasteWindow::hidePaste()
     if (m_thumbnailMode)
     {
         m_thumbnailMode = false;
-        m_scale = qBound<qreal>(0.1, m_scaleBeforeThumbnail, 5.0);
+        m_scale = qBound<qreal>(0.1, m_scaleBeforeThumbnail, 10.0);
         rebuildImage();
     }
     m_pressed = false;
@@ -687,10 +674,34 @@ void PasteWindow::changeScale(qreal factor)
     const qreal oldHeight = qMax(1, oldGeometry.height());
     const qreal relativeX = qBound<qreal>(0.0, (cursor.x() - oldGeometry.left()) / oldWidth, 1.0);
     const qreal relativeY = qBound<qreal>(0.0, (cursor.y() - oldGeometry.top()) / oldHeight, 1.0);
-    m_scale = qBound<qreal>(0.1, m_scale * factor, 5.0);
+    m_scale = qBound<qreal>(0.1, m_scale * factor, 10.0);
     rebuildImage();
     if (m_wheelCenter)
         move(cursor - QPoint(qRound(relativeX * width()), qRound(relativeY * height())));
+}
+
+void PasteWindow::showScaleIndicator()
+{
+    if (!m_scaleIndicator)
+    {
+        m_scaleIndicator = new QLabel(this, Qt::ToolTip | Qt::FramelessWindowHint |
+            Qt::WindowTransparentForInput | Qt::WindowDoesNotAcceptFocus);
+        m_scaleIndicator->setObjectName(QStringLiteral("pasteScaleIndicator"));
+        m_scaleIndicator->setAttribute(Qt::WA_TransparentForMouseEvents);
+        m_scaleIndicator->setAttribute(Qt::WA_ShowWithoutActivating);
+        m_scaleIndicator->setAttribute(Qt::WA_QuitOnClose, false);
+        m_scaleIndicator->setTextFormat(Qt::PlainText);
+        m_scaleIndicator->setStyleSheet(QStringLiteral(
+            "color: #000000; background: #ffffff; border: 1px solid #808080; padding: 1px 3px;"));
+        m_scaleIndicatorTimer.setSingleShot(true);
+        connect(&m_scaleIndicatorTimer, &QTimer::timeout, m_scaleIndicator, &QWidget::hide);
+    }
+    m_scaleIndicator->setText(QStringLiteral("大小: %1%").arg(qRound(m_scale * 100)));
+    m_scaleIndicator->adjustSize();
+    m_scaleIndicator->move(mapToGlobal(QPoint(4, 4)));
+    m_scaleIndicator->show();
+    m_scaleIndicator->raise();
+    m_scaleIndicatorTimer.start(1000);
 }
 
 void PasteWindow::toggleThumbnailMode()
@@ -700,7 +711,7 @@ void PasteWindow::toggleThumbnailMode()
     if (m_thumbnailMode)
     {
         m_thumbnailMode = false;
-        m_scale = qBound<qreal>(0.1, m_scaleBeforeThumbnail, 5.0);
+        m_scale = qBound<qreal>(0.1, m_scaleBeforeThumbnail, 10.0);
     }
     else
     {
@@ -712,7 +723,7 @@ void PasteWindow::toggleThumbnailMode()
         const qreal scaleY = m_image.height() > 0 ? qreal(target.height()) / m_image.height() : 1.0;
         // Thumbnail dimensions are explicit user preferences and may be
         // smaller than the normal 10% interactive zoom floor.
-        m_scale = qBound<qreal>(0.01, qMin(scaleX, scaleY), 5.0);
+        m_scale = qBound<qreal>(0.01, qMin(scaleX, scaleY), 10.0);
         m_thumbnailMode = true;
     }
     rebuildImage();

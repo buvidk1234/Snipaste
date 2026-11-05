@@ -125,12 +125,14 @@ void PasteWindow::mouseMoveEvent(QMouseEvent *event)
     if (m_selectionThumbnailCandidate && event->buttons().testFlag(Qt::RightButton))
     {
         m_selectionThumbnailCurrent = event->position().toPoint();
-        if ((m_selectionThumbnailCurrent - m_selectionThumbnailOrigin).manhattanLength() >=
+        if (!m_selectionThumbnailDragging &&
+            (m_selectionThumbnailCurrent - m_selectionThumbnailOrigin).manhattanLength() >=
             QApplication::startDragDistance())
         {
             m_selectionThumbnailDragging = true;
             m_selectionThumbnailMoved = true;
             m_suppressContextMenu = true;
+            updateEditorGeometry();
         }
         if (m_selectionThumbnailDragging)
         {
@@ -318,7 +320,7 @@ void PasteWindow::resizeFromPointer(const QPoint &globalPosition)
         scale = qMax<qreal>(0.1, qreal(geometry.width()) * ratio / m_image.width());
     if (vertical)
         scale = qMax<qreal>(scale, qreal(geometry.height()) * ratio / m_image.height());
-    scale = qBound<qreal>(0.1, scale, 5.0);
+    scale = qBound<qreal>(0.1, scale, 10.0);
     const QSize target(qMax(1, qRound(m_image.width() * scale / ratio)),
                        qMax(1, qRound(m_image.height() * scale / ratio)));
     if (m_resizeEdges.testFlag(Qt::LeftEdge))
@@ -381,7 +383,7 @@ void PasteWindow::keyPressEvent(QKeyEvent *event)
         }
         const bool history = modifiers.testFlag(snipaste::platform::primaryModifier()) &&
                              (event->key() == Qt::Key_Z || event->key() == Qt::Key_Y);
-        const bool editing = !m_editor->testAttribute(Qt::WA_TransparentForMouseEvents);
+        const bool editing = m_editor->isInteractive();
         if (history || (editing && plain && (event->key() == Qt::Key_Delete ||
             event->key() == Qt::Key_Backspace || event->key() == Qt::Key_BracketLeft ||
             event->key() == Qt::Key_BracketRight || event->key() == Qt::Key_1 || event->key() == Qt::Key_2)))
@@ -588,6 +590,7 @@ void PasteWindow::wheelEvent(QWheelEvent *event)
     {
         const qreal factor = event->angleDelta().y() > 0 ? 1.1 : 1.0 / 1.1;
         changeScale(factor);
+        showScaleIndicator();
         emit wheelTransformRequested(this, factor, 0.0);
         event->accept();
         return;
