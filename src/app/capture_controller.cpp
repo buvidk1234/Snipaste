@@ -247,6 +247,13 @@ void CaptureController::start(const CaptureRequest &request)
 }
 void CaptureController::configureOverlay(bool superCaptureMode)
 {
+    m_activeOverlay->setAnnotationPreferences(
+        m_config.value(QStringLiteral("annotation/preferences")).toMap());
+    QObject::connect(m_activeOverlay, &snipaste::ui::SnipOverlay::annotationPreferencesChanged, this,
+                     [this](const QVariantMap &preferences) {
+                         m_config.setValue(QStringLiteral("annotation/preferences"), preferences);
+                         m_config.save();
+                     });
     m_activeOverlay->setOcrOptions(
         m_config.value(QStringLiteral("output/ocrEngine"), QStringLiteral("系统自带")).toString(),
         m_config.value(QStringLiteral("output/ocrLanguage"), QStringLiteral("系统默认")).toString());

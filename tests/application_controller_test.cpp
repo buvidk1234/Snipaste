@@ -7,6 +7,7 @@
 #include "platform/windows/single_instance.h"
 #include "platform/windows/capture_target.h"
 #include "ui/paste/paste_window.h"
+#include "ui/annotation/annotation_canvas.h"
 #include "ui/preferences/preferences_dialog.h"
 #include "ui/snip/snip_overlay.h"
 
@@ -27,6 +28,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
+#include <QToolButton>
 #include <QWindow>
 
 #ifdef Q_OS_WIN
@@ -112,6 +114,94 @@ class ApplicationControllerTest final : public QObject
             QCOMPARE(pins().size(), 3);
         }
         QVERIFY(pins().isEmpty());
+    }
+    void annotationPreferencesSurviveRestart()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString configPath = directory.filePath(QStringLiteral("config.ini"));
+        const QStringList arguments{QStringLiteral("snip"), QStringLiteral("--area"),
+                                    QStringLiteral("40,70,280,200")};
+        platform::SingleInstance instance;
+        auto &application = *static_cast<QApplication *>(qApp);
+        {
+            core::ConfigStore config(configPath);
+            configureTest(config, directory.path());
+            app::ApplicationController controller(application, config, instance);
+            QVERIFY(controller.dispatchArguments(arguments, false));
+            ui::SnipOverlay *overlay = nullptr;
+            for (auto *widget : QApplication::topLevelWidgets())
+                if (auto *candidate = qobject_cast<ui::SnipOverlay *>(widget); candidate && candidate->isVisible())
+                    overlay = candidate;
+            QVERIFY(overlay);
+            auto *canvas = overlay->findChild<ui::AnnotationCanvas *>();
+            auto *lines = overlay->findChild<QToolButton *>(QStringLiteral("线条"));
+            QVERIFY(canvas && lines);
+            lines->click();
+            QCOMPARE(canvas->tool(), core::AnnotationTool::Arrow);
+            canvas->setPenColor(QColor(20, 80, 200, 180));
+            canvas->setPenWidth(7);
+            canvas->setPenStyle(Qt::DashLine);
+            canvas->setStartArrowHead(core::ArrowHead::Circle);
+            canvas->setEndArrowHead(core::ArrowHead::Stealth);
+            canvas->setTextBold(true);
+            canvas->setTextFontSize(32);
+            canvas->setTool(core::AnnotationTool::Marker);
+            canvas->setPenColor(Qt::green);
+            canvas->setPenWidth(24);
+            overlay->close(); // Cancelling the screenshot must still remember tool settings.
+        }
+        {
+            core::ConfigStore config(configPath);
+            QVERIFY(config.load());
+            app::ApplicationController controller(application, config, instance);
+            for (int capture = 0; capture < 2; ++capture)
+            {
+                QVERIFY(controller.dispatchArguments(arguments, false));
+                ui::SnipOverlay *overlay = nullptr;
+                for (auto *widget : QApplication::topLevelWidgets())
+                    if (auto *candidate = qobject_cast<ui::SnipOverlay *>(widget); candidate && candidate->isVisible())
+                        overlay = candidate;
+                QVERIFY(overlay);
+                auto *canvas = overlay->findChild<ui::AnnotationCanvas *>();
+                QVERIFY(canvas);
+                overlay->findChild<QToolButton *>(QStringLiteral("线条"))->click();
+                QCOMPARE(canvas->tool(), core::AnnotationTool::Arrow);
+                QCOMPARE(canvas->penColor(), QColor(20, 80, 200, 180));
+                QCOMPARE(canvas->penWidth(), 7.0);
+                QCOMPARE(canvas->annotationStyle().penStyle, Qt::DashLine);
+                QCOMPARE(canvas->startArrowHead(), core::ArrowHead::Circle);
+                QCOMPARE(canvas->endArrowHead(), core::ArrowHead::Stealth);
+                QVERIFY(canvas->annotationStyle().textBold);
+                QCOMPARE(canvas->annotationStyle().fontSize, 32.0);
+                overlay->findChild<QToolButton *>(QStringLiteral("荧光笔"))->click();
+                QCOMPARE(canvas->penColor(), QColor(Qt::green));
+                QCOMPARE(canvas->penWidth(), 24.0);
+                if (capture == 1)
+                {
+                    auto *lines = overlay->findChild<QToolButton *>(QStringLiteral("线条"));
+                    auto *lineAction = lines->menu()->findChild<QAction *>(QStringLiteral("直线"));
+                    QVERIFY(lineAction);
+                    lineAction->trigger();
+                    QCOMPARE(canvas->tool(), core::AnnotationTool::Line);
+                }
+                overlay->close();
+            }
+        }
+        {
+            core::ConfigStore config(configPath);
+            QVERIFY(config.load());
+            app::ApplicationController controller(application, config, instance);
+            QVERIFY(controller.dispatchArguments(arguments, false));
+            ui::SnipOverlay *overlay = nullptr;
+            for (auto *widget : QApplication::topLevelWidgets())
+                if (auto *candidate = qobject_cast<ui::SnipOverlay *>(widget); candidate && candidate->isVisible())
+                    overlay = candidate;
+            QVERIFY(overlay);
+            overlay->findChild<QToolButton *>(QStringLiteral("线条"))->click();
+            QCOMPARE(overlay->findChild<ui::AnnotationCanvas *>()->tool(), core::AnnotationTool::Line);
+            overlay->close();
+        }
     }
     void historyClearBeforeLazyLoadIsPersistent()
     {

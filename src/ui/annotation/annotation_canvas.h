@@ -9,6 +9,7 @@
 #include <QRectF>
 #include <QString>
 #include <QVector>
+#include <QVariantMap>
 #include <QWidget>
 #include <functional>
 #include <memory>
@@ -109,6 +110,8 @@ class AnnotationCanvas final : public QWidget
     // Background shared by the canvas and its parent during text editing.
     QImage displayImage() const;
     core::AnnotationShape annotationStyle() const { return currentShape(); }
+    QVariantMap toolPreferences() const;
+    void setToolPreferences(const QVariantMap &preferences);
     void undo();
     void redo();
     void clearAnnotations();

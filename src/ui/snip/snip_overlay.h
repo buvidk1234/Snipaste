@@ -14,6 +14,7 @@
 #include <QRegion>
 #include <QSize>
 #include <QStringList>
+#include <QVariantMap>
 #include <QWidget>
 #include <functional>
 
@@ -133,6 +134,7 @@ class SnipOverlay final : public QWidget
     void setHideOnFileDialog(bool enabled) { m_hideOnFileDialog = enabled; }
     void setPenTipCount(int count) { m_penTipCount = qBound(1, count, 5); }
     void setAnnotationPalette(const QStringList &palette) { m_annotationPalette = palette; }
+    void setAnnotationPreferences(const QVariantMap &preferences) { m_annotationPreferences = preferences; }
     void setMouseActions(const QString &doubleClickAction, bool doubleClickExit,
                          const QString &middleClickAction, bool middleClickExit, const QString &enterAction,
                          bool enterExit);
@@ -154,6 +156,7 @@ class SnipOverlay final : public QWidget
     bool eventFilter(QObject *watched, QEvent *event) override;
 
   signals:
+    void annotationPreferencesChanged(const QVariantMap &preferences);
     void sessionClosed();
     void screenshotCaptured(const QImage &image);
     void screenshotCapturedWithBackground(const QImage &image, const QImage &background);
@@ -235,6 +238,7 @@ class SnipOverlay final : public QWidget
     // WA_DeleteOnClose is asynchronous, and the image can otherwise remain
     // resident while a popup or a nested event loop is finishing.
     void releaseCaptureResources();
+    void saveAnnotationPreferences();
     // Window hit testing is cheap, while element hit testing may enter the
     // Windows accessibility/UI Automation stack.  Callers that are trying to
     // get the first frame on screen can explicitly skip the latter.
@@ -391,6 +395,7 @@ class SnipOverlay final : public QWidget
     bool m_includeUnsavedHistory = false;
     bool m_autoSelectAnnotations = true;
     bool m_rememberToolColors = true;
+    QVariantMap m_annotationPreferences;
     bool m_freeSelect = true;
     bool m_disableEraserEditing = true;
     bool m_quickResponse = true;

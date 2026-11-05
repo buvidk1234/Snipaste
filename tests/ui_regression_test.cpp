@@ -1692,11 +1692,13 @@ void UiRegressionTest::proGroupedToolsAndStyles()
     }
     auto *lines = overlay->findChild<QToolButton *>(QStringLiteral("线条"));
     QTest::mouseClick(lines, Qt::LeftButton);
+    QCOMPARE(canvas->tool(), Tool::Arrow);
+    QCOMPARE(canvas->startArrowHead(), core::ArrowHead::None);
+    QCOMPARE(canvas->endArrowHead(), core::ArrowHead::Classic);
+    QTest::keyClick(overlay, Qt::Key_Tab);
     QCOMPARE(canvas->tool(), Tool::Line);
     QTest::keyClick(overlay, Qt::Key_Tab);
     QCOMPARE(canvas->tool(), Tool::Arrow);
-    QTest::keyClick(overlay, Qt::Key_Tab);
-    QCOMPARE(canvas->tool(), Tool::Line);
     canvas->setPenColor(Qt::blue);
     canvas->setPenWidth(7);
     QTest::mouseClick(overlay->findChild<QToolButton *>(QStringLiteral("荧光笔")), Qt::LeftButton);

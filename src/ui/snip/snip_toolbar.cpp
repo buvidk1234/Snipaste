@@ -141,7 +141,7 @@ void SnipOverlay::createToolbar()
     };
 
     auto *shapes = tool(CaptureIcon::Shapes, QStringLiteral("形状"), AnnotationCanvas::Tool::Rectangle, 0);
-    auto *lines = tool(CaptureIcon::Line, QStringLiteral("线条"), AnnotationCanvas::Tool::Line, 1);
+    auto *lines = tool(CaptureIcon::Arrow, QStringLiteral("线条"), AnnotationCanvas::Tool::Arrow, 1);
     const auto choices = [this](QToolButton *b, const QList<QPair<QString, AnnotationCanvas::Tool>> &items) {
         auto *menu = new QMenu(b);
         for (const auto &item : items)
@@ -341,6 +341,21 @@ void SnipOverlay::setShowShareButton(bool enabled)
     updateToolbarGeometry();
 }
 
+void SnipOverlay::saveAnnotationPreferences()
+{
+    if (!m_canvas)
+        return;
+    auto preferences = m_canvas->toolPreferences();
+    QVariantMap groups;
+    for (auto *button : m_toolbar->findChild<QButtonGroup *>(QStringLiteral("annotationTools"))->buttons())
+        groups.insert(QString::number(button->property("pageIndex").toInt()), button->property("annotationTool"));
+    preferences.insert(QStringLiteral("groups"), groups);
+    if (preferences == m_annotationPreferences)
+        return;
+    m_annotationPreferences = preferences;
+    emit annotationPreferencesChanged(preferences);
+}
+
 void SnipOverlay::confirmSelection()
 {
     if (m_selection.isEmpty() || m_canvas)
@@ -368,6 +383,14 @@ void SnipOverlay::confirmSelection()
     m_canvas->setRememberToolColors(m_rememberToolColors);
     m_canvas->setFreeSelect(m_freeSelect);
     m_canvas->setDisableEraserEditing(m_disableEraserEditing);
+    m_canvas->setToolPreferences(m_annotationPreferences);
+    const auto groups = m_annotationPreferences.value(QStringLiteral("groups")).toMap();
+    for (auto *button : m_toolbar->findChild<QButtonGroup *>(QStringLiteral("annotationTools"))->buttons())
+    {
+        const auto savedTool = groups.value(QString::number(button->property("pageIndex").toInt()));
+        if (savedTool.isValid())
+            button->setProperty("annotationTool", savedTool);
+    }
     if (m_defaultAnnotation == QStringLiteral("矩形"))
         m_canvas->setTool(AnnotationCanvas::Tool::Rectangle);
     else if (m_defaultAnnotation == QStringLiteral("箭头"))
@@ -392,6 +415,15 @@ void SnipOverlay::confirmSelection()
         m_toolbar->findChild<QToolButton *>(QStringLiteral("重做"))->setEnabled(m_canvas->canRedo());
     });
     m_annotationOptions->setCanvas(m_canvas);
+    const auto rememberTool = [this] {
+        if (!m_canvas)
+            return;
+        for (auto *button : m_toolbar->findChild<QButtonGroup *>(QStringLiteral("annotationTools"))->buttons())
+            if (button->property("pageIndex").toInt() == m_toolOptionsStack->currentIndex())
+                button->setProperty("annotationTool", int(m_canvas->tool()));
+    };
+    connect(m_canvas, &AnnotationCanvas::annotationStyleChanged, this, rememberTool);
+    connect(m_canvas, &AnnotationCanvas::arrowStyleChanged, this, rememberTool);
     connect(m_canvas, &AnnotationCanvas::selectionChanged, this, [this] {
         if (auto *group = m_toolbar->findChild<QButtonGroup *>(QStringLiteral("annotationTools")))
             for (auto *button : group->buttons())
@@ -415,6 +447,7 @@ void SnipOverlay::confirmSelection()
 
 void SnipOverlay::resetSelection()
 {
+    saveAnnotationPreferences();
     if (m_selectionBorder)
         m_selectionBorder->hide();
     invalidateTargetDetection();

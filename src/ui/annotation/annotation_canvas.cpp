@@ -106,6 +106,11 @@ void AnnotationCanvas::setTool(Tool tool)
     if (m_rememberToolColors)
         m_toolStyles.insert(int(m_tool), ToolStyle{m_penColor, m_penWidth, m_penStyle});
     m_tool = tool;
+    if (tool == Tool::Arrow && m_startArrowHead == core::ArrowHead::None && m_endArrowHead == core::ArrowHead::None)
+    {
+        m_arrowStyle = ArrowStyle::End;
+        m_endArrowHead = core::ArrowHead::Classic;
+    }
     if (m_rememberToolColors && m_toolStyles.contains(int(tool)))
     {
         const ToolStyle style = m_toolStyles.value(int(tool));

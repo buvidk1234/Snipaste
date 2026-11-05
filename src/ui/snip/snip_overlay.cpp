@@ -139,6 +139,7 @@ SnipOverlay::SnipOverlay(QScreen *screen, QWidget *parent, bool reusable)
 
 SnipOverlay::~SnipOverlay()
 {
+    saveAnnotationPreferences();
     if (m_scrollCaptureActive)
         cleanupScrollCapture();
     if (m_targetWorker)
@@ -1613,6 +1614,7 @@ void SnipOverlay::closeEvent(QCloseEvent *event)
 
 void SnipOverlay::releaseCaptureResources()
 {
+    saveAnnotationPreferences();
     invalidateTargetDetection();
     setHoverSelection({}, false);
     clearOcrOverlay();
