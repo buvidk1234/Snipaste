@@ -8,6 +8,9 @@
 #endif
 #include "ui/snip/scroll_capture_panel.h"
 #include "ui/snip/scroll_capture_preview.h"
+#ifdef Q_OS_WIN
+#include "platform/windows/window_capture.h"
+#endif
 
 #include <QApplication>
 #include <QClipboard>
@@ -24,6 +27,7 @@
 #include <QTimer>
 
 #ifdef Q_OS_WIN
+#include <qscreen_platform.h>
 #include <windows.h>
 #endif
 
@@ -100,12 +104,22 @@ LRESULT CALLBACK scrollInputHookProc(int code, WPARAM message, LPARAM data)
                 g_scrollMouseDragged = true;
         }
 
-        const bool wheel = message == WM_MOUSEWHEEL || message == WM_MOUSEHWHEEL;
+        const bool verticalWheel = message == WM_MOUSEWHEEL;
+        const bool horizontalWheel = message == WM_MOUSEHWHEEL;
+        const bool wheel = verticalWheel || horizontalWheel;
         const bool dragRelease = message == WM_LBUTTONUP && g_scrollMouseDragged;
-        if ((wheel && isTarget) || dragRelease) {
+        if (((wheel && isTarget) && !(mouse->flags & LLMHF_INJECTED)) || dragRelease) {
+            int direction = 0;
+            if (verticalWheel) {
+                // Windows reports a negative wheel delta while the document
+                // moves down and a positive delta while it moves up.
+                direction = GET_WHEEL_DELTA_WPARAM(mouse->mouseData) < 0 ? 1 : -1;
+            } else if (dragRelease) {
+                direction = mouse->pt.y >= g_scrollMouseDownPoint.y ? 1 : -1;
+            }
             QPointer<SnipOverlay> overlay = g_scrollInputOverlay;
             QMetaObject::invokeMethod(overlay, "scheduleManualScrollCapture",
-                                      Qt::QueuedConnection);
+                                      Qt::QueuedConnection, Q_ARG(int, direction));
         }
         if (message == WM_LBUTTONUP) {
             g_scrollMouseDown = false;
@@ -153,6 +167,77 @@ QString captureStatus(const snipaste::core::VerticalScrollStitcher &stitcher)
         .arg(size.height());
 }
 
+#ifdef Q_OS_WIN
+QRect nativeScreenGeometry(QScreen *screen)
+{
+    if (!screen)
+        return {};
+    HMONITOR monitor = nullptr;
+    if (const auto *native = screen->nativeInterface<QNativeInterface::QWindowsScreen>())
+        monitor = native->handle();
+    if (!monitor)
+        return {};
+    MONITORINFO info{sizeof(MONITORINFO)};
+    if (!GetMonitorInfoW(monitor, &info))
+        return {};
+    return QRect(info.rcMonitor.left, info.rcMonitor.top,
+                 info.rcMonitor.right - info.rcMonitor.left,
+                 info.rcMonitor.bottom - info.rcMonitor.top);
+}
+
+QRect nativeSelectionGeometry(QScreen *screen, const QRect &globalSelection)
+{
+    if (!screen || globalSelection.isEmpty())
+        return globalSelection;
+    const QRect logicalScreen = screen->geometry();
+    const QRect nativeScreen = nativeScreenGeometry(screen);
+    if (logicalScreen.isEmpty() || nativeScreen.isEmpty())
+        return globalSelection;
+    const qreal scaleX = qreal(nativeScreen.width()) / logicalScreen.width();
+    const qreal scaleY = qreal(nativeScreen.height()) / logicalScreen.height();
+    const int left = nativeScreen.left()
+        + qRound((globalSelection.left() - logicalScreen.left()) * scaleX);
+    const int top = nativeScreen.top()
+        + qRound((globalSelection.top() - logicalScreen.top()) * scaleY);
+    const int right = nativeScreen.left()
+        + qRound((qreal(globalSelection.left() - logicalScreen.left())
+                  + globalSelection.width()) * scaleX);
+    const int bottom = nativeScreen.top()
+        + qRound((qreal(globalSelection.top() - logicalScreen.top())
+                  + globalSelection.height()) * scaleY);
+    return QRect(left, top, qMax(1, right - left), qMax(1, bottom - top));
+}
+
+QImage cropScrollViewport(const QImage &window, quintptr targetWindow, QScreen *screen,
+                          const QRect &globalSelection)
+{
+    if (window.isNull())
+        return {};
+    const HWND windowHandle = reinterpret_cast<HWND>(targetWindow);
+    RECT client{};
+    POINT clientOrigin{0, 0};
+    if (!GetClientRect(windowHandle, &client)
+        || !ClientToScreen(windowHandle, &clientOrigin)
+        || client.right <= client.left || client.bottom <= client.top)
+        return {};
+    // GraphicsCaptureItem for an HWND is the client area. Using GetWindowRect
+    // here includes the non-client frame and shifts the saved region.
+    const QRect windowRect(clientOrigin.x, clientOrigin.y,
+                           client.right - client.left, client.bottom - client.top);
+    const QRect nativeSelection = nativeSelectionGeometry(screen, globalSelection);
+    const QRect local = nativeSelection.translated(-windowRect.topLeft());
+    const qreal scaleX = qreal(window.width()) / windowRect.width();
+    const qreal scaleY = qreal(window.height()) / windowRect.height();
+    const int left = qRound(local.left() * scaleX);
+    const int top = qRound(local.top() * scaleY);
+    const int right = qRound((qreal(local.left()) + local.width()) * scaleX);
+    const int bottom = qRound((qreal(local.top()) + local.height()) * scaleY);
+    const QRect pixels(left, top, qMax(1, right - left), qMax(1, bottom - top));
+    const QRect clipped = pixels.intersected(window.rect());
+    return clipped.isEmpty() ? QImage() : window.copy(clipped);
+}
+#endif
+
 } // namespace
 
 void SnipOverlay::startScrollCapture()
@@ -184,16 +269,32 @@ void SnipOverlay::startScrollCapture()
     m_scrollWindow = targetWindow;
     m_scrollGlobalSelection = globalSelection();
     m_scrollOriginalCursor = QCursor::pos();
+#ifdef Q_OS_WIN
+    m_scrollWindowCapture = std::make_unique<platform::WindowsGraphicsCapture>();
+    if (!m_scrollWindowCapture->start(m_scrollWindow)) {
+        m_scrollWindowCapture.reset();
+        m_scrollWindow = 0;
+        m_scrollCaptureActive = false;
+        QMessageBox::information(this, QStringLiteral("滚动截图"),
+                                 QStringLiteral("当前系统无法启用 Windows Graphics Capture。"));
+        return;
+    }
+#endif
     m_scrollStitcher.clear();
     m_scrollCaptureCount = 0;
     m_scrollUnchangedAttempts = 0;
+    m_scrollMatchRetryCount = 0;
+    m_scrollPendingDirection = 1;
+    m_scrollFrameDirection = 1;
+    m_scrollInputPending = false;
+    m_scrollStreamAdded = false;
     m_scrollAutoRunning = false;
     m_scrollCaptureBusy = false;
     m_scrollCaptureActive = true;
 
     m_scrollManualTimer = new QTimer(this);
     m_scrollManualTimer->setSingleShot(true);
-    m_scrollManualTimer->setInterval(60);
+    m_scrollManualTimer->setInterval(24);
     connect(m_scrollManualTimer, &QTimer::timeout,
             this, &SnipOverlay::captureScrollFrame);
 
@@ -216,7 +317,6 @@ void SnipOverlay::startScrollCapture()
     m_scrollPreview = new ScrollCapturePreview();
     connect(m_scrollPanel, &ScrollCapturePanel::statusChanged,
             m_scrollPreview, &ScrollCapturePreview::setStatus);
-
     // Hide normal selection toolbars and border resize handles
     m_toolbar->hide();
     if (m_sizeToolbar)
@@ -246,7 +346,7 @@ void SnipOverlay::startScrollCapture()
 #endif
 
     // Capture initial frame
-    QTimer::singleShot(60, this, &SnipOverlay::captureScrollFrame);
+    QTimer::singleShot(24, this, &SnipOverlay::captureScrollFrame);
 #endif
 }
 
@@ -261,31 +361,47 @@ void SnipOverlay::updateScrollCaptureLayout()
     const QRect globalSel = m_scrollGlobalSelection.isEmpty() ? globalSelection() : m_scrollGlobalSelection;
 
     if (m_scrollPreview) {
-        const int prevW = 260;
-        const int prevH = qBound(260, globalSel.height(), qMax(260, bounds.height() - 140));
-        m_scrollPreview->setFixedSize(prevW, prevH);
-
-        int prevX = globalSel.right() + 18;
-        if (prevX + prevW > bounds.right() - 8) {
-            prevX = globalSel.left() - prevW - 18;
-            if (prevX < bounds.left() + 8)
-                prevX = qBound(bounds.left() + 8, globalSel.right() + 18, bounds.right() - prevW - 8);
+        const int margin = 8;
+        const int gap = 18;
+        const int previewWidth = 220;
+        const int maxPreviewHeight = qMax(1, bounds.height() - margin * 2);
+        m_scrollPreview->setPreviewBounds(QSize(previewWidth, maxPreviewHeight));
+        const QSize previewSize = m_scrollPreview->size();
+        if (!previewSize.isEmpty()) {
+            const int rightX = globalSel.right() + gap;
+            const int leftX = globalSel.left() - previewSize.width() - gap;
+            int previewX = rightX;
+            if (rightX + previewSize.width() > bounds.right() - margin
+                && leftX >= bounds.left() + margin)
+                previewX = leftX;
+            const int minPreviewX = bounds.left() + margin;
+            const int maxPreviewX = qMax(minPreviewX,
+                                        bounds.right() - previewSize.width() - margin);
+            previewX = qBound(minPreviewX, previewX, maxPreviewX);
+            const int minPreviewY = bounds.top() + margin;
+            const int maxPreviewY = qMax(minPreviewY,
+                                        bounds.bottom() - previewSize.height() - margin);
+            const int previewY = qBound(minPreviewY, globalSel.top(), maxPreviewY);
+            const QPoint previewPosition(previewX, previewY);
+            if (m_scrollPreview->pos() != previewPosition)
+                m_scrollPreview->move(previewPosition);
         }
-        const int prevY = qBound(bounds.top() + 8, globalSel.top(), bounds.bottom() - prevH - 8);
-        m_scrollPreview->move(prevX, prevY);
     }
 
     if (m_scrollPanel) {
-        m_scrollPanel->adjustSize();
         const int tbW = m_scrollPanel->width();
         const int tbH = m_scrollPanel->height();
-        const int tbX = qBound(bounds.left() + 8,
+        const int minToolbarX = bounds.left() + 8;
+        const int maxToolbarX = qMax(minToolbarX, bounds.right() - tbW - 8);
+        const int tbX = qBound(minToolbarX,
                                globalSel.center().x() - tbW / 2,
-                               bounds.right() - tbW - 8);
+                               maxToolbarX);
         int tbY = globalSel.bottom() + 16;
         if (tbY + tbH > bounds.bottom() - 8)
             tbY = bounds.bottom() - tbH - 8;
-        m_scrollPanel->move(tbX, tbY);
+        const QPoint toolbarPosition(tbX, tbY);
+        if (m_scrollPanel->pos() != toolbarPosition)
+            m_scrollPanel->move(toolbarPosition);
     }
 }
 
@@ -324,18 +440,22 @@ void SnipOverlay::restoreWindowRegion()
 #endif
 }
 
-void SnipOverlay::scheduleManualScrollCapture()
+void SnipOverlay::scheduleManualScrollCapture(int direction)
 {
 #if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
+    Q_UNUSED(direction)
     return;
 #else
     if (!m_scrollCaptureActive || m_scrollAutoRunning
         || !m_scrollManualTimer || !m_scrollPanel)
         return;
+    if (direction != 0)
+        m_scrollPendingDirection = direction < 0 ? -1 : 1;
     if (m_scrollCaptureBusy) {
         // Input during an in-flight capture must delay acceptance, rather
         // than disappear and leave a frame from the middle of a gesture.
         m_scrollStability.reset();
+        m_scrollInputPending = true;
     } else if (!m_scrollManualTimer->isActive()) {
         m_scrollManualTimer->start();
     }
@@ -370,13 +490,11 @@ QImage SnipOverlay::captureScrollViewport() const
 #elif !defined(Q_OS_WIN)
     return {};
 #else
-    QScreen *screen = m_scrollScreen;
-    if (!screen)
-        screen = QGuiApplication::screenAt(m_scrollGlobalSelection.center());
-    if (!screen)
+    if (!m_scrollWindowCapture || !m_scrollWindowCapture->isActive())
         return {};
-
-    return platform::captureScreenRegion(screen, m_scrollGlobalSelection);
+    return cropScrollViewport(m_scrollWindowCapture->latestFrame(), m_scrollWindow,
+                              m_scrollScreen,
+                              m_scrollGlobalSelection);
 #endif
 }
 
@@ -399,7 +517,12 @@ void SnipOverlay::captureScrollFrame()
     }
 
     m_scrollCaptureBusy = true;
-    m_scrollPanel->setBusy(true);
+    m_scrollFrameDirection = m_scrollPendingDirection < 0 ? -1 : 1;
+    m_scrollInputPending = false;
+    m_scrollStreamAdded = false;
+#ifdef Q_OS_WIN
+    m_scrollWindowCapture->discardFrames();
+#endif
     m_scrollStability.reset();
     // ScreenCaptureKit can take longer to produce its first sample. Start
     // the motion budget once that sample exists, so setup cannot consume it.
@@ -408,12 +531,16 @@ void SnipOverlay::captureScrollFrame()
 
 #ifdef Q_OS_WIN
     const HWND target = reinterpret_cast<HWND>(m_scrollWindow);
-    SetForegroundWindow(target);
-    BringWindowToTop(target);
+    const HWND foreground = GetForegroundWindow();
+    const HWND targetRoot = GetAncestor(target, GA_ROOT);
+    if (foreground != target && foreground != targetRoot) {
+        SetForegroundWindow(target);
+        BringWindowToTop(target);
+    }
 #else
     platform::activateMacWindow(m_scrollWindow);
 #endif
-    QTimer::singleShot(40, this, [this, generation] { pollScrollCaptureFrame(generation); });
+    QTimer::singleShot(16, this, [this, generation] { pollScrollCaptureFrame(generation); });
 #endif
 }
 
@@ -422,6 +549,32 @@ void SnipOverlay::pollScrollCaptureFrame(quint64 generation)
     if (generation != m_scrollCaptureGeneration || !m_scrollCaptureActive || !m_scrollPanel)
         return;
     const QImage frame = captureScrollViewport();
+#ifdef Q_OS_WIN
+    const QVector<QImage> windows = m_scrollWindowCapture
+        ? m_scrollWindowCapture->takeFrames() : QVector<QImage>{};
+    bool streamedAdded = false;
+    if (!m_scrollStitcher.size().isEmpty()
+        && !(m_scrollInputPending && m_scrollPendingDirection != m_scrollFrameDirection)) {
+        for (const QImage &window : windows) {
+            const QImage viewport = cropScrollViewport(window, m_scrollWindow, m_scrollScreen,
+                                                       m_scrollGlobalSelection);
+            if (viewport.isNull())
+                continue;
+            const auto result = m_scrollStitcher.append(
+                viewport, m_scrollFrameDirection < 0
+                    ? core::VerticalScrollStitcher::ScrollDirection::Up
+                    : core::VerticalScrollStitcher::ScrollDirection::Down);
+            if (result) {
+                m_scrollStreamAdded = true;
+                streamedAdded = true;
+            }
+        }
+        if (streamedAdded && m_scrollPreview) {
+            m_scrollPreview->setCapture(m_scrollStitcher);
+            updateScrollCaptureLayout();
+        }
+    }
+#endif
     if (!m_scrollSettleElapsed.isValid())
         m_scrollSettleElapsed.start();
     const qint64 elapsed = m_scrollSettleElapsed.elapsed();
@@ -430,7 +583,7 @@ void SnipOverlay::pollScrollCaptureFrame(quint64 generation)
     } else if (elapsed >= 1000) {
         completeScrollCaptureFrame({}, false);
     } else {
-        QTimer::singleShot(40, this, [this, generation] { pollScrollCaptureFrame(generation); });
+        QTimer::singleShot(16, this, [this, generation] { pollScrollCaptureFrame(generation); });
     }
 }
 
@@ -438,32 +591,65 @@ void SnipOverlay::completeScrollCaptureFrame(const QImage &frame, bool settled)
 {
     if (!m_scrollCaptureActive || !m_scrollPanel)
         return;
+    const bool streamed = m_scrollStreamAdded;
+    m_scrollStreamAdded = false;
     m_scrollCaptureBusy = false;
     m_scrollStability.reset();
-    m_scrollPanel->setBusy(false);
     if (!settled || frame.isNull()) {
+        m_scrollMatchRetryCount = 0;
+        if (streamed) {
+            m_scrollPanel->setStatus(captureStatus(m_scrollStitcher));
+            if (!m_scrollAutoRunning && m_scrollInputPending && m_scrollManualTimer
+                && !m_scrollManualTimer->isActive())
+                m_scrollManualTimer->start(24);
+            return;
+        }
         requestAutoScroll(false);
         m_scrollPanel->setStatus(settled ? QStringLiteral("采集画面失败，请重试。")
                                         : QStringLiteral("画面仍在滚动或变化，请停稳后重试；已有长图已保留。"));
         return;
     }
     ++m_scrollCaptureCount;
-    const bool added = m_scrollStitcher.append(frame);
-    if (added && m_scrollPreview)
+    const bool added = m_scrollStitcher.append(
+        frame, m_scrollFrameDirection < 0
+            ? core::VerticalScrollStitcher::ScrollDirection::Up
+            : core::VerticalScrollStitcher::ScrollDirection::Down);
+    if (added && m_scrollPreview) {
         m_scrollPreview->setCapture(m_scrollStitcher);
+        updateScrollCaptureLayout();
+    }
     m_scrollPanel->setStatus(captureStatus(m_scrollStitcher));
 
     using Result = core::VerticalScrollStitcher::AppendResult;
-    const auto result = m_scrollStitcher.lastResult();
+    auto result = m_scrollStitcher.lastResult();
+    // A streamed batch can contain valid frames before the final settled
+    // frame. Keep an unchanged result coalesced, but preserve NoMatch so a
+    // viewport that leaves the already captured area can be reported.
+    if (streamed && result == Result::Unchanged)
+        result = Result::Added;
     if (result == Result::Added) {
         m_scrollUnchangedAttempts = 0;
+        m_scrollMatchRetryCount = 0;
     } else if (result == Result::Unchanged) {
         ++m_scrollUnchangedAttempts;
+        m_scrollMatchRetryCount = 0;
         if (m_scrollAutoRunning && m_scrollUnchangedAttempts >= 3) {
             requestAutoScroll(false);
             m_scrollPanel->setStatus(QStringLiteral("内容连续未变化，已暂停；若页面继续加载，可再次开启自动滚动。"));
         }
     } else {
+        if ((result == Result::NoMatch || result == Result::Ambiguous)
+            && m_scrollMatchRetryCount < 2) {
+            ++m_scrollMatchRetryCount;
+            const quint64 generation = m_scrollCaptureGeneration;
+            QTimer::singleShot(60, this, [this, generation] {
+                if (generation != m_scrollCaptureGeneration || !m_scrollCaptureActive)
+                    return;
+                captureScrollFrame();
+            });
+            return;
+        }
+        m_scrollMatchRetryCount = 0;
         requestAutoScroll(false);
         if (result == Result::HeightLimit) {
             m_scrollPanel->setStatus(QStringLiteral("已达到长图高度上限，请完成或保存。"));
@@ -472,11 +658,15 @@ void SnipOverlay::completeScrollCaptureFrame(const QImage &frame, bool settled)
         } else if (result == Result::Ambiguous) {
             m_scrollPanel->setStatus(QStringLiteral("内容重复或特征不足，无法可靠拼接；已有长图已保留。"));
         } else {
-            m_scrollPanel->setStatus(QStringLiteral("没有匹配到重叠内容；请向上滚回已采集区域，再缓慢向下继续。"));
+            m_scrollPanel->setStatus(QStringLiteral("视图已离开已捕获区域，返回中断位置继续滚动。"));
         }
     }
     if (!m_scrollAutoRunning)
+    {
+        if (m_scrollInputPending && m_scrollManualTimer && !m_scrollManualTimer->isActive())
+            m_scrollManualTimer->start(24);
         return;
+    }
     const quint64 generation = m_scrollCaptureGeneration;
     const bool retryViewport = result == Result::Unchanged;
     QTimer::singleShot(140, this, [this, generation, retryViewport] {
@@ -501,11 +691,13 @@ void SnipOverlay::requestAutoScroll(bool enabled)
     m_scrollAutoRunning = enabled;
     if (enabled)
         m_scrollUnchangedAttempts = 0;
+    if (enabled)
+        m_scrollPendingDirection = 1;
     if (enabled && m_scrollManualTimer)
         m_scrollManualTimer->stop();
     m_scrollPanel->setAutoRunning(enabled);
     if (enabled) {
-        m_scrollPanel->setStatus(QStringLiteral("自动滚动中；可点击“停止自动”暂停。"));
+        m_scrollPanel->setStatus(QStringLiteral("自动滚动中。"));
         if (!m_scrollCaptureBusy) {
             if (m_scrollStitcher.size().isEmpty())
                 captureScrollFrame();
@@ -542,6 +734,15 @@ void SnipOverlay::autoScrollStep()
 bool SnipOverlay::sendScrollStep() const
 {
 #ifdef Q_OS_WIN
+    return sendScrollStep(-WHEEL_DELTA);
+#else
+    return sendScrollStep(0);
+#endif
+}
+
+bool SnipOverlay::sendScrollStep(int wheelDelta) const
+{
+#ifdef Q_OS_WIN
     const HWND target = reinterpret_cast<HWND>(m_scrollWindow);
     if (!IsWindow(target))
         return false;
@@ -552,7 +753,7 @@ bool SnipOverlay::sendScrollStep() const
     INPUT input{};
     input.type = INPUT_MOUSE;
     input.mi.dwFlags = MOUSEEVENTF_WHEEL;
-    input.mi.mouseData = static_cast<DWORD>(-WHEEL_DELTA);
+    input.mi.mouseData = static_cast<DWORD>(wheelDelta);
     return SendInput(1, &input, sizeof(INPUT)) == 1;
 #elif defined(Q_OS_MACOS)
     return platform::postMacScrollStep(m_scrollWindow, m_scrollGlobalSelection.center());
@@ -580,6 +781,9 @@ void SnipOverlay::cleanupScrollCapture()
         m_scrollPreview->deleteLater();
         m_scrollPreview = nullptr;
     }
+#ifdef Q_OS_WIN
+    m_scrollWindowCapture.reset();
+#endif
 #ifdef Q_OS_MACOS
     if (m_scrollOverlay) {
         m_scrollOverlay->hide();
@@ -639,15 +843,14 @@ void SnipOverlay::saveScrollCapture()
 {
     if (!m_scrollCaptureActive)
         return;
-    if (m_scrollPreview)
-        m_scrollPreview->clear();
-    const QImage result = m_scrollStitcher.takeImage();
+    // Keep the session alive while the native save dialog is open. Cancelling
+    // or failing to save should return to the same stitched preview instead
+    // of closing the capture and losing the accumulated image.
+    const QImage result = m_scrollStitcher.image();
     if (result.isNull()) {
         cancelScrollCapture();
         return;
     }
-
-    cleanupScrollCapture();
 
     QString defaultName = snipaste::core::expandOutputFilePattern(
         m_outputFileNamePattern.trimmed().isEmpty()
@@ -662,16 +865,28 @@ void SnipOverlay::saveScrollCapture()
         QStringLiteral("保存长截图"),
         defaultName,
         QStringLiteral("PNG 图片 (*.png);;JPEG 图片 (*.jpg *.jpeg);;所有文件 (*.*)"));
-    if (!path.isEmpty()) {
-        if (result.save(path, nullptr, m_outputImageQuality)) {
-            emit fileSaved(path);
-            emit selectionCaptured(m_scrollGlobalSelection);
-            emit screenshotCaptured(result);
-            emit screenshotCapturedWithBackground(result, {});
-            QApplication::clipboard()->setImage(result);
-            m_outputEmitted = true;
-        }
+    if (path.isEmpty()) {
+        if (m_scrollPanel)
+            m_scrollPanel->setStatus(captureStatus(m_scrollStitcher));
+        return;
     }
+
+    if (!result.save(path, nullptr, m_outputImageQuality)) {
+        if (m_scrollPanel)
+            m_scrollPanel->setStatus(QStringLiteral("保存失败，请重试。"));
+        return;
+    }
+
+    const QRect savedSelection = m_scrollGlobalSelection;
+    if (m_scrollPreview)
+        m_scrollPreview->clear();
+    cleanupScrollCapture();
+    emit fileSaved(path);
+    emit selectionCaptured(savedSelection);
+    emit screenshotCaptured(result);
+    emit screenshotCapturedWithBackground(result, {});
+    QApplication::clipboard()->setImage(result);
+    m_outputEmitted = true;
     close();
 }
 

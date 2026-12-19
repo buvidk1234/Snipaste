@@ -4,6 +4,9 @@
 #include "core/annotation/annotation_document.h"
 #include "core/scroll_stitcher.h"
 #include "core/scroll_capture_stability.h"
+#ifdef Q_OS_WIN
+#include "platform/windows/window_capture.h"
+#endif
 
 #include <QColor>
 #include <QElapsedTimer>
@@ -17,6 +20,7 @@
 #include <QVariantMap>
 #include <QWidget>
 #include <functional>
+#include <memory>
 
 class QScreen;
 class QFrame;
@@ -210,7 +214,7 @@ class SnipOverlay final : public QWidget
     // A manual wheel/scrollbar gesture in the target application is observed
     // outside Qt's event loop. Sample until the viewport has settled; new
     // input also invalidates an in-flight stability observation.
-    Q_INVOKABLE void scheduleManualScrollCapture();
+    Q_INVOKABLE void scheduleManualScrollCapture(int direction = 0);
     void stopScrollInputMonitoring();
     void requestAutoScroll(bool enabled);
     void autoScrollStep();
@@ -224,6 +228,7 @@ class SnipOverlay final : public QWidget
     void restoreWindowRegion();
     QImage captureScrollViewport() const;
     bool sendScrollStep() const;
+    bool sendScrollStep(int wheelDelta) const;
     void restoreScrollCaptureCursor();
     QRect globalSelection() const;
     void drawCapturedCursor(const QScreen *screen);
@@ -429,12 +434,20 @@ class SnipOverlay final : public QWidget
     QPointer<QScreen> m_scrollScreen;
     QRect m_scrollGlobalSelection;
     quintptr m_scrollWindow = 0;
+#ifdef Q_OS_WIN
+    std::unique_ptr<snipaste::platform::WindowsGraphicsCapture> m_scrollWindowCapture;
+#endif
     QPoint m_scrollOriginalCursor;
     bool m_scrollCaptureActive = false;
     bool m_scrollAutoRunning = false;
     bool m_scrollCaptureBusy = false;
     int m_scrollCaptureCount = 0;
     int m_scrollUnchangedAttempts = 0;
+    int m_scrollMatchRetryCount = 0;
+    int m_scrollPendingDirection = 1;
+    int m_scrollFrameDirection = 1;
+    bool m_scrollInputPending = false;
+    bool m_scrollStreamAdded = false;
     quint64 m_scrollCaptureGeneration = 0;
     QElapsedTimer m_scrollSettleElapsed;
     core::ScrollCaptureStability m_scrollStability;

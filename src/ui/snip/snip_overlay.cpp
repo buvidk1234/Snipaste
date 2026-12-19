@@ -207,13 +207,9 @@ void SnipOverlay::beginCapture(QScreen *screen, bool autoCopy, bool captureCurso
     m_screenGeometry = screen->geometry();
     m_singleScreenGeometry = m_screenGeometry;
     setGeometry(m_screenGeometry);
-    if (m_toolbar)
-    {
-        const qreal compact = qMin<qreal>(1, qMax<qreal>(0, (width() - 40) / 576.0));
-        for (auto *button : m_toolbar->findChildren<QToolButton *>())
-            if (button->property("captureActionButton").toBool())
-                button->setFixedSize(qMax(16, int(32 * compact)), 30);
-    }
+    // Keep the action row fixed at the same size on every screen and DPI.
+    // The toolbar is repositioned when the available area changes, so its
+    // controls do not need to shrink as a side effect of screen selection.
     m_background = platform::captureScreen(screen);
     m_background.setDevicePixelRatio(1);
     m_cleanBackground = m_background;
@@ -772,8 +768,6 @@ void SnipOverlay::paintScrollCaptureOverlay(QPainter &painter)
     mask.addRect(rect());
     mask.addRect(m_selection);
     painter.fillPath(mask, m_maskColor);
-    painter.setPen(QPen(QColor(255, 255, 255, 160), 1));
-    painter.drawRect(m_selection.adjusted(0, 0, -1, -1));
 
     const QString prompt = QStringLiteral("滚动页面截取更多内容");
     QFont font = painter.font();
@@ -791,6 +785,7 @@ void SnipOverlay::paintScrollCaptureOverlay(QPainter &painter)
     painter.drawText(textX + 1, textY + 1, prompt);
     painter.setPen(QColor(255, 255, 255, 245));
     painter.drawText(textX, textY, prompt);
+
 }
 
 void SnipOverlay::paintSelectionFrame(QPainter &painter)
@@ -1702,11 +1697,9 @@ void SnipOverlay::updateToolbarGeometry()
         }
     }
 
-    int x = m_selection.right() + 1 - tbWidth;
-    if (insideSelection)
-    {
-        x = m_selection.right() - tbWidth - margin;
-    }
+    // Center the toolbar over the selected region. Keeping this independent
+    // of the toolbar width makes narrow and wide selections feel consistent.
+    int x = m_selection.center().x() - tbWidth / 2;
     x = qBound(8, x, qMax(8, width() - tbWidth - 8));
     y = qBound(8, y, qMax(8, height() - tbHeight - 8));
     m_toolbar->move(x, y);

@@ -389,8 +389,9 @@ void UiRegressionTest::scrollCapturePanelUsesFloatingToolbar()
     ui::ScrollCapturePanel panel;
     panel.show();
     QTRY_VERIFY(panel.isVisible());
-    QCOMPARE(panel.height(), 72);
-    QVERIFY(panel.width() >= 320);
+    QCOMPARE(panel.height(), 48);
+    QVERIFY(panel.width() >= 196);
+    QVERIFY(panel.width() <= 220);
     QVERIFY(panel.findChild<QToolButton *>(QStringLiteral("scrollCaptureEdit")));
     QVERIFY(panel.findChild<QToolButton *>(QStringLiteral("scrollCaptureSave")));
     QVERIFY(panel.findChild<QToolButton *>(QStringLiteral("scrollCaptureFinish")));
@@ -412,8 +413,7 @@ void UiRegressionTest::scrollCapturePreviewShowsStitchedImage()
     ui::ScrollCapturePreview preview;
     preview.show();
     QTRY_VERIFY(preview.isVisible());
-    QCOMPARE(preview.width(), 260);
-    QVERIFY(preview.height() >= 240);
+    preview.setPreviewBounds(QSize(220, 720));
 
     QImage testFrame(300, 600, QImage::Format_ARGB32_Premultiplied);
     testFrame.fill(QColor(240, 242, 245));
@@ -430,11 +430,13 @@ void UiRegressionTest::scrollCapturePreviewShowsStitchedImage()
     QVERIFY(capture.append(testFrame));
     preview.setCapture(capture);
     QCOMPARE(preview.imageSize(), testFrame.size());
-
-    auto *scrollArea = preview.findChild<QScrollArea *>(QStringLiteral("scrollCaptureScrollArea"));
-    QVERIFY(scrollArea);
     auto *imageWidget = preview.findChild<QWidget *>(QStringLiteral("scrollCapturePreviewImage"));
     QVERIFY(imageWidget);
+    QCOMPARE(imageWidget->width(), preview.width());
+    // The initial image fits below the height limit, so it keeps the full
+    // preview width.
+    QCOMPARE(preview.width(), 220);
+    QVERIFY(!preview.findChild<QScrollArea *>(QStringLiteral("scrollCaptureScrollArea")));
     QTRY_VERIFY(!imageWidget->grab().isNull());
 
     const QString recovery = QStringLiteral("没有匹配到重叠内容；请向上滚回已采集区域，再缓慢向下继续。");
@@ -442,8 +444,7 @@ void UiRegressionTest::scrollCapturePreviewShowsStitchedImage()
     auto *status = preview.findChild<QLabel *>(QStringLiteral("scrollCaptureStatus"));
     QVERIFY(status);
     QCOMPARE(status->text(), recovery);
-    QTRY_VERIFY(status->isVisible());
-    QTRY_VERIFY(status->height() >= status->heightForWidth(status->width()));
+    QVERIFY(!status->isVisible());
 
     const QString artifactDir = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
     if (!artifactDir.isEmpty()) {
@@ -458,12 +459,19 @@ void UiRegressionTest::scrollCapturePreviewShowsStitchedImage()
     QVERIFY(capture.append(nextFrame));
     preview.setCapture(capture);
     QCOMPARE(preview.imageSize(), QSize(300, 1000));
+    QCOMPARE(imageWidget->width(), preview.width());
     // Releasing the capture source must not invalidate the visible snapshot.
     capture.clear();
-    QTRY_VERIFY(scrollArea->verticalScrollBar()->maximum() > 0);
-    QTRY_COMPARE(scrollArea->verticalScrollBar()->value(), scrollArea->verticalScrollBar()->maximum());
-    const QImage viewport = scrollArea->viewport()->grab().toImage();
-    QCOMPARE(viewport.pixelColor(viewport.rect().center()), QColor(10, 80, 190));
+    const QImage previewImage = preview.grab().toImage();
+    QVERIFY(!previewImage.isNull());
+    QCOMPARE(previewImage.pixelColor(previewImage.rect().center().x(),
+                                     qMin(previewImage.height() - 1,
+                                          qRound(previewImage.height() * 0.9))),
+             QColor(10, 80, 190));
+    preview.setPreviewBounds(QSize(220, 100));
+    preview.setCapture(capture);
+    QVERIFY(preview.height() <= 100);
+    QVERIFY(preview.width() < 220);
     preview.close();
     preview.clear();
     QVERIFY(preview.imageSize().isEmpty());

@@ -163,8 +163,15 @@ void startMacScrollInputMonitor(QObject *receiver, const QRect &globalSelection)
         }
         const bool wheel = event.type == NSEventTypeScrollWheel && insideSelection;
         const bool dragRelease = event.type == NSEventTypeLeftMouseUp && state->dragged;
-        if (wheel || dragRelease)
-            QMetaObject::invokeMethod(state->receiver, "scheduleManualScrollCapture", Qt::QueuedConnection);
+        if (wheel || dragRelease) {
+            int direction = 0;
+            if (wheel)
+                direction = event.scrollingDeltaY < 0 ? 1 : -1;
+            else
+                direction = point.y() >= state->dragStart.y() ? 1 : -1;
+            QMetaObject::invokeMethod(state->receiver, "scheduleManualScrollCapture",
+                                      Qt::QueuedConnection, Q_ARG(int, direction));
+        }
         if (event.type == NSEventTypeLeftMouseUp) {
             state->mouseDown = false;
             state->dragged = false;

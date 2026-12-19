@@ -66,6 +66,7 @@ else()
         src/platform/windows/global_hotkey.cpp
         src/platform/windows/super_capture.cpp
         src/platform/windows/capture_target.cpp
+        src/platform/windows/window_capture.cpp
     )
 endif()
 
@@ -222,6 +223,7 @@ set(SNIPASTE_PLATFORM_HEADERS
     src/platform/windows/global_hotkey.h
     src/platform/windows/super_capture.h
     src/platform/windows/capture_target.h
+    src/platform/windows/window_capture.h
     src/platform/windows/single_instance.h
     src/platform/keyboard.h
     src/platform/screen_capture.h
@@ -319,7 +321,7 @@ target_include_directories(snipaste_platform PUBLIC src)
 target_link_libraries(snipaste_platform PUBLIC Qt6::Core Qt6::Gui Qt6::Network)
 if(WIN32)
     target_link_libraries(snipaste_platform PUBLIC
-        user32 oleacc ole32 dwmapi uiautomationcore windowsapp)
+        user32 oleacc ole32 dwmapi uiautomationcore windowsapp d3d11 dxgi)
 endif()
 if(APPLE)
     target_link_libraries(snipaste_platform PUBLIC ${SNIPASTE_MAC_FRAMEWORKS})

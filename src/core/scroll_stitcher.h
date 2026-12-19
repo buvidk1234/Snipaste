@@ -7,19 +7,20 @@ class QPainter;
 
 namespace snipaste::core {
 
-// Incrementally combines viewport images captured while a window is scrolled
-// down.  The first frame is kept intact; later frames are aligned by matching
-// their top rows against the bottom of the accumulated image.
+// Incrementally combines viewport images captured while a window is scrolled.
+// The first frame is kept intact. Later frames are aligned against the edge
+// that corresponds to their scroll direction.
 class VerticalScrollStitcher final
 {
 public:
+    enum class ScrollDirection { Down, Up };
     enum class AppendResult { Added, Unchanged, NoMatch, Ambiguous, SizeChanged, HeightLimit, InvalidFrame };
     explicit VerticalScrollStitcher(int maximumHeight = 24000);
 
     void clear();
     // False also includes rejected/ambiguous frames. Callers must inspect
     // lastResult() before treating a non-appended frame as end of scrolling.
-    bool append(const QImage &frame);
+    bool append(const QImage &frame, ScrollDirection direction = ScrollDirection::Down);
 
     // Flatten only for consumers that need a contiguous export. Copies of
     // the returned image remain valid when more frames are appended.

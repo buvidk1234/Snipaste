@@ -99,26 +99,26 @@ ScrollCapturePanel::ScrollCapturePanel(QWidget *parent)
     setAttribute(Qt::WA_MacAlwaysShowToolWindow, true);
 #endif
     setFocusPolicy(Qt::StrongFocus);
-    setFixedHeight(72);
-    setMinimumWidth(320);
+    setFixedHeight(48);
+    setMinimumWidth(0);
 
     setStyleSheet(QStringLiteral(
-        "QWidget#scrollCapturePanel { background: rgba(255,255,255,250); "
-        "border: 1px solid #dfe2e6; border-radius: 14px; }"
-        "QToolButton { background: transparent; border: none; border-radius: 8px; padding: 6px; }"
+        "QWidget#scrollCapturePanel { background: transparent; }"
+        "QToolButton { color: #4b5056; background: transparent; border: none; "
+        "border-radius: 8px; padding: 3px; }"
         "QToolButton:hover { background: #f0f2f5; }"
         "QToolButton:pressed { background: #e5e8eb; }"
-        "QToolButton:disabled { opacity: 0.45; }"));
+        "QToolButton:disabled { color: #a6abb2; }"));
 
     auto *shadow = new QGraphicsDropShadowEffect(this);
-    shadow->setBlurRadius(20);
-    shadow->setOffset(0, 5);
+    shadow->setBlurRadius(18);
+    shadow->setOffset(0, 4);
     shadow->setColor(QColor(0, 0, 0, 65));
     setGraphicsEffect(shadow);
 
     auto *layout = new QHBoxLayout(this);
-    layout->setContentsMargins(18, 8, 18, 8);
-    layout->setSpacing(20);
+    layout->setContentsMargins(11, 6, 11, 6);
+    layout->setSpacing(14);
     layout->setAlignment(Qt::AlignCenter);
 
     const auto makeActionButton = [this](const QString &name, const QString &tip, const QIcon &icon) {
@@ -126,8 +126,8 @@ ScrollCapturePanel::ScrollCapturePanel(QWidget *parent)
         button->setObjectName(name);
         button->setToolTip(tip);
         button->setIcon(icon);
-        button->setIconSize(QSize(28, 28));
-        button->setFixedSize(50, 50);
+        button->setIconSize(QSize(22, 22));
+        button->setFixedSize(36, 36);
         button->setFocusPolicy(Qt::NoFocus);
         return button;
     };
@@ -205,7 +205,7 @@ void ScrollCapturePanel::paintEvent(QPaintEvent *event)
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setPen(QPen(QColor(223, 226, 230), 1));
     painter.setBrush(QColor(255, 255, 255, 250));
-    painter.drawRoundedRect(rect().adjusted(0, 0, -1, -1), 14, 14);
+    painter.drawRoundedRect(rect().adjusted(0, 0, -1, -1), 12, 12);
 }
 
 void ScrollCapturePanel::keyPressEvent(QKeyEvent *event)

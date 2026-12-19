@@ -85,7 +85,7 @@ const uchar *VerticalScrollStitcher::scanLine(int y) const
     return strip.pixels.constScanLine(y - strip.top);
 }
 
-bool VerticalScrollStitcher::append(const QImage &source)
+bool VerticalScrollStitcher::append(const QImage &source, ScrollDirection direction)
 {
     m_lastResult = AppendResult::InvalidFrame;
     if (source.isNull())
@@ -114,8 +114,11 @@ bool VerticalScrollStitcher::append(const QImage &source)
         m_lastResult = AppendResult::HeightLimit;
         return false;
     }
-    const auto match = matchScrollFrame(frame, m_size.height(), [this](int y) {
-        return reinterpret_cast<const QRgb *>(scanLine(y));
+    const bool prepend = direction == ScrollDirection::Up;
+    const QImage matchFrame = prepend ? frame.mirrored(false, true) : frame;
+    const auto match = matchScrollFrame(matchFrame, m_size.height(), [this, prepend](int y) {
+        const int row = prepend ? m_size.height() - 1 - y : y;
+        return reinterpret_cast<const QRgb *>(scanLine(row));
     });
     using Status = ScrollFrameMatch::Status;
     switch (match.status) {
@@ -131,11 +134,20 @@ bool VerticalScrollStitcher::append(const QImage &source)
     case Status::Matched:
         break;
     }
-    const int copyHeight = qMin(m_maximumHeight - m_size.height(), frame.height() - match.overlap);
-    QImage strip = frame.copy(0, match.overlap, frame.width(), copyHeight);
+    const int copyHeight = qMin(m_maximumHeight - m_size.height(),
+                                matchFrame.height() - match.overlap);
+    QImage strip = matchFrame.copy(0, match.overlap, matchFrame.width(), copyHeight);
+    if (prepend)
+        strip = strip.mirrored(false, true);
     if (strip.isNull())
         return false;
-    m_strips.append({m_size.height(), std::move(strip)});
+    if (prepend) {
+        for (auto &existing : m_strips)
+            existing.top += copyHeight;
+        m_strips.prepend({0, std::move(strip)});
+    } else {
+        m_strips.append({m_size.height(), std::move(strip)});
+    }
     m_size.rheight() += copyHeight;
     m_image = {};
     m_lastOverlap = match.overlap;

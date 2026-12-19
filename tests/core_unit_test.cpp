@@ -46,6 +46,7 @@ class CoreUnitTest final : public QObject
     void scrollMatchesContentBetweenSampleColumns();
     void scrollMatchesLowContrastContent();
     void scrollMatchesWithSmallPixelChanges();
+    void scrollMatchesBothDirections();
     void scrollCaptureWaitsForStableFrames();
     void annotationGesturesAndHistory();
     void annotationTranslationPreservesRedo();
@@ -671,6 +672,27 @@ void CoreUnitTest::scrollMatchesWithSmallPixelChanges()
     QVERIFY(stitcher.append(moved));
     QCOMPARE(stitcher.lastOverlap(), 57);
     QCOMPARE(stitcher.image(), source.copy(0, 0, 96, 103));
+}
+
+void CoreUnitTest::scrollMatchesBothDirections()
+{
+    const QImage source = scrollSource(QSize(96, 240));
+    VerticalScrollStitcher stitcher;
+    QVERIFY(stitcher.append(source.copy(0, 80, 96, 80)));
+    QVERIFY(stitcher.append(source.copy(0, 120, 96, 80),
+                            VerticalScrollStitcher::ScrollDirection::Down));
+    QCOMPARE(stitcher.image(), source.copy(0, 80, 96, 120));
+    QVERIFY(stitcher.append(source.copy(0, 40, 96, 80),
+                            VerticalScrollStitcher::ScrollDirection::Up));
+    QCOMPARE(stitcher.image(), source.copy(0, 40, 96, 160));
+    QVERIFY(stitcher.append(source.copy(0, 0, 96, 80),
+                            VerticalScrollStitcher::ScrollDirection::Up));
+    QCOMPARE(stitcher.image(), source.copy(0, 0, 96, 200));
+    QVERIFY(!stitcher.append(source.copy(0, 120, 96, 80),
+                             VerticalScrollStitcher::ScrollDirection::Down));
+    QVERIFY(stitcher.append(source.copy(0, 160, 96, 80),
+                            VerticalScrollStitcher::ScrollDirection::Down));
+    QCOMPARE(stitcher.image(), source.copy(0, 0, 96, 240));
 }
 
 QTEST_MAIN(CoreUnitTest)

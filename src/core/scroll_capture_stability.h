@@ -25,7 +25,7 @@ public:
             m_stableSince = elapsedMs;
             return false;
         }
-        return m_stableSince >= 0 && elapsedMs - m_stableSince >= 80;
+        return m_stableSince >= 0 && elapsedMs - m_stableSince >= 48;
     }
 
 private:
