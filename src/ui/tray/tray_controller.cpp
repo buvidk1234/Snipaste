@@ -11,53 +11,10 @@
 #include <QFileInfo>
 #include <QKeySequence>
 #include <QMenu>
-#include <QPainter>
-#include <QPainterPath>
 #include <QStyle>
 #include <QSystemTrayIcon>
 
 namespace snipaste::ui {
-
-namespace {
-
-QIcon makeTrayIcon()
-{
-    QIcon icon;
-    for (const int size : {16, 24, 32, 48}) {
-        QPixmap pixmap(size, size);
-        pixmap.fill(Qt::transparent);
-        QPainter painter(&pixmap);
-        painter.setRenderHint(QPainter::Antialiasing);
-        const QRectF body(size * 0.10, size * 0.10, size * 0.78, size * 0.78);
-        painter.setPen(QPen(QColor("#7d8790"), qMax(1, size / 16)));
-        painter.setBrush(QColor("#ffffff"));
-        painter.drawRoundedRect(body, size * 0.12, size * 0.12);
-
-        // Four-color Snipaste-like mark. The green badge indicates that the
-        // background resident helper is active, matching the reference tray
-        // affordance without relying on an external icon file.
-        const QRectF mark(size * 0.21, size * 0.19, size * 0.52, size * 0.52);
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(QColor("#2f82d2"));
-        painter.drawRect(QRectF(mark.left(), mark.top(), mark.width() / 2, mark.height() / 2));
-        painter.setBrush(QColor("#e36354"));
-        painter.drawRect(QRectF(mark.center().x(), mark.top(), mark.width() / 2, mark.height() / 2));
-        painter.setBrush(QColor("#f0bf45"));
-        painter.drawRect(QRectF(mark.left(), mark.center().y(), mark.width() / 2, mark.height() / 2));
-        painter.setBrush(QColor("#58b85e"));
-        painter.drawRect(QRectF(mark.center().x(), mark.center().y(), mark.width() / 2, mark.height() / 2));
-
-        painter.setBrush(QColor("#36b34a"));
-        painter.drawEllipse(QRectF(size * 0.56, size * 0.58, size * 0.30, size * 0.30));
-        painter.setPen(QPen(Qt::white, qMax(1, size / 12), Qt::SolidLine, Qt::RoundCap));
-        painter.drawLine(QPointF(size * 0.63, size * 0.73), QPointF(size * 0.69, size * 0.78));
-        painter.drawLine(QPointF(size * 0.69, size * 0.78), QPointF(size * 0.79, size * 0.66));
-        icon.addPixmap(pixmap);
-    }
-    return icon;
-}
-
-} // namespace
 
 TrayController::TrayController(core::CommandRegistry &commands, core::ConfigStore &config, QObject *parent)
     : QObject(parent)
@@ -65,14 +22,7 @@ TrayController::TrayController(core::CommandRegistry &commands, core::ConfigStor
     , m_config(config)
     , m_tray(new QSystemTrayIcon(this))
 {
-    QIcon trayIcon = makeTrayIcon();
-    const int trayIconMode = m_config.value(QStringLiteral("interface/trayIconMode"), 0).toInt();
-    const QString trayIconPath = m_config.value(QStringLiteral("interface/trayIconPath")).toString().trimmed();
-    if (trayIconMode == 1)
-        trayIcon = applicationIcon();
-    else if (trayIconMode == 2 && !trayIconPath.isEmpty() && QFileInfo::exists(trayIconPath))
-        trayIcon = QIcon(trayIconPath);
-    m_tray->setIcon(trayIcon);
+    refreshIcon();
     m_tray->setToolTip(QStringLiteral("snipaste"));
 
     m_menu = std::make_unique<QMenu>();
@@ -178,12 +128,10 @@ TrayController::TrayController(core::CommandRegistry &commands, core::ConfigStor
 
 void TrayController::refreshIcon()
 {
-    QIcon trayIcon = makeTrayIcon();
+    QIcon trayIcon = applicationIcon();
     const int trayIconMode = m_config.value(QStringLiteral("interface/trayIconMode"), 0).toInt();
     const QString trayIconPath = m_config.value(QStringLiteral("interface/trayIconPath")).toString().trimmed();
-    if (trayIconMode == 1)
-        trayIcon = applicationIcon();
-    else if (trayIconMode == 2 && !trayIconPath.isEmpty() && QFileInfo::exists(trayIconPath))
+    if (trayIconMode == 2 && !trayIconPath.isEmpty() && QFileInfo::exists(trayIconPath))
         trayIcon = QIcon(trayIconPath);
     m_tray->setIcon(trayIcon);
 }

@@ -2,6 +2,7 @@
 #include "core/control/hot_corner_state.h"
 #include "ui/annotation/annotation_canvas.h"
 #include "ui/annotation/image_region.h"
+#include "ui/preferences/appearance_settings.h"
 #include "ui/preferences/preferences_dialog.h"
 #include "ui/update/update_controller.h"
 #include "ui/update/update_installer.h"
@@ -65,6 +66,7 @@
 #include <QSpinBox>
 #include <QStackedLayout>
 #include <QGroupBox>
+#include <QSystemTrayIcon>
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTest>
@@ -96,6 +98,7 @@ private slots:
     void scrollCapturePanelUsesFloatingToolbar();
     void scrollCapturePreviewShowsStitchedImage();
     void screenCaptureMapsNativePixelEdges();
+    void trayUsesApplicationIconUnlessCustomized();
     void trayContextMenuMatchesReference();
     void hotCornerDwellState();
     void toolbarOnlyAfterSelection();
@@ -722,6 +725,29 @@ void UiRegressionTest::preferencesProfessionalReferencePages()
     QCOMPARE(config.value(QStringLiteral("update/proxyRequiresAuth")).toBool(), true);
     QCOMPARE(config.value(QStringLiteral("hotkeys/custom")).toString(), QStringLiteral("Ctrl+Shift+F1"));
     QCOMPARE(config.value(QStringLiteral("control/trayLeft")).toString(), QStringLiteral("toggle-images"));
+}
+
+void UiRegressionTest::trayUsesApplicationIconUnlessCustomized()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    core::ConfigStore config(directory.filePath(QStringLiteral("config.ini")));
+    core::CommandRegistry commands;
+    ui::TrayController tray(commands, config);
+    auto *systemTray = tray.findChild<QSystemTrayIcon *>();
+    QVERIFY(systemTray);
+    const auto icon = ui::applicationIcon().pixmap(16, 16);
+    QVERIFY(!icon.isNull());
+    QCOMPARE(systemTray->icon().pixmap(16, 16).toImage(), icon.toImage());
+
+    QPixmap custom(16, 16);
+    custom.fill(Qt::red);
+    const QString path = directory.filePath(QStringLiteral("custom.png"));
+    QVERIFY(custom.save(path));
+    config.setValue(QStringLiteral("interface/trayIconMode"), 2);
+    config.setValue(QStringLiteral("interface/trayIconPath"), path);
+    tray.refreshIcon();
+    QCOMPARE(systemTray->icon().pixmap(16, 16).toImage().pixelColor(0, 0), QColor(Qt::red));
 }
 
 void UiRegressionTest::trayContextMenuMatchesReference()

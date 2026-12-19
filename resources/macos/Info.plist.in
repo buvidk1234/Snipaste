@@ -9,6 +9,8 @@
     <string>Snipaste Local</string>
     <key>CFBundleExecutable</key>
     <string>snipaste</string>
+    <key>CFBundleIconFile</key>
+    <string>snipaste.icns</string>
     <key>CFBundleIdentifier</key>
     <string>com.snipaste.local</string>
     <key>CFBundleInfoDictionaryVersion</key>

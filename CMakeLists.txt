@@ -332,6 +332,10 @@ qt_add_library(snipaste_ui STATIC
 # Parse stable Qt headers once for the UI translation units.
 target_precompile_headers(snipaste_ui PRIVATE <QtWidgets/QtWidgets>)
 
+qt_add_resources(snipaste_ui "app_icon"
+    PREFIX "/"
+    FILES resources/snipaste.svg
+)
 qt_add_resources(snipaste_ui "update_scripts"
     PREFIX "/update"
     BASE "${CMAKE_CURRENT_SOURCE_DIR}/scripts"
@@ -383,6 +387,8 @@ if(WIN32)
 endif()
 
 if(APPLE)
+    target_sources(snipaste PRIVATE resources/macos/snipaste.icns)
+    set_source_files_properties(resources/macos/snipaste.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
     configure_file(
         "${CMAKE_CURRENT_SOURCE_DIR}/resources/macos/Info.plist.in"
         "${CMAKE_CURRENT_BINARY_DIR}/snipaste-info.plist"

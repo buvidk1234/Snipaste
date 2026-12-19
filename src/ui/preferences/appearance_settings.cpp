@@ -3,7 +3,6 @@
 
 #include <QApplication>
 #include <QFont>
-#include <QPainter>
 #include <QPalette>
 #include <QStyle>
 
@@ -21,22 +20,7 @@ QStringList defaultAnnotationPalette()
 
 QIcon applicationIcon()
 {
-    QIcon icon;
-    for (int extent : {16, 20, 24, 32, 48, 64}) {
-        QPixmap pixmap(extent, extent);
-        pixmap.fill(Qt::transparent);
-        QPainter p(&pixmap);
-        p.scale(extent / 24.0, extent / 24.0);
-        p.fillRect(QRectF(4, 1, 7, 9), QColor("#378bff"));
-        p.fillRect(QRectF(13, 1, 7, 9), QColor("#ffda39"));
-        p.setPen(Qt::NoPen);
-        p.setBrush(QColor("#f04b67"));
-        p.drawPolygon(QPolygonF{QPointF(4, 12), QPointF(11, 12), QPointF(11, 18), QPointF(4, 23)});
-        p.setBrush(QColor("#36c785"));
-        p.drawPolygon(QPolygonF{QPointF(13, 12), QPointF(20, 12), QPointF(20, 23), QPointF(13, 18)});
-        icon.addPixmap(pixmap);
-    }
-    return icon;
+    return QIcon(QStringLiteral(":/resources/snipaste.svg"));
 }
 
 void applyApplicationAppearance(const core::ConfigStore &config)
