@@ -37,7 +37,7 @@ TranslationController::TranslationController(core::ConfigStore &config, core::Co
             [this](const QPoint &screenPosition) {
                 if (!m_popup || !m_popup->isVisible())
                     return;
-                if (!m_popup->frameGeometry().contains(screenPosition))
+                if (!m_popup->isPinned() && !m_popup->containsScreenPosition(screenPosition))
                     m_popup->hide();
             });
     connect(&m_translationWatcher, &QFutureWatcher<core::TranslationResult>::finished, this, [this] {

@@ -30,6 +30,9 @@ class TranslationPopup final : public QWidget
 
   public:
     explicit TranslationPopup(core::WordbookRepository &repository, QWidget *parent = nullptr);
+    ~TranslationPopup() override;
+    bool containsScreenPosition(const QPoint &screenPosition) const;
+    bool isPinned() const { return m_pinned; }
     void showPending(const QString &sourceText, const QString &sourceLanguage,
                      const QString &targetLanguage, const QPoint &screenPosition);
     void setTranslation(const QString &translatedText,
@@ -80,6 +83,7 @@ class TranslationPopup final : public QWidget
     QToolButton *m_targetLanguageButton = nullptr;
     QToolButton *m_save = nullptr;
     QToolButton *m_translationSave = nullptr;
+    QToolButton *m_pin = nullptr;
     QToolButton *m_close = nullptr;
     QToolButton *m_speak = nullptr;
     QToolButton *m_copy = nullptr;
@@ -91,6 +95,7 @@ class TranslationPopup final : public QWidget
     bool m_updatingInput = false;
     bool m_translationRequested = false;
     bool m_dictionaryMode = false;
+    bool m_pinned = false;
     bool m_dragging = false;
     bool m_programmaticResize = false;
     bool m_repositioning = false;
