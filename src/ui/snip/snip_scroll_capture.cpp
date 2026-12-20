@@ -597,6 +597,7 @@ void SnipOverlay::completeScrollCaptureFrame(const QImage &frame, bool settled)
     const bool streamed = m_scrollStreamAdded;
     m_scrollStreamAdded = false;
     m_scrollCaptureBusy = false;
+    m_scrollPanel->setBusy(false);
     m_scrollStability.reset();
     if (!settled || frame.isNull()) {
         m_scrollMatchRetryCount = 0;
@@ -621,8 +622,6 @@ void SnipOverlay::completeScrollCaptureFrame(const QImage &frame, bool settled)
         m_scrollPreview->setCapture(m_scrollStitcher);
         updateScrollCaptureLayout();
     }
-    if (!m_scrollStitcher.size().isEmpty())
-        m_scrollPanel->setBusy(false);
     m_scrollPanel->setStatus(captureStatus(m_scrollStitcher));
 
     using Result = core::VerticalScrollStitcher::AppendResult;

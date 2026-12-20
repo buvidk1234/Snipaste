@@ -172,13 +172,13 @@ void PasteWindow::createEditor()
     m_toolbar->setAttribute(Qt::WA_QuitOnClose, false);
     m_toolbar->installEventFilter(this);
     m_toolbar->setStyleSheet(QStringLiteral(
-        "QFrame#pasteToolbar { background: transparent; border: none; }"
-        "QFrame#pasteActions { background: #ffffff; border: 1px solid #dfe6ef; border-radius: 14px; }"
-        "QFrame#captureOptions { background: #ffffff; border: 1px solid #dfe6ef; border-radius: 6px; }"
-        "QToolButton { color: #343b48; background: transparent; border: 1px solid transparent; border-radius: 9px; padding: 0; }"
-        "QFrame#captureOptions QToolButton { icon-size: 20px; border-radius: 5px; }"
-        "QToolButton:hover { background: #f3f5f8; }"
-        "QToolButton:checked { color: #2167c7; background: #e9f2ff; border: 1px solid #c7ddff; }"
+        "QFrame#pasteToolbar { background: #ffffff; border: 1px solid #dfe6ef; border-radius: 14px; }"
+        "QFrame#pasteActions { background: transparent; border: none; border-radius: 0; }"
+        "QFrame#captureOptions { background: transparent; border: none; border-radius: 0; }"
+        "QToolButton { color: #464c54; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 0; }"
+        "QFrame#captureOptions QToolButton { icon-size: 20px; border-radius: 6px; }"
+        "QToolButton:hover { background: #e9edf1; }"
+        "QToolButton:checked { color: #2167c7; background: #e6f0ff; border: 1px solid transparent; }"
         "QToolButton:disabled { color: #aeb7c4; }"
         "QToolButton::menu-indicator { image: none; width: 0; }"
         "QToolTip { color: #2b3442; background: #ffffff; border: 1px solid #d4d9e1; padding: 4px 7px; font-size: 11px; }"
@@ -194,7 +194,7 @@ void PasteWindow::createEditor()
         "QComboBox::drop-down { width: 14px; border: none; }"));
     auto *stack = new QVBoxLayout(m_toolbar);
     stack->setContentsMargins(0, 0, 0, 0);
-    stack->setSpacing(1);
+    stack->setSpacing(0);
     auto *actions = new QFrame(m_toolbar);
     actions->setObjectName(QStringLiteral("pasteActions"));
     auto *row = new QHBoxLayout(actions);
@@ -219,13 +219,15 @@ void PasteWindow::createEditor()
     auto *group = new QButtonGroup(m_toolbar);
     group->setObjectName(QStringLiteral("annotationTools"));
     group->setExclusive(false);
-    const auto button = [actions, row](CaptureIcon icon, const QString &name, const QString &shortcut) {
+    const qreal compact = qMin<qreal>(1, qMax<qreal>(0, (screen()->availableGeometry().width() - 40) / 576.0));
+    const int buttonSize = qMax(16, int(28 * compact));
+    const auto button = [actions, row, buttonSize](CaptureIcon icon, const QString &name, const QString &shortcut) {
         auto *b = new QToolButton(actions);
         b->setObjectName(name);
         b->setAccessibleName(name);
         b->setIcon(captureIcon(icon));
         b->setIconSize(QSize(16, 16));
-        b->setFixedSize(28, 28);
+        b->setFixedSize(buttonSize, buttonSize);
         b->setFocusPolicy(Qt::NoFocus);
         b->setToolTip(shortcut.isEmpty() ? name : QStringLiteral("%1 (%2)").arg(name, shortcut));
         row->addWidget(b);
@@ -377,7 +379,7 @@ void PasteWindow::createEditor()
     connect(copy,
             &QToolButton::clicked, this, &PasteWindow::copyImage);
     auto *more = button(CaptureIcon::More, QStringLiteral("更多"), QString());
-    more->setFixedWidth(28);
+    more->setFixedWidth(buttonSize);
     more->setToolTip(QStringLiteral("更多输出操作"));
     connect(more, &QToolButton::clicked, this, [this, more] {
         auto *menu = new QMenu(m_toolbar);
@@ -391,9 +393,6 @@ void PasteWindow::createEditor()
 
     row->activate();
     actions->adjustSize();
-    constexpr int actionWidth = 610;
-    actions->setFixedWidth(actionWidth);
-    m_toolbar->setFixedWidth(actionWidth);
     connect(m_annotationOptions->stack(), &QStackedLayout::currentChanged, this,
             [this] { updateEditorGeometry(); });
     connect(m_canvas, &AnnotationCanvas::selectionChanged, this, [this, group] {

@@ -178,7 +178,10 @@ void MacScrollCaptureTest::cancelCleansWindowsAndAllowsAnotherSession()
         const QImage maskPixels = overlay->m_scrollOverlay->grab().toImage();
         const qreal maskScale = maskPixels.devicePixelRatio();
         const QPoint center = overlay->m_selection.center() * maskScale;
-        const QPoint edge = QPoint(overlay->m_selection.left(), overlay->m_selection.center().y()) * maskScale;
+        // The exact selection boundary is an antialiased path edge on Cocoa.
+        // Sample one logical pixel outside it to verify the shaded mask.
+        const QPoint edge = QPoint(qRound((overlay->m_selection.left() - 1) * maskScale),
+                                   qRound(overlay->m_selection.center().y() * maskScale));
         QCOMPARE(maskPixels.pixelColor(0, 0), overlay->m_maskColor);
         QCOMPARE(maskPixels.pixelColor(center).alpha(), 0);
         QVERIFY(maskPixels.pixelColor(edge).alpha() > 0);
@@ -326,7 +329,10 @@ void MacScrollCaptureTest::nativeWindowFramesExcludeToolsAndStitchAfterScrolling
     QVERIFY(!overlay->m_scrollSettleElapsed.isValid());
 
     const QPoint panelPosition = overlay->m_scrollPanel->pos();
-    const QPoint previewPosition = overlay->m_scrollPreview->pos();
+    // A zero-sized preview starts at (0, 0), which Cocoa clamps to the menu
+    // bar origin after it receives its first non-zero size. Restore it to an
+    // available-screen position so native and Qt coordinates remain equal.
+    const QPoint previewPosition = screen->availableGeometry().topLeft() + QPoint(8, 8);
     // Put our floating tools over source content. Capturing the target's own
     // pixels must still preserve the green marker beneath the preview.
     overlay->m_scrollPreview->move(target.pos() + QPoint(40, 40));

@@ -1740,8 +1740,9 @@ void SnipOverlay::updateToolbarGeometry()
 
     // Center the toolbar over the selected region. Keeping this independent
     // of the toolbar width makes narrow and wide selections feel consistent.
-    int x = m_selection.center().x() - tbWidth / 2;
-    x = qBound(8, x, qMax(8, width() - tbWidth - 8));
+    int x = m_selection.center().x() - (tbWidth + 1) / 2;
+    const int horizontalMargin = qMin(8, qMax(0, (width() - tbWidth) / 2));
+    x = qBound(horizontalMargin, x, qMax(horizontalMargin, width() - tbWidth - horizontalMargin));
     y = qBound(8, y, qMax(8, height() - tbHeight - 8));
     m_toolbar->move(x, y);
     m_toolbar->show();
