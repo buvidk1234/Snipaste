@@ -30,7 +30,8 @@ class TranslationPopup final : public QWidget
     void showPending(const QString &sourceText, const QString &sourceLanguage,
                      const QString &targetLanguage, const QPoint &screenPosition);
     void setTranslation(const QString &translatedText,
-                        const QList<core::TranslationPronunciation> &pronunciations = {});
+                        const QList<core::TranslationPronunciation> &pronunciations = {},
+                        const QList<core::TranslationDefinition> &definitions = {});
     void setTranslationError(const QString &error);
     void showTranslation(const QString &sourceText, const QString &translatedText,
                          const QString &sourceLanguage, const QString &targetLanguage,
@@ -49,7 +50,9 @@ class TranslationPopup final : public QWidget
     void hideCard();
     void saveEntry();
     void updatePronunciations(const QList<core::TranslationPronunciation> &pronunciations);
+    void updateDefinitions(const QList<core::TranslationDefinition> &definitions);
     void updateLanguageMenu();
+    void fitCardToContent();
     void restartHideTimer();
     void reposition(const QPoint &screenPosition);
     core::WordbookRepository &m_repository;
@@ -63,6 +66,8 @@ class TranslationPopup final : public QWidget
     QTextEdit *m_original = nullptr;
     QTextEdit *m_result = nullptr;
     QWidget *m_pronunciationPanel = nullptr;
+    QWidget *m_pronunciationContent = nullptr;
+    QWidget *m_definitionPanel = nullptr;
     QToolButton *m_status = nullptr;
     QToolButton *m_save = nullptr;
     QToolButton *m_close = nullptr;

@@ -13,6 +13,12 @@ struct TranslationPronunciation
     QString text;
 };
 
+struct TranslationDefinition
+{
+    QString partOfSpeech;
+    QString text;
+};
+
 struct TranslationResult
 {
     bool success = false;
@@ -22,6 +28,7 @@ struct TranslationResult
     QString targetLanguage;
     QString error;
     QList<TranslationPronunciation> pronunciations;
+    QList<TranslationDefinition> definitions;
 };
 
 class TranslationProvider

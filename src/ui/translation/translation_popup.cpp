@@ -150,6 +150,8 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
         "QLabel#translationPronunciation { color: #8a9099; font-size: 12px; }"
         "QToolButton#pronunciationSpeak { border: none; padding: 0; background: transparent; }"
         "QToolButton#pronunciationSpeak:hover { background: #fff1f0; border-radius: 4px; }"
+        "QLabel#translationDefinitionPart { color: #657080; font-weight: 600; font-size: 13px; }"
+        "QLabel#translationDefinitionText { color: #4b5563; font-size: 13px; }"
         "QTextEdit#translationOriginal { color: #202124; background: #ffffff; border: none; "
         "padding: 0; font-size: 19px; font-weight: 500; selection-background-color: #ffd6d4; }"
         "QTextEdit#translationResult { color: #ff4d4f; background: #ffffff; border: none; padding: 0; "
@@ -201,6 +203,9 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
                 m_result->setPlainText(QStringLiteral("翻译中…"));
                 m_save->setEnabled(false);
                 updatePronunciations({});
+                updateDefinitions({});
+                if (m_card->isVisible())
+                    fitCardToContent();
                 m_status->setText(languageLabel(m_sourceLanguage) + QStringLiteral(" → ") +
                                   languageLabel(m_targetLanguage));
                 updateLanguageMenu();
@@ -234,8 +239,16 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     auto *pronunciationLayout = new QHBoxLayout(m_pronunciationPanel);
     pronunciationLayout->setContentsMargins(0, 0, 0, 0);
     pronunciationLayout->setSpacing(10);
-    m_pronunciationPanel->hide();
+    m_pronunciationContent = new QWidget(m_pronunciationPanel);
+    auto *pronunciationContentLayout = new QHBoxLayout(m_pronunciationContent);
+    pronunciationContentLayout->setContentsMargins(0, 0, 0, 0);
+    pronunciationContentLayout->setSpacing(10);
+    pronunciationLayout->addWidget(m_pronunciationContent);
+    pronunciationLayout->addStretch();
     cardLayout->addWidget(m_pronunciationPanel);
+    m_definitionPanel = new QWidget(m_card);
+    m_definitionPanel->hide();
+    cardLayout->addWidget(m_definitionPanel);
     m_result = new QTextEdit(m_card);
     m_result->setObjectName(QStringLiteral("translationResult"));
     m_result->setReadOnly(true);
@@ -247,6 +260,11 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     m_result->setMaximumHeight(70);
     m_result->installEventFilter(this);
     cardLayout->addWidget(m_result);
+    m_save = new QToolButton(m_pronunciationPanel);
+    m_save->setIcon(starIcon(false));
+    m_save->setToolTip(QStringLiteral("收藏到单词本"));
+    m_save->setAccessibleName(QStringLiteral("收藏到单词本"));
+    pronunciationLayout->addWidget(m_save);
     auto *actions = new QHBoxLayout;
     actions->addStretch();
     m_speak = new QToolButton(m_card);
@@ -259,11 +277,6 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     copy->setToolTip(QStringLiteral("复制译文"));
     copy->setAccessibleName(QStringLiteral("复制译文"));
     actions->addWidget(copy);
-    m_save = new QToolButton(m_card);
-    m_save->setIcon(starIcon(false));
-    m_save->setToolTip(QStringLiteral("收藏到单词本"));
-    m_save->setAccessibleName(QStringLiteral("收藏到单词本"));
-    actions->addWidget(m_save);
     cardLayout->addLayout(actions);
     m_card->hide();
     m_card->installEventFilter(this);
@@ -289,8 +302,11 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
         m_translatedText.clear();
         m_result->setPlainText(editedText.isEmpty() ? QStringLiteral("请输入要翻译的文字")
                                                     : QStringLiteral("翻译中…"));
+        updatePronunciations({});
+        updateDefinitions({});
         m_save->setEnabled(false);
         m_speak->setEnabled(!editedText.isEmpty());
+        fitCardToContent();
         if (!editedText.isEmpty())
             emit sourceTextEdited(editedText);
     });
@@ -330,6 +346,7 @@ void TranslationPopup::showPending(const QString &sourceText, const QString &sou
     m_save->setToolTip(QStringLiteral("收藏到单词本"));
     m_save->setAccessibleName(QStringLiteral("收藏到单词本"));
     updatePronunciations({});
+    updateDefinitions({});
     m_card->hide();
     resize(24, 24);
     reposition(screenPosition);
@@ -339,7 +356,8 @@ void TranslationPopup::showPending(const QString &sourceText, const QString &sou
 }
 
 void TranslationPopup::setTranslation(const QString &translatedText,
-                                      const QList<core::TranslationPronunciation> &pronunciations)
+                                      const QList<core::TranslationPronunciation> &pronunciations,
+                                      const QList<core::TranslationDefinition> &definitions)
 {
     m_translatedText = translatedText;
     m_result->setPlainText(translatedText);
@@ -347,6 +365,9 @@ void TranslationPopup::setTranslation(const QString &translatedText,
                       languageLabel(m_targetLanguage));
     m_save->setEnabled(!translatedText.trimmed().isEmpty());
     updatePronunciations(pronunciations);
+    updateDefinitions(definitions);
+    if (m_card->isVisible())
+        fitCardToContent();
     restartHideTimer();
 }
 
@@ -357,13 +378,16 @@ void TranslationPopup::setTranslationError(const QString &error)
     m_status->setText(error);
     m_save->setEnabled(false);
     updatePronunciations({});
+    updateDefinitions({});
+    if (m_card->isVisible())
+        fitCardToContent();
     restartHideTimer();
 }
 
 void TranslationPopup::updatePronunciations(
     const QList<core::TranslationPronunciation> &pronunciations)
 {
-    auto *layout = qobject_cast<QHBoxLayout *>(m_pronunciationPanel->layout());
+    auto *layout = qobject_cast<QHBoxLayout *>(m_pronunciationContent->layout());
     while (auto *item = layout->takeAt(0))
     {
         delete item->widget();
@@ -371,7 +395,7 @@ void TranslationPopup::updatePronunciations(
     }
     for (const auto &pronunciation : pronunciations)
     {
-        auto *item = new QWidget(m_pronunciationPanel);
+        auto *item = new QWidget(m_pronunciationContent);
         auto *itemLayout = new QHBoxLayout(item);
         itemLayout->setContentsMargins(0, 0, 0, 0);
         itemLayout->setSpacing(4);
@@ -391,7 +415,40 @@ void TranslationPopup::updatePronunciations(
         layout->addWidget(item);
     }
     layout->addStretch();
-    m_pronunciationPanel->setVisible(!pronunciations.isEmpty());
+    m_pronunciationPanel->setVisible(true);
+}
+
+void TranslationPopup::updateDefinitions(const QList<core::TranslationDefinition> &definitions)
+{
+    auto *layout = qobject_cast<QVBoxLayout *>(m_definitionPanel->layout());
+    if (!layout)
+    {
+        layout = new QVBoxLayout(m_definitionPanel);
+        layout->setContentsMargins(0, 0, 0, 0);
+        layout->setSpacing(4);
+    }
+    while (auto *item = layout->takeAt(0))
+    {
+        delete item->widget();
+        delete item;
+    }
+    for (const auto &definition : definitions)
+    {
+        auto *row = new QWidget(m_definitionPanel);
+        auto *rowLayout = new QHBoxLayout(row);
+        rowLayout->setContentsMargins(0, 0, 0, 0);
+        rowLayout->setSpacing(8);
+        auto *part = new QLabel(definition.partOfSpeech, row);
+        part->setObjectName(QStringLiteral("translationDefinitionPart"));
+        part->setFixedWidth(30);
+        auto *text = new QLabel(definition.text, row);
+        text->setObjectName(QStringLiteral("translationDefinitionText"));
+        text->setWordWrap(true);
+        rowLayout->addWidget(part, 0, Qt::AlignTop);
+        rowLayout->addWidget(text, 1);
+        layout->addWidget(row);
+    }
+    m_definitionPanel->setVisible(!definitions.isEmpty());
 }
 
 void TranslationPopup::updateLanguageMenu()
@@ -410,11 +467,22 @@ void TranslationPopup::openCard(bool fromHover)
         emit translationRequested();
     }
     m_card->show();
-    resize(380, 220);
-    m_card->setGeometry(28, 0, width() - 28, height());
+    fitCardToContent();
     reposition(m_screenPosition);
     raise();
     restartHideTimer();
+}
+
+void TranslationPopup::fitCardToContent()
+{
+    if (width() < 380)
+        resize(380, 260);
+    m_card->setGeometry(28, 0, width() - 28, qMax(height(), 260));
+    m_card->layout()->activate();
+    const int contentHeight = m_card->sizeHint().height();
+    const int cardHeight = qBound(220, contentHeight, 520);
+    resize(width(), cardHeight);
+    m_card->setGeometry(28, 0, width() - 28, height());
 }
 
 void TranslationPopup::hideCard()

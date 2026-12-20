@@ -16,16 +16,105 @@
 namespace snipaste::core
 {
 
+bool lookupYoudaoDictionary(TranslationResult &result)
+{
+    const QString word = result.sourceText.trimmed();
+    QUrl url(QStringLiteral("https://dict.youdao.com/jsonapi"));
+    QUrlQuery query;
+    query.addQueryItem(QStringLiteral("jsonversion"), QStringLiteral("2"));
+    query.addQueryItem(QStringLiteral("q"), word);
+    url.setQuery(query);
+    QNetworkRequest request(url);
+    request.setRawHeader("User-Agent", "Mozilla/5.0");
+    QNetworkAccessManager manager;
+    QNetworkReply *reply = manager.get(request);
+    QEventLoop loop;
+    QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+    loop.exec();
+    if (reply->error() != QNetworkReply::NoError)
+    {
+        reply->deleteLater();
+        return false;
+    }
+    const QJsonDocument document = QJsonDocument::fromJson(reply->readAll());
+    reply->deleteLater();
+    if (!document.isObject())
+        return false;
+
+    const QJsonArray simpleWords = document.object().value(QStringLiteral("simple"))
+                                       .toObject()
+                                       .value(QStringLiteral("word"))
+                                       .toArray();
+    for (const QJsonValue &value : simpleWords)
+    {
+        const QJsonObject wordObject = value.toObject();
+        const QString uk = wordObject.value(QStringLiteral("ukphone")).toString().trimmed();
+        const QString us = wordObject.value(QStringLiteral("usphone")).toString().trimmed();
+        if (!uk.isEmpty())
+            result.pronunciations.append({QStringLiteral("英式"), QStringLiteral("/") + uk + QStringLiteral("/")});
+        if (!us.isEmpty())
+            result.pronunciations.append({QStringLiteral("美式"), QStringLiteral("/") + us + QStringLiteral("/")});
+    }
+
+    const QJsonArray dictionaryWords = document.object().value(QStringLiteral("ec"))
+                                           .toObject()
+                                           .value(QStringLiteral("word"))
+                                           .toArray();
+    for (const QJsonValue &value : dictionaryWords)
+    {
+        const QJsonArray translations = value.toObject().value(QStringLiteral("trs")).toArray();
+        for (const QJsonValue &translationValue : translations)
+        {
+            const QJsonArray translationItems = translationValue.toObject().value(QStringLiteral("tr")).toArray();
+            for (const QJsonValue &itemValue : translationItems)
+            {
+                const QJsonValue definitionValue = itemValue.toObject()
+                                                       .value(QStringLiteral("l"))
+                                                       .toObject()
+                                                       .value(QStringLiteral("i"));
+                QStringList definitionTexts;
+                if (definitionValue.isString())
+                    definitionTexts.append(definitionValue.toString());
+                else if (definitionValue.isArray())
+                {
+                    for (const QJsonValue &textValue : definitionValue.toArray())
+                    {
+                        if (textValue.isString())
+                            definitionTexts.append(textValue.toString());
+                    }
+                }
+                for (const QString &rawText : definitionTexts)
+                {
+                    const QString text = rawText.trimmed();
+                    if (text.isEmpty())
+                        continue;
+                    const int separator = text.indexOf(QChar('.'));
+                    const QString partOfSpeech = separator > 0 ? text.left(separator).trimmed() : QString();
+                    const QString definition = separator > 0 ? text.mid(separator + 1).trimmed() : text;
+                    if (!partOfSpeech.isEmpty() && !definition.isEmpty())
+                        result.definitions.append({partOfSpeech, definition});
+                }
+            }
+        }
+    }
+    return !result.pronunciations.isEmpty() || !result.definitions.isEmpty();
+}
+
 void lookupEnglishPronunciations(TranslationResult &result)
 {
     const QString word = result.sourceText.trimmed();
     if (!result.success ||
-        !QRegularExpression(QStringLiteral("^[A-Za-z]+(?:[-'][A-Za-z]+)?$")).match(word).hasMatch())
+        !QRegularExpression(QStringLiteral("^[A-Za-z]+(?:[-'][A-Za-z]+)?(?:\\s+[A-Za-z]+(?:[-'][A-Za-z]+)?)*$"))
+             .match(word)
+             .hasMatch())
         return;
     if (!result.sourceLanguage.trimmed().isEmpty() &&
         result.sourceLanguage.compare(QStringLiteral("en"), Qt::CaseInsensitive) != 0 &&
         result.sourceLanguage.compare(QStringLiteral("en-US"), Qt::CaseInsensitive) != 0 &&
         result.sourceLanguage.compare(QStringLiteral("en-GB"), Qt::CaseInsensitive) != 0)
+        return;
+
+    if (lookupYoudaoDictionary(result))
         return;
 
     const QString encodedWord = QString::fromUtf8(QUrl::toPercentEncoding(word.toLower()));
@@ -76,6 +165,22 @@ void lookupEnglishPronunciations(TranslationResult &result)
         const QString text = entry.value(QStringLiteral("phonetic")).toString().trimmed();
         if (!text.isEmpty())
             result.pronunciations.append({QStringLiteral("美式"), text});
+    }
+
+    const QJsonArray meanings = entry.value(QStringLiteral("meanings")).toArray();
+    for (const QJsonValue &meaningValue : meanings)
+    {
+        const QJsonObject meaning = meaningValue.toObject();
+        const QString partOfSpeech = meaning.value(QStringLiteral("partOfSpeech")).toString().trimmed();
+        const QJsonArray definitions = meaning.value(QStringLiteral("definitions")).toArray();
+        const int count = qMin(2, definitions.size());
+        for (int index = 0; index < count; ++index)
+        {
+            const QString definition =
+                definitions.at(index).toObject().value(QStringLiteral("definition")).toString().trimmed();
+            if (!definition.isEmpty() && !partOfSpeech.isEmpty())
+                result.definitions.append({partOfSpeech, definition});
+        }
     }
 }
 

@@ -61,7 +61,7 @@ TranslationController::TranslationController(core::ConfigStore &config, core::Co
             m_popup->setTranslationError(result.error);
             return;
         }
-        m_popup->setTranslation(result.translatedText, result.pronunciations);
+        m_popup->setTranslation(result.translatedText, result.pronunciations, result.definitions);
     });
 }
 
