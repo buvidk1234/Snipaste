@@ -576,8 +576,8 @@ void TranslationPopup::saveEntry()
     m_translationSave->setIcon(starIcon(true));
     m_translationSave->setToolTip(QStringLiteral("已收藏到单词本"));
     m_translationSave->setAccessibleName(QStringLiteral("已收藏到单词本"));
-    m_status->setText(QStringLiteral("已保存到单词本"));
-    m_status->show();
+    m_status->clear();
+    m_status->hide();
 }
 
 void TranslationPopup::reposition(const QPoint &screenPosition)
