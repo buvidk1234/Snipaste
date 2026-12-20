@@ -309,11 +309,11 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     m_speak->setToolTip(QStringLiteral("朗读原文"));
     m_speak->setAccessibleName(QStringLiteral("朗读原文"));
     actions->addWidget(m_speak);
-    auto *copy = new QToolButton(m_card);
-    copy->setIcon(copyIcon());
-    copy->setToolTip(QStringLiteral("复制译文"));
-    copy->setAccessibleName(QStringLiteral("复制译文"));
-    actions->addWidget(copy);
+    m_copy = new QToolButton(m_card);
+    m_copy->setIcon(copyIcon());
+    m_copy->setToolTip(QStringLiteral("复制译文"));
+    m_copy->setAccessibleName(QStringLiteral("复制译文"));
+    actions->addWidget(m_copy);
     cardLayout->addLayout(actions);
     m_card->hide();
     m_card->installEventFilter(this);
@@ -325,7 +325,7 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     connect(m_speak, &QToolButton::clicked, this, [this] {
         platform::speakText(m_original->toPlainText());
     });
-    connect(copy, &QToolButton::clicked, this, [this] {
+    connect(m_copy, &QToolButton::clicked, this, [this] {
         QApplication::clipboard()->setText(m_translatedText);
         m_status->setText(QStringLiteral("已复制"));
         m_status->show();
@@ -466,8 +466,9 @@ void TranslationPopup::updatePronunciations(
         speak->setIconSize(QSize(17, 17));
         speak->setToolTip(QStringLiteral("朗读%1发音").arg(pronunciation.dialect));
         speak->setAccessibleName(speak->toolTip());
-        connect(speak, &QToolButton::clicked, this, [this] {
-            platform::speakText(m_original->toPlainText());
+        const QString dialect = pronunciation.dialect;
+        connect(speak, &QToolButton::clicked, this, [this, dialect] {
+            platform::speakText(m_original->toPlainText(), dialect);
         });
         itemLayout->addWidget(speak);
         layout->addWidget(item);
@@ -530,6 +531,8 @@ void TranslationPopup::setDictionaryMode(bool enabled)
     m_pronunciationContent->setVisible(enabled);
     m_result->setVisible(!enabled);
     m_translationSave->setVisible(!enabled);
+    m_speak->setVisible(!enabled);
+    m_copy->setVisible(!enabled);
 }
 
 void TranslationPopup::openCard(bool fromHover)
