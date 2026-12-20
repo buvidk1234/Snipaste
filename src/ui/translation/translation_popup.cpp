@@ -9,6 +9,7 @@
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMenu>
 #include <QPainter>
 #include <QScreen>
 #include <QSvgRenderer>
@@ -127,6 +128,9 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     m_card->setStyleSheet(QStringLiteral(
         "#translationCard { background: #ffffff; border: 1px solid #f0d7d6; border-radius: 14px; }"
         "QLabel#translationMeta { color: #8a9099; font-size: 11px; }"
+        "QToolButton#translationMeta { color: #8a9099; background: transparent; border: none; "
+        "padding: 0; font-size: 11px; }"
+        "QLabel#translationPronunciation { color: #8a9099; font-size: 12px; }"
         "QTextEdit#translationOriginal { color: #202124; background: #ffffff; border: none; "
         "padding: 0; font-size: 19px; font-weight: 500; selection-background-color: #ffd6d4; }"
         "QTextEdit#translationResult { color: #ff4d4f; background: #ffffff; border: none; padding: 0; "
@@ -145,8 +149,48 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     meta->setText(QStringLiteral("翻译结果"));
     header->addWidget(meta);
     header->addStretch();
-    m_status = new QLabel(m_card);
+    m_status = new QToolButton(m_card);
     m_status->setObjectName(QStringLiteral("translationMeta"));
+    m_status->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    m_status->setPopupMode(QToolButton::InstantPopup);
+    m_status->setAutoRaise(true);
+    m_languageMenu = new QMenu(m_status);
+    auto *sourceMenu = m_languageMenu->addMenu(QStringLiteral("源语言"));
+    auto *targetMenu = m_languageMenu->addMenu(QStringLiteral("目标语言"));
+    const QList<QPair<QString, QString>> sourceLanguages = {
+        {QStringLiteral("自动检测"), QString()}, {QStringLiteral("简体中文"), QStringLiteral("zh-Hans")},
+        {QStringLiteral("繁體中文"), QStringLiteral("zh-Hant")}, {QStringLiteral("English"), QStringLiteral("en")},
+        {QStringLiteral("日本語"), QStringLiteral("ja")}, {QStringLiteral("한국어"), QStringLiteral("ko")},
+        {QStringLiteral("Français"), QStringLiteral("fr")}, {QStringLiteral("Deutsch"), QStringLiteral("de")},
+        {QStringLiteral("Español"), QStringLiteral("es")}};
+    const auto addLanguageActions = [this](QMenu *menu, const QList<QPair<QString, QString>> &languages,
+                                           QList<QAction *> *actions) {
+        for (const auto &language : languages)
+        {
+            auto *action = menu->addAction(language.first);
+            action->setCheckable(true);
+            action->setData(language.second);
+            actions->append(action);
+            connect(action, &QAction::triggered, this, [this, action] {
+                const bool source = m_sourceLanguageActions.contains(action);
+                if (source)
+                    m_sourceLanguage = action->data().toString();
+                else
+                    m_targetLanguage = action->data().toString();
+                m_translatedText.clear();
+                m_result->setPlainText(QStringLiteral("翻译中…"));
+                m_save->setEnabled(false);
+                updatePronunciations({});
+                m_status->setText(languageLabel(m_sourceLanguage) + QStringLiteral(" → ") +
+                                  languageLabel(m_targetLanguage));
+                updateLanguageMenu();
+                emit languageChanged(m_sourceLanguage, m_targetLanguage);
+            });
+        }
+    };
+    addLanguageActions(sourceMenu, sourceLanguages, &m_sourceLanguageActions);
+    addLanguageActions(targetMenu, sourceLanguages.mid(1), &m_targetLanguageActions);
+    m_status->setMenu(m_languageMenu);
     header->addWidget(m_status);
     m_close = new QToolButton(m_card);
     m_close->setObjectName(QStringLiteral("translationClose"));
@@ -166,6 +210,12 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     m_original->setMaximumHeight(58);
     m_original->installEventFilter(this);
     cardLayout->addWidget(m_original);
+    m_pronunciationPanel = new QWidget(m_card);
+    auto *pronunciationLayout = new QHBoxLayout(m_pronunciationPanel);
+    pronunciationLayout->setContentsMargins(0, 0, 0, 0);
+    pronunciationLayout->setSpacing(10);
+    m_pronunciationPanel->hide();
+    cardLayout->addWidget(m_pronunciationPanel);
     m_result = new QTextEdit(m_card);
     m_result->setObjectName(QStringLiteral("translationResult"));
     m_result->setReadOnly(true);
@@ -243,11 +293,13 @@ void TranslationPopup::showPending(const QString &sourceText, const QString &sou
     m_updatingInput = false;
     m_result->setPlainText(QStringLiteral("翻译中…"));
     m_status->setText(languageLabel(sourceLanguage) + QStringLiteral(" → ") + languageLabel(targetLanguage));
+    updateLanguageMenu();
     m_translationRequested = false;
     m_save->setEnabled(false);
     m_save->setIcon(starIcon(false));
     m_save->setToolTip(QStringLiteral("收藏到单词本"));
     m_save->setAccessibleName(QStringLiteral("收藏到单词本"));
+    updatePronunciations({});
     m_card->hide();
     resize(24, 24);
     reposition(screenPosition);
@@ -256,13 +308,15 @@ void TranslationPopup::showPending(const QString &sourceText, const QString &sou
     restartHideTimer();
 }
 
-void TranslationPopup::setTranslation(const QString &translatedText)
+void TranslationPopup::setTranslation(const QString &translatedText,
+                                      const QList<core::TranslationPronunciation> &pronunciations)
 {
     m_translatedText = translatedText;
     m_result->setPlainText(translatedText);
     m_status->setText(languageLabel(m_sourceLanguage) + QStringLiteral(" → ") +
                       languageLabel(m_targetLanguage));
     m_save->setEnabled(!translatedText.trimmed().isEmpty());
+    updatePronunciations(pronunciations);
     restartHideTimer();
 }
 
@@ -272,7 +326,36 @@ void TranslationPopup::setTranslationError(const QString &error)
     m_result->setPlainText(QStringLiteral("翻译失败"));
     m_status->setText(error);
     m_save->setEnabled(false);
+    updatePronunciations({});
     restartHideTimer();
+}
+
+void TranslationPopup::updatePronunciations(
+    const QList<core::TranslationPronunciation> &pronunciations)
+{
+    auto *layout = qobject_cast<QHBoxLayout *>(m_pronunciationPanel->layout());
+    while (auto *item = layout->takeAt(0))
+    {
+        delete item->widget();
+        delete item;
+    }
+    for (const auto &pronunciation : pronunciations)
+    {
+        auto *label = new QLabel(pronunciation.dialect + QStringLiteral("  ") + pronunciation.text,
+                                 m_pronunciationPanel);
+        label->setObjectName(QStringLiteral("translationPronunciation"));
+        layout->addWidget(label);
+    }
+    layout->addStretch();
+    m_pronunciationPanel->setVisible(!pronunciations.isEmpty());
+}
+
+void TranslationPopup::updateLanguageMenu()
+{
+    for (QAction *action : m_sourceLanguageActions)
+        action->setChecked(action->data().toString() == m_sourceLanguage);
+    for (QAction *action : m_targetLanguageActions)
+        action->setChecked(action->data().toString() == m_targetLanguage);
 }
 
 void TranslationPopup::openCard(bool fromHover)

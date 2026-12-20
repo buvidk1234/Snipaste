@@ -44,7 +44,8 @@ TranslationController::TranslationController(core::ConfigStore &config, core::Co
         const core::TranslationResult result = m_translationWatcher.result();
         if (!m_enabled)
             return;
-        if (result.sourceText != m_pendingSource)
+        if (result.sourceText != m_pendingSource || result.sourceLanguage != m_pendingSourceLanguage ||
+            result.targetLanguage != m_pendingTargetLanguage)
         {
             if (m_translationQueued)
             {
@@ -60,7 +61,7 @@ TranslationController::TranslationController(core::ConfigStore &config, core::Co
             m_popup->setTranslationError(result.error);
             return;
         }
-        m_popup->setTranslation(result.translatedText);
+        m_popup->setTranslation(result.translatedText, result.pronunciations);
     });
 }
 
@@ -94,6 +95,8 @@ void TranslationController::handleSelection(const QString &sourceText, const QPo
                                       QStringLiteral("zh-Hans"))
                                .toString();
     const QString source = m_config.value(QStringLiteral("translation/sourceLanguage")).toString();
+    m_pendingSourceLanguage = source;
+    m_pendingTargetLanguage = target;
     if (!m_popup)
     {
         m_popup = std::make_unique<ui::TranslationPopup>(*m_wordbook);
@@ -106,6 +109,17 @@ void TranslationController::handleSelection(const QString &sourceText, const QPo
             m_translationQueued = false;
             startTranslation();
         });
+        connect(m_popup.get(), &ui::TranslationPopup::languageChanged, this,
+                [this](const QString &sourceLanguage, const QString &targetLanguage) {
+                    m_pendingSourceLanguage = sourceLanguage;
+                    m_pendingTargetLanguage = targetLanguage;
+                    m_config.setValue(QStringLiteral("translation/sourceLanguage"), sourceLanguage);
+                    m_config.setValue(QStringLiteral("translation/targetLanguage"), targetLanguage);
+                    if (m_translationWatcher.isRunning())
+                        m_translationWatcher.cancel();
+                    m_translationQueued = false;
+                    startTranslation();
+                });
     }
     m_popup->showPending(sourceText, source, target, m_pendingPosition);
 }

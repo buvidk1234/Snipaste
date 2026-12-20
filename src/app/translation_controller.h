@@ -48,6 +48,8 @@ class TranslationController final : public QObject
     QFutureWatcher<core::TranslationResult> m_translationWatcher;
     QPoint m_pendingPosition;
     QString m_pendingSource;
+    QString m_pendingSourceLanguage;
+    QString m_pendingTargetLanguage;
     bool m_enabled = false;
     bool m_translationQueued = false;
 };

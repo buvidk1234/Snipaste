@@ -1,10 +1,17 @@
 #pragma once
 
+#include <QList>
 #include <QString>
 #include <memory>
 
 namespace snipaste::core
 {
+
+struct TranslationPronunciation
+{
+    QString dialect;
+    QString text;
+};
 
 struct TranslationResult
 {
@@ -14,6 +21,7 @@ struct TranslationResult
     QString sourceLanguage;
     QString targetLanguage;
     QString error;
+    QList<TranslationPronunciation> pronunciations;
 };
 
 class TranslationProvider

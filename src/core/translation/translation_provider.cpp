@@ -16,6 +16,71 @@
 namespace snipaste::core
 {
 
+void lookupEnglishPronunciations(TranslationResult &result)
+{
+    const QString word = result.sourceText.trimmed();
+    if (!result.success ||
+        !QRegularExpression(QStringLiteral("^[A-Za-z]+(?:[-'][A-Za-z]+)?$")).match(word).hasMatch())
+        return;
+    if (!result.sourceLanguage.trimmed().isEmpty() &&
+        result.sourceLanguage.compare(QStringLiteral("en"), Qt::CaseInsensitive) != 0 &&
+        result.sourceLanguage.compare(QStringLiteral("en-US"), Qt::CaseInsensitive) != 0 &&
+        result.sourceLanguage.compare(QStringLiteral("en-GB"), Qt::CaseInsensitive) != 0)
+        return;
+
+    const QString encodedWord = QString::fromUtf8(QUrl::toPercentEncoding(word.toLower()));
+    const QUrl url(QStringLiteral("https://api.dictionaryapi.dev/api/v2/entries/en/") + encodedWord);
+    QNetworkRequest request(url);
+    request.setRawHeader("User-Agent", "Mozilla/5.0");
+    QNetworkAccessManager manager;
+    QNetworkReply *reply = manager.get(request);
+    QEventLoop loop;
+    QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+    loop.exec();
+    if (reply->error() != QNetworkReply::NoError)
+    {
+        reply->deleteLater();
+        return;
+    }
+    const QJsonDocument document = QJsonDocument::fromJson(reply->readAll());
+    reply->deleteLater();
+    if (!document.isArray() || document.array().isEmpty())
+        return;
+
+    const QJsonObject entry = document.array().first().toObject();
+    const QJsonArray phonetics = entry.value(QStringLiteral("phonetics")).toArray();
+    for (const QJsonValue &value : phonetics)
+    {
+        const QJsonObject phonetic = value.toObject();
+        const QString text = phonetic.value(QStringLiteral("text")).toString().trimmed();
+        if (text.isEmpty())
+            continue;
+        const QString audio = phonetic.value(QStringLiteral("audio")).toString().toLower();
+        const QString dialect = audio.contains(QStringLiteral("-uk")) || audio.contains(QStringLiteral("/uk/"))
+                                    ? QStringLiteral("英式")
+                                : audio.contains(QStringLiteral("-us")) || audio.contains(QStringLiteral("/us/"))
+                                    ? QStringLiteral("美式")
+                                    : QStringLiteral("音标");
+        bool duplicate = false;
+        for (const auto &existing : result.pronunciations)
+        {
+            if (existing.dialect == dialect && existing.text == text)
+            {
+                duplicate = true;
+                break;
+            }
+        }
+        if (!duplicate)
+            result.pronunciations.append({dialect, text});
+    }
+    if (result.pronunciations.isEmpty())
+    {
+        const QString text = entry.value(QStringLiteral("phonetic")).toString().trimmed();
+        if (!text.isEmpty())
+            result.pronunciations.append({QStringLiteral("音标"), text});
+    }
+}
+
 class UnavailableTranslationProvider final : public TranslationProvider
 {
   public:
@@ -108,6 +173,7 @@ class AzureTranslationProvider final : public TranslationProvider
         result.success = !result.translatedText.isEmpty();
         if (!result.success)
             result.error = QStringLiteral("Azure Translator 返回空译文");
+        lookupEnglishPronunciations(result);
         return result;
     }
 
@@ -169,6 +235,7 @@ class GoogleWebTranslationProvider final : public TranslationProvider
         result.success = !result.translatedText.isEmpty();
         if (!result.success)
             result.error = QStringLiteral("Google 翻译返回空译文");
+        lookupEnglishPronunciations(result);
         return result;
     }
 };
@@ -251,6 +318,7 @@ class BingWebTranslationProvider final : public TranslationProvider
         result.success = !result.translatedText.isEmpty();
         if (!result.success)
             result.error = QStringLiteral("微软翻译返回空译文");
+        lookupEnglishPronunciations(result);
         return result;
     }
 };

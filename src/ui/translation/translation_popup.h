@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/translation/translation_provider.h"
+
 #include <QPoint>
 #include <QWidget>
 
@@ -10,6 +12,8 @@ class WordbookRepository;
 
 class QLabel;
 class QEvent;
+class QMenu;
+class QAction;
 class QToolButton;
 class QTimer;
 class QTextEdit;
@@ -25,7 +29,8 @@ class TranslationPopup final : public QWidget
     explicit TranslationPopup(core::WordbookRepository &repository, QWidget *parent = nullptr);
     void showPending(const QString &sourceText, const QString &sourceLanguage,
                      const QString &targetLanguage, const QPoint &screenPosition);
-    void setTranslation(const QString &translatedText);
+    void setTranslation(const QString &translatedText,
+                        const QList<core::TranslationPronunciation> &pronunciations = {});
     void setTranslationError(const QString &error);
     void showTranslation(const QString &sourceText, const QString &translatedText,
                          const QString &sourceLanguage, const QString &targetLanguage,
@@ -34,6 +39,7 @@ class TranslationPopup final : public QWidget
   signals:
     void translationRequested();
     void sourceTextEdited(const QString &sourceText);
+    void languageChanged(const QString &sourceLanguage, const QString &targetLanguage);
 
   protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -42,6 +48,8 @@ class TranslationPopup final : public QWidget
     void openCard(bool fromHover);
     void hideCard();
     void saveEntry();
+    void updatePronunciations(const QList<core::TranslationPronunciation> &pronunciations);
+    void updateLanguageMenu();
     void restartHideTimer();
     void reposition(const QPoint &screenPosition);
     core::WordbookRepository &m_repository;
@@ -54,9 +62,13 @@ class TranslationPopup final : public QWidget
     QWidget *m_card = nullptr;
     QTextEdit *m_original = nullptr;
     QTextEdit *m_result = nullptr;
-    QLabel *m_status = nullptr;
+    QWidget *m_pronunciationPanel = nullptr;
+    QToolButton *m_status = nullptr;
     QToolButton *m_save = nullptr;
     QToolButton *m_close = nullptr;
+    QMenu *m_languageMenu = nullptr;
+    QList<QAction *> m_sourceLanguageActions;
+    QList<QAction *> m_targetLanguageActions;
     QTimer *m_hideTimer = nullptr;
     QTimer *m_editTimer = nullptr;
     bool m_updatingInput = false;
