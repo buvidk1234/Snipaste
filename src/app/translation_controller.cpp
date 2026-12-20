@@ -13,6 +13,10 @@
 #include <QTimer>
 #include <QtConcurrent/QtConcurrentRun>
 
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
+
 namespace snipaste::app
 {
 
@@ -136,6 +140,11 @@ void TranslationController::openWordbook()
     if (!m_wordbookDialog)
         m_wordbookDialog = std::make_unique<ui::WordbookDialog>(*m_wordbook);
     m_wordbookDialog->showNormal();
+#ifdef Q_OS_WIN
+    // CMake's run target can launch the tray process with SW_HIDE. Make sure
+    // the modeless wordbook dialog becomes visible when opened from the tray.
+    ShowWindow(reinterpret_cast<HWND>(m_wordbookDialog->winId()), SW_SHOWNORMAL);
+#endif
     m_wordbookDialog->raise();
     m_wordbookDialog->activateWindow();
 }
