@@ -68,11 +68,14 @@ class TranslationPopup final : public QWidget
     QWidget *m_pronunciationPanel = nullptr;
     QWidget *m_pronunciationContent = nullptr;
     QWidget *m_definitionPanel = nullptr;
-    QToolButton *m_status = nullptr;
+    QLabel *m_status = nullptr;
+    QToolButton *m_sourceLanguageButton = nullptr;
+    QToolButton *m_targetLanguageButton = nullptr;
     QToolButton *m_save = nullptr;
     QToolButton *m_close = nullptr;
     QToolButton *m_speak = nullptr;
-    QMenu *m_languageMenu = nullptr;
+    QMenu *m_sourceLanguageMenu = nullptr;
+    QMenu *m_targetLanguageMenu = nullptr;
     QList<QAction *> m_sourceLanguageActions;
     QList<QAction *> m_targetLanguageActions;
     QTimer *m_hideTimer = nullptr;
