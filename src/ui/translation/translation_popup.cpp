@@ -228,7 +228,9 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     header->addWidget(m_sourceLanguageButton);
     auto *languageArrow = new QLabel(QStringLiteral("→"), m_card);
     languageArrow->setObjectName(QStringLiteral("translationLanguageArrow"));
-    header->addWidget(languageArrow);
+    languageArrow->setAlignment(Qt::AlignCenter);
+    languageArrow->setFixedWidth(24);
+    header->addWidget(languageArrow, 0, Qt::AlignVCenter);
     header->addWidget(m_targetLanguageButton);
     m_status = new QLabel(m_card);
     m_status->setObjectName(QStringLiteral("translationMeta"));
