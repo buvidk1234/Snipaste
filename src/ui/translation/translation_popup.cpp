@@ -532,7 +532,7 @@ void TranslationPopup::reposition(const QPoint &screenPosition)
 {
     // Keep the bubble outside the captured cursor position so showing it does
     // not immediately trigger the hover-to-translate action.
-    QPoint target = screenPosition + QPoint(4, 6);
+    QPoint target = screenPosition + QPoint(2, 3);
     QScreen *screen = QGuiApplication::screenAt(screenPosition);
     if (screen)
     {
