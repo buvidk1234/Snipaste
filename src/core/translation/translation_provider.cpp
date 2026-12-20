@@ -58,9 +58,7 @@ void lookupEnglishPronunciations(TranslationResult &result)
         const QString audio = phonetic.value(QStringLiteral("audio")).toString().toLower();
         const QString dialect = audio.contains(QStringLiteral("-uk")) || audio.contains(QStringLiteral("/uk/"))
                                     ? QStringLiteral("英式")
-                                : audio.contains(QStringLiteral("-us")) || audio.contains(QStringLiteral("/us/"))
-                                    ? QStringLiteral("美式")
-                                    : QStringLiteral("音标");
+                                : QStringLiteral("美式");
         bool duplicate = false;
         for (const auto &existing : result.pronunciations)
         {
@@ -77,7 +75,7 @@ void lookupEnglishPronunciations(TranslationResult &result)
     {
         const QString text = entry.value(QStringLiteral("phonetic")).toString().trimmed();
         if (!text.isEmpty())
-            result.pronunciations.append({QStringLiteral("音标"), text});
+            result.pronunciations.append({QStringLiteral("美式"), text});
     }
 }
 

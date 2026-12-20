@@ -144,9 +144,12 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     m_card->setStyleSheet(QStringLiteral(
         "#translationCard { background: #ffffff; border: 1px solid #f0d7d6; border-radius: 14px; }"
         "QLabel#translationMeta { color: #8a9099; font-size: 11px; }"
-        "QToolButton#translationMeta { color: #8a9099; background: transparent; border: none; "
-        "padding: 0; font-size: 11px; }"
+        "QToolButton#translationMeta { color: #697586; background: #f8fafc; "
+        "border: 1px solid #e4e8ee; border-radius: 6px; padding: 4px 8px; font-size: 11px; }"
+        "QToolButton#translationMeta:hover { color: #202124; background: #ffffff; border-color: #b7c0cc; }"
         "QLabel#translationPronunciation { color: #8a9099; font-size: 12px; }"
+        "QToolButton#pronunciationSpeak { border: none; padding: 0; background: transparent; }"
+        "QToolButton#pronunciationSpeak:hover { background: #fff1f0; border-radius: 4px; }"
         "QTextEdit#translationOriginal { color: #202124; background: #ffffff; border: none; "
         "padding: 0; font-size: 19px; font-weight: 500; selection-background-color: #ffd6d4; }"
         "QTextEdit#translationResult { color: #ff4d4f; background: #ffffff; border: none; padding: 0; "
@@ -170,6 +173,7 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     m_status->setToolButtonStyle(Qt::ToolButtonTextOnly);
     m_status->setPopupMode(QToolButton::InstantPopup);
     m_status->setAutoRaise(true);
+    m_status->setToolTip(QStringLiteral("切换源语言和目标语言"));
     m_languageMenu = new QMenu(m_status);
     auto *sourceMenu = m_languageMenu->addMenu(QStringLiteral("源语言"));
     auto *targetMenu = m_languageMenu->addMenu(QStringLiteral("目标语言"));
@@ -367,10 +371,24 @@ void TranslationPopup::updatePronunciations(
     }
     for (const auto &pronunciation : pronunciations)
     {
-        auto *label = new QLabel(pronunciation.dialect + QStringLiteral("  ") + pronunciation.text,
-                                 m_pronunciationPanel);
+        auto *item = new QWidget(m_pronunciationPanel);
+        auto *itemLayout = new QHBoxLayout(item);
+        itemLayout->setContentsMargins(0, 0, 0, 0);
+        itemLayout->setSpacing(4);
+        auto *label = new QLabel(pronunciation.dialect + QStringLiteral("  ") + pronunciation.text, item);
         label->setObjectName(QStringLiteral("translationPronunciation"));
-        layout->addWidget(label);
+        itemLayout->addWidget(label);
+        auto *speak = new QToolButton(item);
+        speak->setObjectName(QStringLiteral("pronunciationSpeak"));
+        speak->setIcon(speakIcon());
+        speak->setIconSize(QSize(17, 17));
+        speak->setToolTip(QStringLiteral("朗读%1发音").arg(pronunciation.dialect));
+        speak->setAccessibleName(speak->toolTip());
+        connect(speak, &QToolButton::clicked, this, [this] {
+            platform::speakText(m_original->toPlainText());
+        });
+        itemLayout->addWidget(speak);
+        layout->addWidget(item);
     }
     layout->addStretch();
     m_pronunciationPanel->setVisible(!pronunciations.isEmpty());
