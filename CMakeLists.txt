@@ -86,7 +86,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
-find_package(Qt6 6.12 REQUIRED COMPONENTS Core Gui Widgets Network Concurrent PrintSupport)
+find_package(Qt6 6.12 REQUIRED COMPONENTS Core Gui Widgets Svg Network Concurrent PrintSupport)
 
 set(SNIPASTE_CORE_SOURCES
     src/core/paste/image_transform.cpp
@@ -337,6 +337,8 @@ target_precompile_headers(snipaste_ui PRIVATE <QtWidgets/QtWidgets>)
 qt_add_resources(snipaste_ui "app_icon"
     PREFIX "/"
     FILES resources/snipaste.svg
+          resources/preferences-arrow-down.svg
+          resources/preferences-arrow-up.svg
 )
 qt_add_resources(snipaste_ui "update_scripts"
     PREFIX "/update"
@@ -351,6 +353,7 @@ target_link_libraries(snipaste_ui
         snipaste_core
         snipaste_platform
         Qt6::Widgets
+        Qt6::Svg
         Qt6::Network
         Qt6::Concurrent
         Qt6::PrintSupport

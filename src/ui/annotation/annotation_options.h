@@ -19,6 +19,7 @@ class AnnotationOptions final : public QFrame
                       QObject *controlEventFilter = nullptr);
     void setCanvas(AnnotationCanvas *canvas);
     void showPage(int index);
+    void fitCurrentPage();
     QStackedLayout *stack() const { return m_toolOptionsStack; }
     void closePopups();
 
@@ -42,7 +43,7 @@ class AnnotationOptions final : public QFrame
     QToolButton *makeLineStyleDropdown(QWidget *parent);
     void updateDynamicWidthButtons(qreal width);
     void updateAllColorWatchers(const QColor &color);
-    void showCornerRadiusPopup(QWidget *source);
+    void showCornerRadiusPopup(QWidget *source, bool toggleVisible = true);
     void refreshAnnotationCursor()
     {
         if (m_refreshCursor)

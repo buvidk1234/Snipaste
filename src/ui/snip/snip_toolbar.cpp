@@ -9,6 +9,7 @@
 #include <QColorDialog>
 #include <QComboBox>
 #include <QFrame>
+#include <QGraphicsDropShadowEffect>
 #include <QHBoxLayout>
 #include <QInputDialog>
 #include <QMenu>
@@ -30,12 +31,16 @@ void SnipOverlay::createToolbar()
     m_toolbar->setObjectName(QStringLiteral("captureToolbar"));
     m_toolbar->setCursor(Qt::ArrowCursor);
     m_toolbar->setStyleSheet(QStringLiteral(
-        "QFrame#captureToolbar { background: transparent; border: none; }"
-        "QFrame#captureActions, QFrame#captureOptions { background: #ffffff; border: 1px solid #2889ed; }"
-        "QToolButton { background: transparent; border: none; border-radius: 0; padding: 0; }"
-        "QToolButton:hover { background: #d6e8fa; }"
-        "QToolButton:checked { background: #2889ed; color: white; }"
+        "QFrame#captureToolbar { background: #ffffff; border: 1px solid #dfe6ef; border-radius: 14px; }"
+        "QFrame#captureActions { background: transparent; border: none; border-radius: 0; }"
+        "QFrame#captureOptions { background: transparent; border: none; border-radius: 0; }"
+        "QToolButton { color: #464c54; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 0; }"
+        "QFrame#captureOptions QToolButton { icon-size: 20px; border-radius: 6px; }"
+        "QToolButton:hover { background: #e9edf1; }"
+        "QToolButton:checked { color: #2167c7; background: #e6f0ff; border: 1px solid transparent; }"
+        "QToolButton:disabled { color: #aeb7c4; }"
         "QToolButton::menu-indicator { image: none; width: 0; }"
+        "QToolTip { color: #2b3442; background: #ffffff; border: 1px solid #d4d9e1; padding: 4px 7px; font-size: 11px; }"
         "QSlider { background: transparent; height: 24px; }"
         "QSlider::groove:horizontal { height: 3px; background: #c4c9cf; border-radius: 1px; }"
         "QSlider::sub-page:horizontal { background: #2889ed; border-radius: 1px; }"
@@ -48,12 +53,17 @@ void SnipOverlay::createToolbar()
         "QComboBox::drop-down { width: 14px; border: none; }"));
     auto *stack = new QVBoxLayout(m_toolbar);
     stack->setContentsMargins(0, 0, 0, 0);
-    stack->setSpacing(1);
+    stack->setSpacing(0);
     auto *actions = new QFrame(m_toolbar);
     actions->setObjectName(QStringLiteral("captureActions"));
     auto *row = new QHBoxLayout(actions);
-    row->setContentsMargins(0, 0, 0, 0);
-    row->setSpacing(0);
+    // Keep the action row compact enough to fit every action at its fixed
+    // button size. A larger layout spacing makes the last actions overflow
+    // the frame and causes the whole toolbar to look oversized on DPI-scaled
+    // displays.
+    row->setContentsMargins(8, 5, 8, 5);
+    row->setSpacing(1);
+    actions->setFixedHeight(46);
     stack->addWidget(actions);
 
     m_annotationOptions = new AnnotationOptions(m_toolbar, [this] { refreshAnnotationCursor(); }, this);
@@ -61,19 +71,22 @@ void SnipOverlay::createToolbar()
     m_toolOptionsStack = m_annotationOptions->stack();
     stack->addWidget(m_toolOptions, 0, Qt::AlignLeft);
 
-    // Keep the action row inside the overlay at fractional DPI.  The row has
-    // eighteen regular buttons, one narrower "more" button, two separators,
-    // and the action frame border.  The previous estimate was based on the
-    // pre-scroll-capture button count, so the extra action made the toolbar
-    // extend past narrow logical screens at 150% and 200% scaling.
-    const qreal compact = qMin<qreal>(1, qMax<qreal>(0, (width() - 40) / 576.0));
-    const auto button = [row, actions, compact](CaptureIcon icon, const QString &name, const QString &tip) {
+    const auto addToolbarShadow = [](QWidget *widget) {
+        auto *shadow = new QGraphicsDropShadowEffect(widget);
+        shadow->setBlurRadius(12);
+        shadow->setOffset(0, 3);
+        shadow->setColor(QColor(38, 51, 72, 24));
+        widget->setGraphicsEffect(shadow);
+    };
+    addToolbarShadow(m_toolbar);
+
+    const auto button = [row, actions](CaptureIcon icon, const QString &name, const QString &tip) {
         auto *b = new QToolButton(actions);
         b->setObjectName(name);
         b->setAccessibleName(name);
         b->setIcon(captureIcon(icon));
         b->setIconSize(QSize(16, 16));
-        b->setFixedSize(qMax(16, int(32 * compact)), 30);
+        b->setFixedSize(28, 28);
         b->setProperty("captureActionButton", true);
         b->setFocusPolicy(Qt::NoFocus);
         b->setToolTip(tip);
@@ -83,11 +96,11 @@ void SnipOverlay::createToolbar()
     const auto separator = [actions, row] {
         auto *line = new QFrame(actions);
         line->setFrameShape(QFrame::VLine);
-        line->setStyleSheet(QStringLiteral("background: #c4c9cf;"));
-        line->setFixedSize(1, 19);
-        row->addSpacing(1);
+        line->setStyleSheet(QStringLiteral("background: #cfd5dc;"));
+        line->setFixedSize(1, 26);
+        row->addSpacing(4);
         row->addWidget(line);
-        row->addSpacing(1);
+        row->addSpacing(4);
     };
     auto *toolGroup = new QButtonGroup(m_toolbar);
     toolGroup->setObjectName(QStringLiteral("annotationTools"));
@@ -120,12 +133,7 @@ void SnipOverlay::createToolbar()
                 m_canvas->setTool(toolKind);
                 refreshAnnotationCursor();
                 QTimer::singleShot(0, this, [this] { refreshAnnotationCursor(); });
-                if (QWidget *w = m_toolOptionsStack->currentWidget())
-                {
-                    QSize s = w->sizeHint();
-                    m_toolOptions->setFixedSize(s.width() + 2, s.height() + 2);
-                    m_toolOptions->updateGeometry();
-                }
+                m_annotationOptions->fitCurrentPage();
                 m_toolOptions->show();
                 m_toolbar->adjustSize();
             }
@@ -162,7 +170,7 @@ void SnipOverlay::createToolbar()
     choices(shapes, {{QStringLiteral("矩形"), AnnotationCanvas::Tool::Rectangle},
                      {QStringLiteral("椭圆"), AnnotationCanvas::Tool::Ellipse},
                      {QStringLiteral("圆角矩形"), AnnotationCanvas::Tool::RoundedRectangle}});
-    shapes->setToolTip(QStringLiteral("形状（右键选择矩形、椭圆、圆角矩形）"));
+    shapes->setToolTip(QStringLiteral("形状"));
     choices(lines, {{QStringLiteral("直线"), AnnotationCanvas::Tool::Line},
                     {QStringLiteral("箭头"), AnnotationCanvas::Tool::Arrow}});
     auto *arrowStyles = lines->menu()->addMenu(QStringLiteral("箭头样式"));
@@ -178,7 +186,7 @@ void SnipOverlay::createToolbar()
     addArrowStyle(QStringLiteral("双向箭头"), AnnotationCanvas::ArrowStyle::Both);
     addArrowStyle(QStringLiteral("空心末端"), AnnotationCanvas::ArrowStyle::HollowEnd);
     addArrowStyle(QStringLiteral("空心双向"), AnnotationCanvas::ArrowStyle::HollowBoth);
-    lines->setToolTip(QStringLiteral("线条（右键选择直线、箭头；Tab 切换）"));
+    lines->setToolTip(QStringLiteral("线条"));
 
     tool(CaptureIcon::Pen, QStringLiteral("画笔"), AnnotationCanvas::Tool::Pen, 2);
     tool(CaptureIcon::Marker, QStringLiteral("荧光笔"), AnnotationCanvas::Tool::Marker, 3);
@@ -280,12 +288,18 @@ void SnipOverlay::createToolbar()
     connect(button(CaptureIcon::Finish, QStringLiteral("完成"), QStringLiteral("复制到剪贴板 (Enter)")),
             &QToolButton::clicked, this, [this] { copySelection(); });
     m_outputOptionsButton = button(CaptureIcon::More, QStringLiteral("更多"), QStringLiteral("更多输出操作"));
-    m_outputOptionsButton->setFixedWidth(16);
+    m_outputOptionsButton->setFixedWidth(28);
     m_outputOptionsButton->setProperty("captureActionButton", false);
     m_outputOptionsButton->setVisible(!m_hideOutputOptions);
     connect(m_outputOptionsButton, &QToolButton::clicked, this, [this] {
         showOutputMenu(m_outputOptionsButton->mapToGlobal(QPoint(0, m_outputOptionsButton->height())));
     });
+
+    row->activate();
+    actions->adjustSize();
+    constexpr int actionWidth = 610;
+    actions->setFixedWidth(actionWidth);
+    m_toolbar->setFixedWidth(actionWidth);
 
     m_toolbar->installEventFilter(this);
     m_toolOptions->installEventFilter(this);
@@ -310,9 +324,8 @@ void SnipOverlay::createToolbar()
             return;
         if (QWidget *w = m_toolOptionsStack->widget(index))
         {
-            QSize s = w->sizeHint();
-            m_toolOptions->setFixedSize(s.width() + 2, s.height() + 2);
-            m_toolOptions->updateGeometry();
+            Q_UNUSED(w);
+            m_annotationOptions->fitCurrentPage();
         }
         if (m_toolbar)
         {
@@ -434,8 +447,7 @@ void SnipOverlay::confirmSelection()
                 if (selected)
                     button->setProperty("annotationTool", int(m_canvas->tool()));
             }
-        if (QWidget *page = m_toolOptionsStack->currentWidget())
-            m_toolOptions->setFixedSize(page->sizeHint() + QSize(2, 2));
+        m_annotationOptions->fitCurrentPage();
         m_toolOptions->show();
         m_toolbar->adjustSize();
         updateToolbarGeometry();

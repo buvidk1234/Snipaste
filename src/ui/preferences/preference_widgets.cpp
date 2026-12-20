@@ -18,51 +18,58 @@ namespace snipaste::ui::preferences
 QLabel *makeHint(const QString &text, QWidget *parent)
 {
     auto *label = new QLabel(text, parent);
-    label->setStyleSheet(QStringLiteral("color: #666666;"));
+    label->setStyleSheet(QStringLiteral("color: #707070; padding: 1px 0;"));
     return label;
 }
 
 QPushButton *makeColorButton(const QColor &color, QWidget *parent)
 {
     auto *button = new QPushButton(parent);
-    button->setFixedSize(32, 28);
+    button->setFixedSize(30, 28);
     button->setStyleSheet(
-        QStringLiteral("background-color: %1; border: 1px solid #999999;").arg(color.name()));
+        QStringLiteral("QPushButton { background-color: %1; border: 1px solid #9b9b9b; "
+                       "border-radius: 2px; padding: 0; }"
+                       "QPushButton:hover { border-color: #555555; }")
+            .arg(color.name()));
     return button;
 }
 
 QPushButton *makeInfoButton(QWidget *parent)
 {
     auto *button = new QPushButton(QStringLiteral("i"), parent);
-    button->setFixedSize(24, 24);
+    button->setFixedSize(22, 22);
     button->setFlat(true);
     button->setStyleSheet(
-        QStringLiteral("QPushButton { color: #444444; padding: 0; border: 1px solid #555555; "
-                       "border-radius: 12px; font-weight: bold; }"));
+        QStringLiteral("QPushButton { color: #555555; background: #fafafa; padding: 0; "
+                       "border: 1px solid #8a8a8a; border-radius: 11px; font-size: 11px; "
+                       "font-weight: 600; }"
+                       "QPushButton:hover { color: #222222; background: #f0f0f0; "
+                       "border-color: #555555; }"));
     return button;
 }
 
 QPushButton *makePencilButton(QWidget *parent)
 {
     auto *button = new QPushButton(parent);
-    button->setFixedSize(22, 26);
+    button->setFixedSize(20, 24);
     button->setFlat(true);
     button->setToolTip(QStringLiteral("编辑快捷键"));
     button->setStyleSheet(
-        QStringLiteral("QPushButton { border: 1px solid transparent; padding: 0; }"
+        QStringLiteral("QPushButton { border: 1px solid transparent; padding: 0; "
+                       "border-radius: 2px; }"
                        "QPushButton:hover { border-color: #c6c6c6; background: #f4f4f4; }"));
-    QPixmap icon(16, 16);
+    QPixmap icon(14, 14);
     icon.fill(Qt::transparent);
     QPainter painter(&icon);
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setPen(QPen(QColor(QStringLiteral("#555555")), 1.6, Qt::SolidLine, Qt::RoundCap));
-    painter.drawLine(QPointF(3.0, 13.0), QPointF(12.0, 4.0));
+    painter.drawLine(QPointF(2.5, 11.5), QPointF(10.5, 3.5));
     painter.setPen(QPen(QColor(QStringLiteral("#888888")), 1.0));
-    painter.drawLine(QPointF(11.0, 3.0), QPointF(13.0, 5.0));
-    painter.drawLine(QPointF(2.5, 13.5), QPointF(5.0, 12.8));
+    painter.drawLine(QPointF(9.5, 2.5), QPointF(11.5, 4.5));
+    painter.drawLine(QPointF(2.0, 12.0), QPointF(4.5, 11.2));
     painter.end();
     button->setIcon(QIcon(icon));
-    button->setIconSize(QSize(16, 16));
+    button->setIconSize(QSize(14, 14));
     return button;
 }
 
@@ -144,7 +151,7 @@ QKeySequenceEdit *makeEditableHotkeyRow(const QString &label, const QKeySequence
     auto *name = new QLabel(label, row);
     name->setMinimumWidth(132);
     auto *edit = new QKeySequenceEdit(shortcut, row);
-    edit->setFixedHeight(26);
+    edit->setMinimumHeight(24);
     edit->setMaximumSequenceLength(1);
     edit->setMinimumWidth(64);
     if (auto *input = edit->findChild<QLineEdit *>())
@@ -154,12 +161,12 @@ QKeySequenceEdit *makeEditableHotkeyRow(const QString &label, const QKeySequence
     }
     edit->setToolTip(QStringLiteral("单击后按下新的快捷键；留空可禁用该动作。"));
     auto *clear = new QPushButton(QStringLiteral("×"), row);
-    clear->setFixedSize(25, 25);
+    clear->setFixedSize(22, 22);
     clear->setToolTip(QStringLiteral("清除快捷键"));
     clear->setStyleSheet(
-        QStringLiteral("QPushButton { color: #666666; background: #eeeeee; border: 1px solid #bdbdbd; "
-                       "border-radius: 12px; padding: 0; font-size: 16px; }"
-                       "QPushButton:hover { background: #e0e0e0; }"));
+        QStringLiteral("QPushButton { color: #555555; background: #fafafa; border: 1px solid #c4c4c4; "
+                       "border-radius: 11px; padding: 0; font-size: 14px; }"
+                       "QPushButton:hover { background: #eeeeee; border-color: #999999; }"));
     auto *status = makeHotkeyStatus(row);
     status->setObjectName(QStringLiteral("hotkeyStatus"));
     const auto updateStatus = [edit, status, clear] {

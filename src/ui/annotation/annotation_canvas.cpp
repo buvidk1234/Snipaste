@@ -37,7 +37,7 @@ AnnotationCanvas::AnnotationCanvas(QImage image, QWidget *parent) : QWidget(pare
     m_textEditor->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_textEditor->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_textEditor->document()->setDocumentMargin(0);
-    m_textEditor->setPlaceholderText(QStringLiteral("输入文字"));
+    m_textEditor->setPlaceholderText(QString());
     m_textEditor->setToolTip(QStringLiteral("Enter 换行 · %1+Enter 完成 · Esc 取消")
                                  .arg(snipaste::platform::primaryModifierText()));
     m_textEditor->installEventFilter(this);

@@ -162,6 +162,15 @@ void OcrOverlay::paintEvent(QPaintEvent *)
 {
     QPainter painter(this);
     painter.drawImage(m_imageFrame, m_image);
+
+    QPen framePen(QColor(QStringLiteral("#2889ed")));
+    framePen.setWidthF(3.0);
+    framePen.setCosmetic(true);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(framePen);
+    painter.setBrush(Qt::NoBrush);
+    painter.drawRect(m_imageFrame.adjusted(0, 0, -1, -1));
+
     if (m_words.isEmpty())
         return;
     painter.save();
@@ -228,23 +237,14 @@ void OcrOverlay::updateSelection(qsizetype anchor, qsizetype cursor)
 {
     if (m_anchor == anchor && m_cursor == cursor)
         return;
-    const QRegion dirty = selectionRegion(m_anchor, m_cursor) | selectionRegion(anchor, cursor);
     m_anchor = anchor;
     m_cursor = cursor;
     m_copySelection->setEnabled(anchor >= 0 && cursor >= 0 && anchor != cursor);
-    update(dirty);
-}
-
-QRegion OcrOverlay::selectionRegion(qsizetype anchor, qsizetype cursor) const
-{
-    QRegion region;
-    if (anchor < 0 || cursor < 0 || anchor == cursor)
-        return region;
-    const qsizetype first = qMin(anchor, cursor), last = qMax(anchor, cursor);
-    for (const auto &word : m_words)
-        if (word.box.start < last && word.box.start + word.box.length > first)
-            region += wordRect(word).toAlignedRect();
-    return region;
+    // Repaint the complete OCR frame so the base pixels, tint, and border are
+    // composed from the same source on both sides of a text selection.  A
+    // word-only update can leave a stale edge from the previous frame when
+    // the parent selection overlay has just been hidden.
+    update(m_imageFrame.toAlignedRect());
 }
 
 QString OcrOverlay::selectedText() const

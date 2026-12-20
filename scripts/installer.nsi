@@ -19,12 +19,12 @@ SetCompress off
 !ifndef START_MENU_FOLDER
     !define START_MENU_FOLDER "snipaste"
 !endif
-Name "snipaste"
+Name "Snipaste"
 OutFile "${OUTPUT_FILE}"
 InstallDir ""
 VIProductVersion "${PRODUCT_VERSION}"
-VIAddVersionKey "ProductName" "snipaste"
-VIAddVersionKey "FileDescription" "snipaste Setup"
+VIAddVersionKey "ProductName" "Snipaste"
+VIAddVersionKey "FileDescription" "Snipaste Setup"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "snipaste contributors"
@@ -92,7 +92,7 @@ Function .onInit
     ${EndIf}
 FunctionEnd
 
-Section "snipaste"
+Section "Snipaste"
     InitPluginsDir
     SetOutPath "$PLUGINSDIR"
     File /oname=package.zip "${ARCHIVE}"
@@ -101,7 +101,7 @@ Section "snipaste"
     nsExec::ExecToLog '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\install-windows.ps1" -Archive "$PLUGINSDIR\package.zip" -Destination "$INSTDIR"'
     Pop $0
     ${If} $0 != 0
-        MessageBox MB_ICONSTOP "安装失败，请关闭 snipaste 并检查安装目录权限。原有文件已保留。$\r$\nInstallation failed. Close snipaste and check folder permissions." /SD IDOK
+        MessageBox MB_ICONSTOP "安装失败，请关闭 Snipaste 并检查安装目录权限。原有文件已保留。$\r$\nInstallation failed. Close Snipaste and check folder permissions." /SD IDOK
         SetErrorLevel 1
         Abort
     ${EndIf}
@@ -112,7 +112,7 @@ Section "snipaste"
         CreateShortcut "$SMPROGRAMS\${START_MENU_FOLDER}\snipaste.lnk" "$INSTDIR\snipaste.exe"
         CreateShortcut "$SMPROGRAMS\${START_MENU_FOLDER}\卸载 snipaste.lnk" "$INSTDIR\Uninstall.exe"
         WriteRegStr SHCTX "${APP_KEY}" "InstallDir" "$INSTDIR"
-        WriteRegStr SHCTX "${UNINSTALL_KEY}" "DisplayName" "snipaste (Open Source)"
+        WriteRegStr SHCTX "${UNINSTALL_KEY}" "DisplayName" "Snipaste (Open Source)"
         WriteRegStr SHCTX "${UNINSTALL_KEY}" "DisplayVersion" "${VERSION}"
         WriteRegStr SHCTX "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\snipaste.exe"
         WriteRegStr SHCTX "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
@@ -143,7 +143,7 @@ Section "Uninstall"
     nsExec::ExecToLog '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\install-windows.ps1" -Destination "$INSTDIR" -CloseOnly'
     Pop $0
     ${If} $0 != 0
-        MessageBox MB_ICONSTOP "请关闭 snipaste 后重试。$\r$\nClose snipaste and try again." /SD IDOK
+        MessageBox MB_ICONSTOP "请关闭 Snipaste 后重试。$\r$\nClose Snipaste and try again." /SD IDOK
         SetErrorLevel 1
         Abort
     ${EndIf}

@@ -300,6 +300,9 @@ void SnipOverlay::startScrollCapture()
 
     // Bottom floating toolbar with Edit, Save, Cancel, Finish actions
     m_scrollPanel = new ScrollCapturePanel();
+    // The first viewport is captured asynchronously. Keep output actions
+    // disabled until there is a real stitched image to edit or save.
+    m_scrollPanel->setBusy(true);
     connect(m_scrollPanel, &ScrollCapturePanel::editRequested,
             this, &SnipOverlay::editScrollCapture);
     connect(m_scrollPanel, &ScrollCapturePanel::saveRequested,
@@ -618,6 +621,8 @@ void SnipOverlay::completeScrollCaptureFrame(const QImage &frame, bool settled)
         m_scrollPreview->setCapture(m_scrollStitcher);
         updateScrollCaptureLayout();
     }
+    if (!m_scrollStitcher.size().isEmpty())
+        m_scrollPanel->setBusy(false);
     m_scrollPanel->setStatus(captureStatus(m_scrollStitcher));
 
     using Result = core::VerticalScrollStitcher::AppendResult;
@@ -823,20 +828,31 @@ void SnipOverlay::editScrollCapture()
 {
     if (!m_scrollCaptureActive)
         return;
+    if (m_scrollCaptureBusy || m_scrollStitcher.size().isEmpty()) {
+        if (m_scrollPanel)
+            m_scrollPanel->setStatus(QStringLiteral("长图仍在生成，请稍候。"));
+        return;
+    }
     if (m_scrollPreview)
         m_scrollPreview->clear();
     const QImage result = m_scrollStitcher.takeImage();
     if (result.isNull()) {
-        cancelScrollCapture();
+        if (m_scrollPanel)
+            m_scrollPanel->setStatus(QStringLiteral("长图仍在生成，请稍候。"));
         return;
     }
 
     const QRect savedSelection = m_scrollGlobalSelection;
     cleanupScrollCapture();
 
+    // Hide the topmost overlay before opening the editor. Close the session
+    // after the receiver has handled the image so the next capture can start.
     emit selectionCaptured(savedSelection);
+    hide();
+    QPointer<SnipOverlay> overlay(this);
     emit annotateRequested(result);
-    close();
+    if (overlay)
+        overlay->close();
 }
 
 void SnipOverlay::saveScrollCapture()

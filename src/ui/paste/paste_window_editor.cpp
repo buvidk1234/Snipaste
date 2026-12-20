@@ -1,6 +1,7 @@
 #include "ui/paste/paste_window.h"
 #include "core/paste/image_transform.h"
 #include "platform/keyboard.h"
+#include "ui/annotation/annotation_dialog.h"
 #include "ui/annotation/annotation_canvas.h"
 #include "ui/annotation/annotation_options.h"
 #include "ui/clipboard_output.h"
@@ -15,6 +16,7 @@
 #include <QContextMenuEvent>
 #include <QFileDialog>
 #include <QGraphicsEffect>
+#include <QGraphicsDropShadowEffect>
 #include <QGraphicsProxyWidget>
 #include <QGraphicsScene>
 #include <QGraphicsView>
@@ -31,6 +33,7 @@
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
+#include <memory>
 #include <QWheelEvent>
 
 namespace snipaste::ui
@@ -170,11 +173,15 @@ void PasteWindow::createEditor()
     m_toolbar->installEventFilter(this);
     m_toolbar->setStyleSheet(QStringLiteral(
         "QFrame#pasteToolbar { background: transparent; border: none; }"
-        "QFrame#pasteActions, QFrame#captureOptions { background: #ffffff; border: 1px solid #2889ed; }"
-        "QToolButton { background: transparent; border: none; border-radius: 0; padding: 0; }"
-        "QToolButton:hover { background: #d6e8fa; }"
-        "QToolButton:checked { background: #2889ed; color: white; }"
+        "QFrame#pasteActions { background: #ffffff; border: 1px solid #dfe6ef; border-radius: 14px; }"
+        "QFrame#captureOptions { background: #ffffff; border: 1px solid #dfe6ef; border-radius: 6px; }"
+        "QToolButton { color: #343b48; background: transparent; border: 1px solid transparent; border-radius: 9px; padding: 0; }"
+        "QFrame#captureOptions QToolButton { icon-size: 20px; border-radius: 5px; }"
+        "QToolButton:hover { background: #f3f5f8; }"
+        "QToolButton:checked { color: #2167c7; background: #e9f2ff; border: 1px solid #c7ddff; }"
+        "QToolButton:disabled { color: #aeb7c4; }"
         "QToolButton::menu-indicator { image: none; width: 0; }"
+        "QToolTip { color: #2b3442; background: #ffffff; border: 1px solid #d4d9e1; padding: 4px 7px; font-size: 11px; }"
         "QSlider { background: transparent; height: 24px; }"
         "QSlider::groove:horizontal { height: 3px; background: #c4c9cf; border-radius: 1px; }"
         "QSlider::sub-page:horizontal { background: #2889ed; border-radius: 1px; }"
@@ -191,24 +198,34 @@ void PasteWindow::createEditor()
     auto *actions = new QFrame(m_toolbar);
     actions->setObjectName(QStringLiteral("pasteActions"));
     auto *row = new QHBoxLayout(actions);
-    row->setContentsMargins(0, 0, 0, 0);
-    row->setSpacing(0);
+    row->setContentsMargins(8, 5, 8, 5);
+    row->setSpacing(1);
+    actions->setFixedHeight(46);
     stack->addWidget(actions);
     m_annotationOptions = new AnnotationOptions(m_toolbar, [this] { updateEditorGeometry(); }, this);
     m_annotationOptions->setCanvas(m_canvas);
     stack->addWidget(m_annotationOptions, 0, Qt::AlignLeft);
     m_annotationOptions->hide();
+
+    const auto addToolbarShadow = [](QWidget *widget) {
+        auto *shadow = new QGraphicsDropShadowEffect(widget);
+        shadow->setBlurRadius(12);
+        shadow->setOffset(0, 4);
+        shadow->setColor(QColor(38, 51, 72, 32));
+        widget->setGraphicsEffect(shadow);
+    };
+    addToolbarShadow(actions);
+    addToolbarShadow(m_annotationOptions);
     auto *group = new QButtonGroup(m_toolbar);
     group->setObjectName(QStringLiteral("annotationTools"));
     group->setExclusive(false);
-    const qreal compact = qMin<qreal>(1, qMax<qreal>(0, (screen()->availableGeometry().width() - 40) / 576.0));
-    const auto button = [actions, row, compact](CaptureIcon icon, const QString &name, const QString &shortcut) {
+    const auto button = [actions, row](CaptureIcon icon, const QString &name, const QString &shortcut) {
         auto *b = new QToolButton(actions);
         b->setObjectName(name);
         b->setAccessibleName(name);
         b->setIcon(captureIcon(icon));
         b->setIconSize(QSize(16, 16));
-        b->setFixedSize(qMax(16, int(32 * compact)), 30);
+        b->setFixedSize(28, 28);
         b->setFocusPolicy(Qt::NoFocus);
         b->setToolTip(shortcut.isEmpty() ? name : QStringLiteral("%1 (%2)").arg(name, shortcut));
         row->addWidget(b);
@@ -218,10 +235,10 @@ void PasteWindow::createEditor()
         auto *line = new QFrame(actions);
         line->setFrameShape(QFrame::VLine);
         line->setStyleSheet(QStringLiteral("background: #c4c9cf;"));
-        line->setFixedSize(1, 19);
-        row->addSpacing(1);
+        line->setFixedSize(1, 26);
+        row->addSpacing(4);
         row->addWidget(line);
-        row->addSpacing(1);
+        row->addSpacing(4);
     };
     const auto tool = [this, button, group](CaptureIcon icon, const QString &name,
                                           AnnotationCanvas::Tool kind, int number, const QString &key) {
@@ -275,9 +292,9 @@ void PasteWindow::createEditor()
                      {QStringLiteral("圆角矩形"), AnnotationCanvas::Tool::RoundedRectangle}});
     choices(lines, {{QStringLiteral("直线"), AnnotationCanvas::Tool::Line},
                     {QStringLiteral("箭头"), AnnotationCanvas::Tool::Arrow}});
-    shapes->setToolTip(QStringLiteral("形状（右键选择矩形、椭圆、圆角矩形） (%1)")
+    shapes->setToolTip(QStringLiteral("形状 (%1)")
                           .arg(snipaste::platform::primaryShortcutText(QStringLiteral("1"))));
-    lines->setToolTip(QStringLiteral("线条（右键选择直线、箭头；Tab 切换） (%1)")
+    lines->setToolTip(QStringLiteral("线条 (%1)")
                          .arg(snipaste::platform::primaryShortcutText(QStringLiteral("2"))));
     auto *arrowStyles = lines->menu()->addMenu(QStringLiteral("箭头样式"));
     const auto addArrowStyle = [this, arrowStyles](const QString &label, AnnotationCanvas::ArrowStyle style) {
@@ -360,7 +377,7 @@ void PasteWindow::createEditor()
     connect(copy,
             &QToolButton::clicked, this, &PasteWindow::copyImage);
     auto *more = button(CaptureIcon::More, QStringLiteral("更多"), QString());
-    more->setFixedWidth(16);
+    more->setFixedWidth(28);
     more->setToolTip(QStringLiteral("更多输出操作"));
     connect(more, &QToolButton::clicked, this, [this, more] {
         auto *menu = new QMenu(m_toolbar);
@@ -371,6 +388,12 @@ void PasteWindow::createEditor()
     });
     connect(button(CaptureIcon::FinishEditing, QStringLiteral("完成编辑"), QStringLiteral("Enter / Space / Esc")),
             &QToolButton::clicked, this, [this] { setToolbarVisible(false); });
+
+    row->activate();
+    actions->adjustSize();
+    constexpr int actionWidth = 610;
+    actions->setFixedWidth(actionWidth);
+    m_toolbar->setFixedWidth(actionWidth);
     connect(m_annotationOptions->stack(), &QStackedLayout::currentChanged, this,
             [this] { updateEditorGeometry(); });
     connect(m_canvas, &AnnotationCanvas::selectionChanged, this, [this, group] {
@@ -470,8 +493,11 @@ void PasteWindow::updateEditorGeometry()
     if (!m_toolbar->isVisible())
         return;
     if (auto *page = m_annotationOptions->stack()->currentWidget())
-        m_annotationOptions->setFixedSize(page->sizeHint().expandedTo(QSize(0, 0)) + QSize(2, 2));
-    m_toolbar->setFixedSize(m_toolbar->sizeHint());
+    {
+        Q_UNUSED(page);
+        m_annotationOptions->fitCurrentPage();
+    }
+    m_toolbar->setFixedHeight(m_toolbar->sizeHint().height());
     updateToolbarPosition();
 }
 
@@ -483,7 +509,8 @@ void PasteWindow::updateToolbarPosition()
     if (!target)
         target = screen();
     const QRect area = target->availableGeometry();
-    QPoint position(frameGeometry().right() - m_toolbar->width() + 1, frameGeometry().bottom() + 7);
+    const QRect frame = frameGeometry();
+    QPoint position(frame.center().x() - m_toolbar->width() / 2, frame.bottom() + 7);
     if (position.y() + m_toolbar->height() > area.bottom() + 1)
         position.setY(frameGeometry().top() - m_toolbar->height() - 7);
     position.setX(qBound(area.left(), position.x(), qMax(area.left(), area.right() - m_toolbar->width() + 1)));
@@ -546,6 +573,7 @@ void PasteWindow::startScrollCapture()
     // Let the pin, shadow and toolbar leave the desktop before recapturing.
     QTimer::singleShot(80, this, [this, target, selection] {
         auto *overlay = new SnipOverlay(target, false, false, selection, this);
+        auto editHandoff = std::make_shared<bool>(false);
         const auto createResult = [this](const QImage &image, bool edit) {
             if (image.isNull())
                 return;
@@ -560,8 +588,45 @@ void PasteWindow::startScrollCapture()
         connect(overlay, &SnipOverlay::pasteRequested, this,
                 [createResult](const QImage &image) { createResult(image, false); });
         connect(overlay, &SnipOverlay::annotateRequested, this,
-                [createResult](const QImage &image) { createResult(image, true); });
-        connect(overlay, &SnipOverlay::sessionClosed, this, [this] {
+                [this, editHandoff](const QImage &image) {
+                    if (image.isNull())
+                        return;
+                    *editHandoff = true;
+                    QTimer::singleShot(0, this, [this, image] {
+                        // This is a separate image-editing window. A hidden
+                        // paste window must not become its owner because the
+                        // scroll-capture handoff closes the capture layer
+                        // immediately before opening the editor.
+                        AnnotationDialog dialog(image);
+                        dialog.show();
+                        dialog.raise();
+                        dialog.activateWindow();
+                        if (dialog.exec() != QDialog::Accepted)
+                        {
+                            showExisting();
+                            setToolbarVisible(true);
+                            return;
+                        }
+
+                        const QImage annotated = dialog.resultImage();
+                        if (annotated.isNull())
+                        {
+                            showExisting();
+                            setToolbarVisible(true);
+                            return;
+                        }
+                        if (m_pasteManager)
+                            m_pasteManager->createPaste(annotated);
+                        else
+                        {
+                            setSourceImage(annotated);
+                            showExisting();
+                        }
+                    });
+                });
+        connect(overlay, &SnipOverlay::sessionClosed, this, [this, editHandoff] {
+            if (*editHandoff)
+                return;
             showExisting();
             setToolbarVisible(true);
         });

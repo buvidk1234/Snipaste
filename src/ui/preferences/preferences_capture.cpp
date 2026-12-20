@@ -90,7 +90,7 @@ void connectColorButton(QPushButton *button, QWidget *parent, const QString &tit
 QHBoxLayout *line(QWidget *parent, QVBoxLayout *column)
 {
     auto *widget = new QWidget(parent);
-    widget->setFixedHeight(28);
+    widget->setMinimumHeight(24);
     auto *layout = new QHBoxLayout(widget);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(7);

@@ -8,6 +8,7 @@
 #include "platform/windows/capture_target.h"
 #include "ui/paste/paste_window.h"
 #include "ui/annotation/annotation_canvas.h"
+#include "ui/annotation/annotation_dialog.h"
 #include "ui/preferences/preferences_dialog.h"
 #include "ui/snip/snip_overlay.h"
 
@@ -347,7 +348,63 @@ class ApplicationControllerTest final : public QObject
     }
     void preferencesOpenWhenLaunchedHidden()
     {
+        runWithHiddenStartup(QStringLiteral("preferencesOpenFromFirstTrayMenu"));
+    }
+    void scrollEditorOpensWhenLaunchedHidden()
+    {
+        runWithHiddenStartup(QStringLiteral("scrollEditorAllowsNextCapture"));
+    }
+    void scrollEditorAllowsNextCapture()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        core::ConfigStore config(directory.filePath(QStringLiteral("config.ini")));
+        configureTest(config, directory.path());
+        ui::PasteManager pastes;
+        app::ScreenshotHistoryService history(config);
+        app::ScreenshotOutput output(config, pastes);
+        app::CaptureController capture(config, history, output, pastes);
+        const app::CaptureRequest request{.selection = QRect(40, 70, 280, 200)};
+        capture.start(request);
+        auto *overlay = capture.overlay();
+        QVERIFY(overlay);
+
+        // Supply a stitched image without depending on a scrollable desktop window.
+        QImage image(280, 1800, QImage::Format_RGB32);
+        image.fill(Qt::green);
+        overlay->m_scrollGlobalSelection = request.selection;
+        overlay->m_scrollCaptureActive = true;
+        QVERIFY(overlay->m_scrollStitcher.append(image));
+
+        bool exposed = false;
+        bool correctImage = false;
+        QTimer inspect;
+        inspect.setSingleShot(true);
+        connect(&inspect, &QTimer::timeout, &inspect, [&] {
+            for (auto *widget : QApplication::topLevelWidgets())
+                if (auto *editor = qobject_cast<ui::AnnotationDialog *>(widget))
+                {
+                    exposed = !overlay->isVisible() && QTest::qWaitForWindowExposed(editor, 1500);
+                    correctImage = editor->resultImage() == image;
+                    editor->reject();
+                    return;
+                }
+        });
+        inspect.start(0);
+        overlay->editScrollCapture();
+        QVERIFY(exposed);
+        QVERIFY(correctImage);
+        QVERIFY(!capture.active());
+        capture.start(request);
+        QVERIFY(capture.overlay() && capture.overlay()->isVisible());
+        capture.overlay()->close();
+    }
+
+  private:
+    static void runWithHiddenStartup(const QString &testName)
+    {
 #ifndef Q_OS_WIN
+        Q_UNUSED(testName);
         QSKIP("Windows startup window visibility regression.");
 #else
         if (QGuiApplication::platformName() != QStringLiteral("windows"))
@@ -358,8 +415,7 @@ class ApplicationControllerTest final : public QObject
             arguments->startupInfo->wShowWindow = SW_HIDE;
         });
         child.start(QCoreApplication::applicationFilePath(),
-                    {QStringLiteral("preferencesOpenFromFirstTrayMenu"), QStringLiteral("-o"),
-                     QStringLiteral("-,txt")});
+                    {testName, QStringLiteral("-o"), QStringLiteral("-,txt")});
         QVERIFY(child.waitForStarted());
         QVERIFY(child.waitForFinished(15000));
         const QByteArray output = child.readAllStandardOutput() + child.readAllStandardError();
@@ -367,6 +423,8 @@ class ApplicationControllerTest final : public QObject
         QVERIFY2(child.exitCode() == 0, output.constData());
 #endif
     }
+
+  private slots:
     void preferencesOpenFromFirstTrayMenu()
     {
         QTemporaryDir directory;

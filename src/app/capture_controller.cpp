@@ -202,11 +202,17 @@ void CaptureController::start(const CaptureRequest &request)
     QObject::connect(
         m_activeOverlay, &snipaste::ui::SnipOverlay::annotateRequested, [this](const QImage &image) {
             const QRect captureRegion = m_lastSelection;
+            // The scroll-capture panel is scheduled for deletion before this
+            // signal is emitted. Keep the editor independent from that panel
+            // so closing the capture layer cannot close the editor as well.
             snipaste::ui::AnnotationDialog dialog(image);
             dialog.setAnnotationOptions(
                 m_config.value(QStringLiteral("interface/toolbar/rememberColors"), true).toBool(),
                 m_config.value(QStringLiteral("interface/toolbar/freeSelect"), true).toBool(),
                 m_config.value(QStringLiteral("interface/toolbar/disableEraserEditing"), true).toBool());
+            dialog.show();
+            dialog.raise();
+            dialog.activateWindow();
             if (dialog.exec() != QDialog::Accepted)
                 return;
             const QImage annotated = dialog.resultImage();

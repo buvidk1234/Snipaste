@@ -30,8 +30,8 @@ int main(int argc, char *argv[])
         SetProcessDPIAware();
 #endif
     QApplication app(argc, argv);
-    QCoreApplication::setOrganizationName(QStringLiteral("snipaste"));
-    QCoreApplication::setApplicationName(QStringLiteral("snipaste"));
+    QCoreApplication::setOrganizationName(QStringLiteral("Snipaste"));
+    QCoreApplication::setApplicationName(QStringLiteral("Snipaste"));
     QCoreApplication::setApplicationVersion(QStringLiteral(SNIPASTE_VERSION));
     QApplication::setQuitOnLastWindowClosed(false);
 

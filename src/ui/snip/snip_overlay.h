@@ -22,6 +22,7 @@
 #include <functional>
 #include <memory>
 
+class ApplicationControllerTest;
 class QScreen;
 class QFrame;
 class QPainter;
@@ -49,6 +50,7 @@ class SnipOverlay final : public QWidget
     friend class SnipBorderOverlay;
     friend class ScrollCaptureOverlay;
     friend class MacScrollCaptureTest;
+    friend class ::ApplicationControllerTest;
 
   public:
     explicit SnipOverlay(QScreen *screen, bool autoCopy = false, QWidget *parent = nullptr);
@@ -370,7 +372,7 @@ class SnipOverlay final : public QWidget
     bool m_showAnchor = true;
     QColor m_maskColor = QColor(0, 0, 0, 120);
     QColor m_anchorColor = Qt::white;
-    int m_captureBorderWidth = 2;
+    int m_captureBorderWidth = 3;
     bool m_magnifierMask = true;
     bool m_magnifierBorder = true;
     bool m_magnifierAnchor = false;

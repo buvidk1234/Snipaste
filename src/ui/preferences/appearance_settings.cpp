@@ -38,6 +38,19 @@ void applyApplicationAppearance(const core::ConfigStore &config)
         }
     }
     QApplication::setPalette(palette);
+    // Keep ordinary action menus consistent across paste windows, capture
+    // commands, and OCR context actions.  Menu-specific icon pickers can
+    // still override these rules with their own fixed layouts.
+    if (auto *app = qobject_cast<QApplication *>(QApplication::instance()))
+        app->setStyleSheet(QStringLiteral(
+        "QMenu { background: #ffffff; color: #202124; border: 1px solid #d5dce5; "
+        "border-radius: 8px; padding: 4px 0; font-family: 'Microsoft YaHei UI'; font-size: 9pt; }"
+        "QMenu::item { padding: 5px 28px 5px 12px; margin: 1px 4px; border-radius: 4px; }"
+        "QMenu::item:selected { background: #e9f2ff; color: #202124; }"
+        "QMenu::item:disabled { color: #9aa3ad; }"
+        "QMenu::separator { height: 1px; background: #e1e6ed; margin: 4px 8px; }"
+        "QMenu::right-arrow { image: none; border: 4px solid transparent; "
+        "border-left-color: #687078; width: 0; height: 0; margin-right: 4px; }"));
     QApplication::setWindowIcon(applicationIcon());
 }
 

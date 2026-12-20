@@ -167,9 +167,7 @@ QWidget *AnnotationOptions::createMagnifierPage()
     btnMagRect->installEventFilter(new HoverPopupFilter(
         [this, btnMagRect] {
             if (btnMagRect && btnMagRect->underMouse())
-            {
-                showCornerRadiusPopup(btnMagRect);
-            }
+                showCornerRadiusPopup(btnMagRect, false);
         },
         btnMagRect));
     connect(btnMagRect, &QToolButton::clicked, this, [this, btnMagRect] {
@@ -211,16 +209,7 @@ QWidget *AnnotationOptions::createMagnifierPage()
     auto *dotLabel = new QLabel(pageMagnifier);
     dotLabel->setFixedSize(10, 24);
     dotLabel->setAlignment(Qt::AlignCenter);
-    {
-        QPixmap pix(10, 24);
-        pix.fill(Qt::transparent);
-        QPainter p(&pix);
-        p.setRenderHint(QPainter::Antialiasing, true);
-        p.setPen(Qt::NoPen);
-        p.setBrush(QColor(QStringLiteral("#444444")));
-        p.drawEllipse(QPointF(5, 12), 2.0, 2.0);
-        dotLabel->setPixmap(pix);
-    }
+    dotLabel->setPixmap(captureIcon(CaptureIcon::Dot).pixmap(QSize(10, 10)));
     layoutMagnifier->addWidget(dotLabel);
 
     auto *sliderMagZoom = new TickSlider(Qt::Horizontal, pageMagnifier);

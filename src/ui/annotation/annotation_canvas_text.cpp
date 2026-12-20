@@ -80,7 +80,7 @@ void AnnotationCanvas::updateTextEditorStyle()
     const QColor color = m_textShape.color;
     const QString sheet =
         QStringLiteral("QPlainTextEdit { color: rgba(%1,%2,%3,%4); background: transparent; "
-                       "border: 1px dashed rgb(40,137,237); "
+                       "border: 1px solid rgba(40,137,237,180); border-radius: 2px; "
                        "padding: 3px; selection-color: white; "
                        "selection-background-color: rgba(40,137,237,190); }")
             .arg(color.red()).arg(color.green()).arg(color.blue()).arg(color.alpha());

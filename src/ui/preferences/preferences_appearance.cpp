@@ -110,8 +110,8 @@ class PaletteEditor final : public QWidget
         row->setSpacing(u(4));
         m_preview = new QPushButton(this);
         m_preview->setObjectName(QStringLiteral("paletteCurrentColor"));
-        m_preview->setFixedSize(u(56), u(56));
-        m_preview->setIconSize(QSize(u(54), u(54)));
+        m_preview->setFixedSize(u(50), u(50));
+        m_preview->setIconSize(QSize(u(48), u(48)));
         m_preview->setStyleSheet(QStringLiteral("QPushButton { border: 1px solid #777777; padding: 0; }"));
         m_preview->setToolTip(QStringLiteral("选择颜色；双击小色块可直接编辑该颜色"));
         row->addWidget(m_preview);
@@ -119,8 +119,8 @@ class PaletteEditor final : public QWidget
         auto *grid = new QGridLayout(cells);
         grid->setContentsMargins(0, 0, 0, 0);
         grid->setSpacing(u(5));
-        const int cellsWidth = u(10 * 26 + 9 * 5);
-        const int cellsHeight = u(2 * 26 + 5);
+        const int cellsWidth = u(10 * 22 + 9 * 5);
+        const int cellsHeight = u(2 * 22 + 5);
         // Reserve the complete two-row palette width.  Without a fixed
         // cell container, the nested preference layouts can compress the
         // last columns until only part of the palette is visible.
@@ -129,7 +129,7 @@ class PaletteEditor final : public QWidget
         for (int i = 0; i < 20; ++i)
         {
             auto *button = new QToolButton(cells);
-            button->setFixedSize(u(26), u(26));
+            button->setFixedSize(u(22), u(22));
             button->setObjectName(QStringLiteral("paletteColor%1").arg(i));
             button->setContextMenuPolicy(Qt::CustomContextMenu);
             grid->addWidget(button, i / 10, i % 10);
@@ -152,8 +152,8 @@ class PaletteEditor final : public QWidget
         // Keep the complete 2x10 palette visible when the parent layout is
         // constrained.  Relying only on the child layout's implicit hint lets
         // a narrow preferences page collapse the color cells to zero width.
-        const int cellsWidth = u(10 * 26 + 9 * 5);
-        return QSize(u(56 + 4) + cellsWidth, u(56));
+        const int cellsWidth = u(10 * 22 + 9 * 5);
+        return QSize(u(50 + 4) + cellsWidth, u(50));
     }
 
     QSize minimumSizeHint() const override { return sizeHint(); }
@@ -336,7 +336,6 @@ QWidget *PreferencesDialog::createGeneralPage(QWidget *parent)
     layout->setSpacing(px(7));
     const auto row = [=, this] {
         auto *widget = new QWidget(page);
-        widget->setFixedHeight(px(24));
         auto *line = new QHBoxLayout(widget);
         line->setContentsMargins(0, 0, 0, 0);
         line->setSpacing(px(7));
@@ -456,9 +455,10 @@ QWidget *PreferencesDialog::createGeneralPage(QWidget *parent)
     layout->addStretch();
     auto *footer = new QHBoxLayout;
     auto *help = new QToolButton(page);
-    help->setText(QStringLiteral("⊙"));
+    help->setObjectName(QStringLiteral("preferencesHelp"));
+    help->setText(QStringLiteral("i"));
     help->setToolTip(QStringLiteral("设置在关闭窗口时保存"));
-    help->setFixedSize(px(24), px(24));
+    help->setFixedSize(px(18), px(18));
     help->setAutoRaise(true);
     auto *restore = new QPushButton(QStringLiteral("恢复默认"), page);
     restore->setObjectName(QStringLiteral("restoreGeneral"));
@@ -516,7 +516,7 @@ QWidget *PreferencesDialog::createInterfacePage(QWidget *parent)
     const auto row = [=, this](QVBoxLayout *column) {
         const bool toolbarRow = column->parentWidget()->objectName() == QStringLiteral("interfaceToolbar");
         auto *widget = new QWidget(column->parentWidget());
-        widget->setFixedHeight(px(toolbarRow ? 40 : 29));
+        widget->setMinimumHeight(px(toolbarRow ? 34 : 24));
         auto *line = new QHBoxLayout(widget);
         line->setContentsMargins(0, 0, 0, 0);
         line->setSpacing(px(7));

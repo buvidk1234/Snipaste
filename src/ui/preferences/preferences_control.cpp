@@ -313,7 +313,7 @@ QWidget *PreferencesDialog::createControlPage(QWidget *parent)
     auto *pasteMouseGroup = new QGroupBox(QStringLiteral("贴图操作"), mouseKeys);
     auto *mouseGrid = new QGridLayout(pasteMouseGroup);
     mouseGrid->setContentsMargins(8, 8, 8, 8);
-    mouseGrid->setHorizontalSpacing(6);
+    mouseGrid->setHorizontalSpacing(4);
     mouseGrid->setVerticalSpacing(6);
 
     const auto addMouseRow = [=, this](int row, const QString &label, const QString &first,
@@ -343,8 +343,8 @@ QWidget *PreferencesDialog::createControlPage(QWidget *parent)
         };
         registerMouseCombo(firstBox);
         registerMouseCombo(secondBox);
-        firstBox->setFixedWidth(64);
-        secondBox->setFixedWidth(84);
+        firstBox->setFixedWidth(60);
+        secondBox->setFixedWidth(80);
         mouseGrid->addWidget(labelWidget, row, 0);
         mouseGrid->addWidget(firstBox, row, 1);
         mouseGrid->addWidget(new QLabel(QStringLiteral("+"), pasteMouseGroup), row, 2);
@@ -361,8 +361,8 @@ QWidget *PreferencesDialog::createControlPage(QWidget *parent)
             fourthBox->setCurrentText(fourth);
             registerMouseCombo(thirdBox);
             registerMouseCombo(fourthBox);
-            thirdBox->setFixedWidth(92);
-            fourthBox->setFixedWidth(58);
+            thirdBox->setFixedWidth(84);
+            fourthBox->setFixedWidth(52);
             mouseGrid->addWidget(new QLabel(QStringLiteral("+"), pasteMouseGroup), row, 4);
             mouseGrid->addWidget(thirdBox, row, 5);
             mouseGrid->addWidget(new QLabel(QStringLiteral("或"), pasteMouseGroup), row, 6);

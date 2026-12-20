@@ -118,24 +118,20 @@ QWidget *PreferencesDialog::createOutputPage(QWidget *parent)
     controls->outputQuickSaveNotificationCheck->setChecked(
         m_config.value(QStringLiteral("output/quickSaveNotification"), true).toBool());
     quickForm->addRow(controls->outputQuickSaveNotificationCheck);
-    auto *quickPathRow = new QWidget(quickGroup);
-    auto *quickPathLayout = new QHBoxLayout(quickPathRow);
-    quickPathLayout->setContentsMargins(0, 0, 0, 0);
-    controls->saveDirectoryEdit = new QLineEdit(quickPathRow);
+    controls->saveDirectoryEdit = new QLineEdit(quickGroup);
     controls->saveDirectoryEdit->setReadOnly(true);
-    auto *quickOpenFolder = new QPushButton(QStringLiteral("打开文件夹"), quickPathRow);
-    auto *quickChangeFolder = new QPushButton(QStringLiteral("更改文件夹"), quickPathRow);
-    quickPathLayout->addWidget(controls->saveDirectoryEdit, 1);
-    quickPathLayout->addWidget(quickOpenFolder);
-    quickPathLayout->addWidget(quickChangeFolder);
-    quickForm->addRow(QStringLiteral("路径:"), quickPathRow);
+    quickForm->addRow(QStringLiteral("路径:"), controls->saveDirectoryEdit);
     controls->outputQuickSavePreviewEdit = new QLineEdit(quickGroup);
     controls->outputQuickSavePreviewEdit->setReadOnly(true);
     quickForm->addRow(QStringLiteral("预览:"), controls->outputQuickSavePreviewEdit);
-    auto *quickInfoRow = new QHBoxLayout;
-    quickInfoRow->addWidget(makeInfoButton(quickGroup));
-    quickInfoRow->addStretch();
-    quickForm->addRow(quickInfoRow);
+    auto *quickOpenFolder = new QPushButton(QStringLiteral("打开文件夹"), quickGroup);
+    auto *quickChangeFolder = new QPushButton(QStringLiteral("更改文件夹"), quickGroup);
+    auto *quickFooter = new QHBoxLayout;
+    quickFooter->addWidget(makeInfoButton(quickGroup));
+    quickFooter->addStretch();
+    quickFooter->addWidget(quickOpenFolder);
+    quickFooter->addWidget(quickChangeFolder);
+    quickForm->addRow(quickFooter);
     fileLayout->addWidget(quickGroup);
 
     auto *autoGroup = new QGroupBox(fileOutput);
@@ -145,29 +141,28 @@ QWidget *PreferencesDialog::createOutputPage(QWidget *parent)
     controls->autoSaveCheck->setObjectName(QStringLiteral("outputAutoSave"));
     controls->autoSaveCheck->setChecked(m_config.value(QStringLiteral("capture/autoSave"), false).toBool());
     autoLayout->addWidget(controls->autoSaveCheck);
-    auto *autoPathRow = new QWidget(autoGroup);
-    autoPathRow->setEnabled(controls->autoSaveCheck->isChecked());
-    auto *autoPathLayout = new QHBoxLayout(autoPathRow);
-    autoPathLayout->setContentsMargins(0, 0, 0, 0);
-    controls->outputAutoSavePathEdit = new QLineEdit(autoPathRow);
+    auto *autoContent = new QWidget(autoGroup);
+    autoContent->setEnabled(controls->autoSaveCheck->isChecked());
+    auto *autoForm = new QFormLayout(autoContent);
+    autoForm->setContentsMargins(0, 0, 0, 0);
+    autoForm->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    autoForm->setHorizontalSpacing(10);
+    autoForm->setVerticalSpacing(7);
+    controls->outputAutoSavePathEdit = new QLineEdit(autoContent);
     controls->outputAutoSavePathEdit->setReadOnly(true);
-    auto *autoOpenFolder = new QPushButton(QStringLiteral("打开文件夹"), autoPathRow);
-    auto *autoChangeFolder = new QPushButton(QStringLiteral("更改文件夹"), autoPathRow);
-    autoPathLayout->addWidget(controls->outputAutoSavePathEdit, 1);
-    autoPathLayout->addWidget(autoOpenFolder);
-    autoPathLayout->addWidget(autoChangeFolder);
-    autoLayout->addWidget(new QLabel(QStringLiteral("路径:"), autoGroup));
-    autoLayout->addWidget(autoPathRow);
-    auto *autoPreviewRow = new QWidget(autoGroup);
-    autoPreviewRow->setEnabled(controls->autoSaveCheck->isChecked());
-    auto *autoPreviewLayout = new QHBoxLayout(autoPreviewRow);
-    autoPreviewLayout->setContentsMargins(0, 0, 0, 0);
-    autoPreviewLayout->addWidget(new QLabel(QStringLiteral("预览:"), autoPreviewRow));
-    auto *autoPreview = new QLineEdit(autoPreviewRow);
+    autoForm->addRow(QStringLiteral("路径:"), controls->outputAutoSavePathEdit);
+    auto *autoPreview = new QLineEdit(autoContent);
     autoPreview->setReadOnly(true);
-    autoPreviewLayout->addWidget(autoPreview, 1);
-    autoLayout->addWidget(autoPreviewRow);
-    autoLayout->addWidget(makeInfoButton(autoGroup), 0, Qt::AlignLeft);
+    autoForm->addRow(QStringLiteral("预览:"), autoPreview);
+    auto *autoOpenFolder = new QPushButton(QStringLiteral("打开文件夹"), autoContent);
+    auto *autoChangeFolder = new QPushButton(QStringLiteral("更改文件夹"), autoContent);
+    auto *autoFooter = new QHBoxLayout;
+    autoFooter->addWidget(makeInfoButton(autoContent));
+    autoFooter->addStretch();
+    autoFooter->addWidget(autoOpenFolder);
+    autoFooter->addWidget(autoChangeFolder);
+    autoForm->addRow(autoFooter);
+    autoLayout->addWidget(autoContent);
     fileLayout->addWidget(autoGroup);
 
     auto *outputFileFooter = new QHBoxLayout;
@@ -196,16 +191,13 @@ QWidget *PreferencesDialog::createOutputPage(QWidget *parent)
         controls->outputAutoSavePathEdit->setCursorPosition(0);
         autoPreview->setText(outputPathForDirectory(controls->autoSaveDirectory, previewName));
         autoPreview->setCursorPosition(0);
-        autoPreviewRow->setEnabled(controls->autoSaveCheck->isChecked());
+        autoContent->setEnabled(controls->autoSaveCheck->isChecked());
     };
     updateOutputPreviews();
     QObject::connect(controls->outputFileNameEdit, &QLineEdit::textChanged, this,
                      [updateOutputPreviews](const QString &) { updateOutputPreviews(); });
     QObject::connect(controls->autoSaveCheck, &QCheckBox::toggled, this,
-                     [autoPathRow, autoPreviewRow](bool checked) {
-                         autoPathRow->setEnabled(checked);
-                         autoPreviewRow->setEnabled(checked);
-                     });
+                     [autoContent](bool checked) { autoContent->setEnabled(checked); });
     QObject::connect(qualityInfo, &QPushButton::clicked, this, [=, this] {
         QMessageBox::information(this, QStringLiteral("图像质量"),
                                  QStringLiteral("-1 使用系统默认质量；0 到 100 可指定 JPEG 质量。"));

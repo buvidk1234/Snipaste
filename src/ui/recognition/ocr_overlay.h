@@ -53,7 +53,6 @@ private:
     int wordAt(QPointF point, bool nearest) const;
     qsizetype cursorAt(QPointF point, bool nearest) const;
     QRectF wordRect(const Word &word) const;
-    QRegion selectionRegion(qsizetype anchor, qsizetype cursor) const;
     QImage m_image;
     QRectF m_imageFrame;
     core::OcrResult m_result;

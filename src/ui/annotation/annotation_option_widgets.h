@@ -11,9 +11,9 @@ namespace snipaste::ui::annotation
 inline QString dropdownButtonStyle()
 {
     return QStringLiteral(
-        "QToolButton { background: #ffffff; border: 1px solid #c4c9cf; border-radius: 1px; }"
-        "QToolButton:hover { border: 1px solid #2889ed; background: #f0f7fe; }"
-        "QToolButton:pressed, QToolButton:open { border: 1px solid #2889ed; background: #e0effc; }");
+        "QToolButton { color: #343b48; background: #ffffff; border: 1px solid #d9dfe8; border-radius: 5px; }"
+        "QToolButton:hover { border: 1px solid #c7ddff; background: #f3f5f8; }"
+        "QToolButton:pressed, QToolButton:open { border: 1px solid #b9d4fb; background: #e9f2ff; }");
 }
 
 class SubtoolbarStackedLayout : public QStackedLayout
@@ -22,7 +22,7 @@ class SubtoolbarStackedLayout : public QStackedLayout
     explicit SubtoolbarStackedLayout(QWidget *parent = nullptr) : QStackedLayout(parent)
     {
         setSizeConstraint(QLayout::SetFixedSize);
-        setContentsMargins(0, 0, 0, 0);
+        setContentsMargins(1, 1, 1, 1);
         setSpacing(0);
     }
 
@@ -92,13 +92,9 @@ class HoverPopupFilter : public QObject
     bool eventFilter(QObject *watched, QEvent *event) override
     {
         if (event->type() == QEvent::Enter)
-        {
             m_timer.start();
-        }
         else if (event->type() == QEvent::Leave || event->type() == QEvent::MouseButtonPress)
-        {
             m_timer.stop();
-        }
         return QObject::eventFilter(watched, event);
     }
 

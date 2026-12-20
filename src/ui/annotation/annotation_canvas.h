@@ -259,7 +259,7 @@ class AnnotationCanvas final : public QWidget
     qreal m_textFontSize = 20.0;
     bool m_textBold = false;
     bool m_textItalic = false;
-    qreal m_cornerRadius = 12.0;
+    qreal m_cornerRadius = 0.0;
     qreal m_magnification = 2.0;
     int m_numberStyle = 0;
     qreal m_numberSize = 24.0;

@@ -7,20 +7,79 @@
 
 #include <QButtonGroup>
 #include <QColorDialog>
+#include <QCursor>
 #include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>
+#include <QPainter>
+#include <QPaintEvent>
+#include <QPainterPath>
+#include <QPointer>
 #include <QScreen>
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QSpinBox>
 #include <QStackedLayout>
+#include <QTimer>
 #include <QToolButton>
 
 namespace snipaste::ui
 {
+namespace
+{
+class CornerRadiusPopupFrame final : public QFrame
+{
+  public:
+    explicit CornerRadiusPopupFrame(QWidget *parent) : QFrame(parent) {}
+
+  protected:
+    void paintEvent(QPaintEvent *event) override
+    {
+        Q_UNUSED(event);
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+
+        QRectF bounds = QRectF(rect());
+        bounds.adjust(0.5, 0.5, -0.5, -0.5);
+        QPainterPath roundedPath;
+        roundedPath.addRoundedRect(bounds, 12.0, 12.0);
+        painter.fillPath(roundedPath, QColor(QStringLiteral("#ffffff")));
+        painter.setPen(QPen(QColor(QStringLiteral("#d9dfe8")), 1.0));
+        painter.drawPath(roundedPath);
+    }
+};
+
+class CornerRadiusPopupDismissWatcher final : public QObject
+{
+  public:
+    CornerRadiusPopupDismissWatcher(QWidget *source, QWidget *popup)
+        : QObject(popup), m_source(source), m_popup(popup)
+    {
+        m_timer.setInterval(120);
+        connect(&m_timer, &QTimer::timeout, this, [this] {
+            const QPoint globalPos = QCursor::pos();
+            const bool overSource = m_source && m_source->rect().contains(m_source->mapFromGlobal(globalPos));
+            const bool overPopup = m_popup && m_popup->rect().contains(m_popup->mapFromGlobal(globalPos));
+            if (overSource || overPopup)
+                return;
+            if (m_popup)
+            {
+                m_timer.stop();
+                m_popup->close();
+            }
+        });
+        m_timer.start();
+    }
+
+  private:
+    QPointer<QWidget> m_source;
+    QPointer<QWidget> m_popup;
+    QTimer m_timer;
+};
+}
+
 using namespace annotation;
 QToolButton *AnnotationOptions::makeWidthPreset(QWidget *parent, int initialWidth, const QString &objName,
                                                 bool isChecked)
@@ -71,7 +130,7 @@ QToolButton *AnnotationOptions::makeLineStyleDropdown(QWidget *parent)
     auto *menu = new QMenu(btn);
     menu->setStyleSheet(
         QStringLiteral("QMenu { background: #ffffff; border: 1px solid #7f7f7f; border-radius: 1px; padding: 2px; icon-size: 64px; }"
-                       "QMenu::item { min-width: 66px; max-width: 66px; height: 26px; margin: 1px 0px; padding: 0px; border: 1px solid transparent; border-radius: 2px; }"
+                       "QMenu::item { min-width: 66px; max-width: 66px; height: 26px; margin: 1px 0px; padding: 0px; border: 1px solid transparent; border-radius: 6px; }"
                        "QMenu::item:hover { background: #cde8ff; border: 1px solid #2889ed; }"
                        "QMenu::item:selected { background: #a3d2ff; border: 1px solid #1c85e8; }"
                        "QMenu::indicator { width: 0px; height: 0px; }"));
@@ -145,10 +204,11 @@ QWidget *AnnotationOptions::makeColorModule(QWidget *parent)
             b->setObjectName(QStringLiteral("annotationColor_%1").arg(hex.mid(1)));
             b->setFixedSize(11, 11);
             b->setCheckable(true);
-            b->setStyleSheet(QStringLiteral("QToolButton { background: %1; border: 1px solid #777777; }"
-                                            "QToolButton:hover { border: 1px solid #2889ed; }"
+            b->setStyleSheet(QStringLiteral("QToolButton { background: %1; border: 1px solid #c7ced8; }"
+                                            "QToolButton { border-radius: 3px; }"
+                                            "QToolButton:hover { border: 1px solid #6fa8ef; }"
                                             "QToolButton:checked { background: %1; border: 2px solid "
-                                            "#2889ed; outline: 1px solid white; }")
+                                            "#4f91ef; outline: 1px solid white; }")
                                  .arg(hex));
             const bool isCur =
                 (hex.compare(m_currentAnnotationColor.name(QColor::HexRgb), Qt::CaseInsensitive) == 0);
@@ -245,7 +305,7 @@ void AnnotationOptions::updateDynamicWidthButtons(qreal width)
     }
     refreshAnnotationCursor();
 }
-void AnnotationOptions::showCornerRadiusPopup(QWidget *sourceBtn)
+void AnnotationOptions::showCornerRadiusPopup(QWidget *sourceBtn, bool toggleVisible)
 {
     if (!sourceBtn)
         return;
@@ -253,7 +313,8 @@ void AnnotationOptions::showCornerRadiusPopup(QWidget *sourceBtn)
     {
         if (m_cornerRadiusPopup->property("sourceBtn").value<QWidget *>() == sourceBtn)
         {
-            m_cornerRadiusPopup->close();
+            if (toggleVisible)
+                m_cornerRadiusPopup->close();
             return;
         }
     }
@@ -261,30 +322,34 @@ void AnnotationOptions::showCornerRadiusPopup(QWidget *sourceBtn)
     {
         m_cornerRadiusPopup->close();
     }
-    auto *popup = new QFrame(this, Qt::Popup | Qt::FramelessWindowHint);
+    auto *popup = new CornerRadiusPopupFrame(this);
+    popup->setWindowFlags(Qt::Popup | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint);
     popup->setAttribute(Qt::WA_DeleteOnClose);
+    popup->setAttribute(Qt::WA_TranslucentBackground);
     popup->setProperty("sourceBtn", QVariant::fromValue(sourceBtn));
+    popup->setFixedSize(238, 52);
     popup->setStyleSheet(QStringLiteral(
-        "QFrame { background: #ffffff; border: 1px solid #2889ed; border-radius: 4px; }"
-        "QLabel { color: #222222; font-size: 12px; }"
+        "QLabel { color: #202124; font-size: 12px; }"
         "QSlider::groove:horizontal { height: 3px; background: #c4c9cf; border-radius: 1px; }"
         "QSlider::sub-page:horizontal { background: #2889ed; border-radius: 1px; }"
         "QSlider::add-page:horizontal { background: #c4c9cf; border-radius: 1px; }"
-        "QSlider::handle:horizontal { width: 10px; height: 10px; margin: -4px 0; border-radius: 5px; "
-        "background: white; border: 2px solid #2889ed; }"
-        "QSpinBox { border: 1px solid #c4c9cf; border-radius: 2px; padding: 1px 3px; font-size: 11px; }"));
+        "QSlider::handle:horizontal { width: 12px; height: 12px; margin: -5px 0; border-radius: 6px; "
+        "background: #ffffff; border: 2px solid #2889ed; }"
+        "QSpinBox { border: 1px solid #d5dbe4; border-radius: 4px; padding: 2px 5px; "
+        "background: #ffffff; color: #202124; font-size: 12px; min-height: 26px; }"
+        "QSpinBox::up-button, QSpinBox::down-button { width: 0; border: none; }"));
     auto *h = new QHBoxLayout(popup);
-    h->setContentsMargins(6, 4, 6, 4);
-    h->setSpacing(6);
+    h->setContentsMargins(10, 8, 10, 8);
+    h->setSpacing(8);
     auto *label = new QLabel(QStringLiteral("圆角半径:"), popup);
     auto *slider = new QSlider(Qt::Horizontal, popup);
     slider->setRange(0, 50);
     slider->setValue(m_canvas ? qRound(m_canvas->cornerRadius()) : 0);
-    slider->setFixedWidth(80);
+    slider->setFixedWidth(74);
     auto *spin = new QSpinBox(popup);
     spin->setRange(0, 50);
     spin->setValue(slider->value());
-    spin->setFixedWidth(44);
+    spin->setFixedWidth(42);
     h->addWidget(label);
     h->addWidget(slider);
     h->addWidget(spin);
@@ -322,6 +387,7 @@ void AnnotationOptions::showCornerRadiusPopup(QWidget *sourceBtn)
     }
     popup->move(pos);
     m_cornerRadiusPopup = popup;
+    new CornerRadiusPopupDismissWatcher(sourceBtn, popup);
     popup->show();
 }
 void AnnotationOptions::updateAllColorWatchers(const QColor &color)
@@ -390,6 +456,28 @@ void AnnotationOptions::showPage(int index)
         }
     }
     m_toolOptionsStack->setCurrentIndex(index);
+    fitCurrentPage();
+}
+
+void AnnotationOptions::fitCurrentPage()
+{
+    if (!m_toolOptionsStack)
+        return;
+    QWidget *page = m_toolOptionsStack->currentWidget();
+    if (!page)
+        return;
+
+    page->adjustSize();
+    const QMargins margins = m_toolOptionsStack->contentsMargins();
+    const int frame = frameWidth();
+    const QSize pageSize = page->sizeHint().expandedTo(page->minimumSizeHint());
+    setFixedSize(pageSize + QSize(margins.left() + margins.right() + frame * 2,
+                                  margins.top() + margins.bottom() + frame * 2));
+    m_toolOptionsStack->activate();
+    m_toolOptionsStack->setGeometry(rect());
+    // Keep the page inside the one-pixel frame after the layout is activated.
+    page->move(margins.left() + frame, margins.top() + frame);
+    updateGeometry();
 }
 void AnnotationOptions::setCanvas(AnnotationCanvas *canvas)
 {
@@ -418,7 +506,7 @@ QFrame *AnnotationOptions::makeSeparator(QWidget *parent)
 {
     auto *line = new QFrame(parent);
     line->setFrameShape(QFrame::VLine);
-    line->setStyleSheet(QStringLiteral("background: #c4c9cf;"));
+    line->setStyleSheet(QStringLiteral("background: #dfe4ec;"));
     line->setFixedSize(1, 19);
     return line;
 }

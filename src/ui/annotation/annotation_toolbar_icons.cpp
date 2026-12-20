@@ -87,8 +87,8 @@ QIcon makeDynamicWidthIcon(qreal width, bool checked)
             {
                 r = qMin(10.0, 7.6 + (width - 24.0) * 0.06);
             }
-            const bool isWhite = (state == QIcon::On) || checked;
-            const QColor fill = isWhite ? Qt::white : QColor(QStringLiteral("#52616b"));
+            const bool selected = (state == QIcon::On) || checked;
+            const QColor fill = selected ? QColor(QStringLiteral("#2167c7")) : QColor(QStringLiteral("#52616b"));
             p.setPen(Qt::NoPen);
             p.setBrush(fill);
             p.drawEllipse(center, r, r);

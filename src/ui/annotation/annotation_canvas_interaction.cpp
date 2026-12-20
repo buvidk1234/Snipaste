@@ -200,8 +200,10 @@ void AnnotationCanvas::updateToolCursor()
     // Leave a small margin for the outline/cross and keep the cursor within a
     // practical Windows cursor size while still representing the full brush
     // range (the brush itself is capped at 64 logical pixels).
-    const int canvasSize = qBound(32, qCeil(visibleWidth) + 8, 256);
-    QPixmap pixmap(canvasSize, canvasSize);
+    const int canvasSize = qBound(32, qCeil(visibleWidth) + 20, 256);
+    const qreal dpr = devicePixelRatioF();
+    QPixmap pixmap(qCeil(canvasSize * dpr), qCeil(canvasSize * dpr));
+    pixmap.setDevicePixelRatio(dpr);
     pixmap.fill(Qt::transparent);
     QPainter painter(&pixmap);
     painter.setRenderHint(QPainter::Antialiasing, true);
@@ -219,20 +221,34 @@ void AnnotationCanvas::updateToolCursor()
     }
     else if (m_tool == Tool::Pen)
     {
-        // A fine cross and a coloured centre point stay recognisable on both
-        // light and dark screenshots.
-        QPen outline(QColor(0, 0, 0, 190), 3.0, Qt::SolidLine, Qt::SquareCap, Qt::MiterJoin);
-        painter.setPen(outline);
-        painter.drawLine(QPointF(3, center.y()), QPointF(canvasSize - 3, center.y()));
-        painter.drawLine(QPointF(center.x(), 3), QPointF(center.x(), canvasSize - 3));
-        QPen cross(m_penColor, 1.0, Qt::SolidLine, Qt::SquareCap, Qt::MiterJoin);
-        painter.setPen(cross);
-        painter.drawLine(QPointF(3, center.y()), QPointF(canvasSize - 3, center.y()));
-        painter.drawLine(QPointF(center.x(), 3), QPointF(center.x(), canvasSize - 3));
+        // Match Lucide's crosshair-plus-dot shape.  The centre dot is the
+        // actual brush footprint, so the four arms start outside it instead
+        // of running underneath the dot.
+        const qreal radius = qMax<qreal>(1.0, visibleWidth / 2.0);
+        const qreal edge = 3.0;
+        const qreal gap = 4.0;
+        const qreal armStart = radius + gap;
+        const auto drawArms = [&painter, center, canvasSize, edge, armStart] {
+            const qreal left = center.x() - armStart;
+            const qreal right = center.x() + armStart;
+            const qreal top = center.y() - armStart;
+            const qreal bottom = center.y() + armStart;
+            if (left > edge)
+                painter.drawLine(QPointF(edge, center.y()), QPointF(left, center.y()));
+            if (right < canvasSize - edge)
+                painter.drawLine(QPointF(right, center.y()), QPointF(canvasSize - edge, center.y()));
+            if (top > edge)
+                painter.drawLine(QPointF(center.x(), edge), QPointF(center.x(), top));
+            if (bottom < canvasSize - edge)
+                painter.drawLine(QPointF(center.x(), bottom), QPointF(center.x(), canvasSize - edge));
+        };
+        painter.setPen(QPen(QColor(0, 0, 0, 190), 3.0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        drawArms();
+        painter.setPen(QPen(m_penColor, 1.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        drawArms();
         painter.setPen(Qt::NoPen);
         painter.setBrush(m_penColor);
-        painter.drawEllipse(center, qMax<qreal>(2.0, visibleWidth / 2.0),
-                            qMax<qreal>(2.0, visibleWidth / 2.0));
+        painter.drawEllipse(center, radius, radius);
     }
     else if (m_tool == Tool::Marker)
     {

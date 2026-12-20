@@ -63,9 +63,7 @@ QWidget *AnnotationOptions::createShapesPage()
     btnRect->installEventFilter(new HoverPopupFilter(
         [this, btnRect] {
             if (btnRect && btnRect->underMouse())
-            {
-                showCornerRadiusPopup(btnRect);
-            }
+                showCornerRadiusPopup(btnRect, false);
         },
         btnRect));
     connect(btnRect, &QToolButton::clicked, this, [this, btnRect] {

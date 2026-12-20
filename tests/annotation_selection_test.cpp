@@ -64,6 +64,7 @@ class AnnotationSelectionTest : public QObject
     void smallRectangleEdgeYieldsToMove();
     void arrowDropdownGeometryAndItems();
     void lineStyleMenusAndHistory();
+    void annotationDialogUsesDpiAwareCanvasSize();
     void numberCursorMatchesStamp_data();
     void numberCursorMatchesStamp();
     void numberSelectionFitsBadge();
@@ -93,6 +94,22 @@ void AnnotationSelectionTest::nonUniformCanvasFrameKeepsShapeGeometry()
     QVERIFY(screenshot.pixelColor(100, 210).red() > 180);
     QVERIFY(screenshot.pixelColor(100, 60) != red);
     QVERIFY(screenshot.pixelColor(100, 240) != red);
+}
+
+void AnnotationSelectionTest::annotationDialogUsesDpiAwareCanvasSize()
+{
+    const QImage source(QSize(600, 400), QImage::Format_RGB32);
+    ui::AnnotationDialog dialog(source);
+    dialog.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+
+    auto *canvas = dialog.findChild<Canvas *>(QStringLiteral("annotationCanvas"));
+    QVERIFY(canvas);
+    const qreal dpr = dialog.devicePixelRatioF();
+    QCOMPARE(canvas->size(), QSize(qMax(1, qRound(source.width() / dpr)),
+                                   qMax(1, qRound(source.height() / dpr))));
+    QCOMPARE(dialog.resultImage().size(), source.size());
+    dialog.close();
 }
 
 void AnnotationSelectionTest::numberModeSelectsExistingShape_data()
@@ -588,12 +605,13 @@ void AnnotationSelectionTest::lineStyleMenusAndHistory()
     QCOMPARE(canvas.renderedImage(), dotted);
 
     ui::AnnotationDialog dialog(background());
-    auto *combo = dialog.findChild<QComboBox *>(QStringLiteral("annotationLineStyle"));
-    QVERIFY(combo);
-    QCOMPARE(combo->count(), expected.size());
-    for (int index = 0; index < combo->count(); ++index)
-        QCOMPARE(combo->itemData(index).toInt(), int(expected.at(index)));
-    combo->setCurrentIndex(4);
+    auto *styleButton = dialog.findChild<QToolButton *>(QStringLiteral("annotationLineStyle"));
+    QVERIFY(styleButton && styleButton->menu());
+    const auto styleActions = styleButton->menu()->actions();
+    QCOMPARE(styleActions.size(), expected.size());
+    for (qsizetype index = 0; index < expected.size(); ++index)
+        QCOMPARE(styleActions.at(index)->data().toInt(), int(expected.at(index)));
+    styleActions.at(4)->trigger();
     QCOMPARE(dialog.findChild<Canvas *>()->annotationStyle().penStyle, Qt::DashDotDotLine);
 }
 

@@ -6,86 +6,10 @@
 #include <QKeyEvent>
 #include <QKeySequence>
 #include <QLabel>
-#include <QPainter>
-#include <QPainterPath>
-#include <QPixmap>
 #include <QStyle>
 #include <QToolButton>
 
 namespace snipaste::ui {
-
-namespace {
-
-QIcon makeEditIcon()
-{
-    QPixmap pm(24, 24);
-    pm.fill(Qt::transparent);
-    QPainter p(&pm);
-    p.setRenderHint(QPainter::Antialiasing);
-    p.setPen(QPen(QColor(75, 80, 86), 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-    QPainterPath box;
-    box.moveTo(11, 4.5);
-    box.lineTo(6, 4.5);
-    box.arcTo(4, 4.5, 3.5, 3.5, 90, 90);
-    box.lineTo(4, 18);
-    box.arcTo(4, 16.5, 3.5, 3.5, 180, 90);
-    box.lineTo(17.5, 20);
-    box.arcTo(16, 16.5, 3.5, 3.5, 270, 90);
-    box.lineTo(19.5, 12.5);
-    p.drawPath(box);
-    p.drawLine(QPointF(8.5, 15.5), QPointF(18, 6));
-    p.drawLine(QPointF(8.5, 15.5), QPointF(11.5, 15.5));
-    p.drawLine(QPointF(8.5, 15.5), QPointF(8.5, 12.5));
-    return QIcon(pm);
-}
-
-QIcon makeSaveIcon()
-{
-    QPixmap pm(24, 24);
-    pm.fill(Qt::transparent);
-    QPainter p(&pm);
-    p.setRenderHint(QPainter::Antialiasing);
-    p.setPen(QPen(QColor(75, 80, 86), 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-    QPainterPath tray;
-    tray.moveTo(4.5, 10);
-    tray.lineTo(4.5, 17.5);
-    tray.arcTo(4.5, 15.5, 4, 4, 180, 90);
-    tray.lineTo(17.5, 19.5);
-    tray.arcTo(15.5, 15.5, 4, 4, 270, 90);
-    tray.lineTo(19.5, 10);
-    p.drawPath(tray);
-    p.drawLine(QPointF(12, 4.5), QPointF(12, 14.5));
-    p.drawLine(QPointF(8.5, 11), QPointF(12, 14.8));
-    p.drawLine(QPointF(15.5, 11), QPointF(12, 14.8));
-    return QIcon(pm);
-}
-
-QIcon makeCancelIcon()
-{
-    QPixmap pm(24, 24);
-    pm.fill(Qt::transparent);
-    QPainter p(&pm);
-    p.setRenderHint(QPainter::Antialiasing);
-    p.setPen(QPen(QColor(255, 77, 79), 2.3, Qt::SolidLine, Qt::RoundCap));
-    p.drawLine(QPointF(6.5, 6.5), QPointF(17.5, 17.5));
-    p.drawLine(QPointF(17.5, 6.5), QPointF(6.5, 17.5));
-    return QIcon(pm);
-}
-
-QIcon makeFinishIcon()
-{
-    QPixmap pm(24, 24);
-    pm.fill(Qt::transparent);
-    QPainter p(&pm);
-    p.setRenderHint(QPainter::Antialiasing);
-    p.setPen(QPen(QColor(16, 185, 129), 2.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-    QPolygonF poly;
-    poly << QPointF(5.5, 12.5) << QPointF(10, 17) << QPointF(19, 7.5);
-    p.drawPolyline(poly);
-    return QIcon(pm);
-}
-
-} // namespace
 
 ScrollCapturePanel::ScrollCapturePanel(QWidget *parent)
     : QWidget(parent)
@@ -104,16 +28,16 @@ ScrollCapturePanel::ScrollCapturePanel(QWidget *parent)
 
     setStyleSheet(QStringLiteral(
         "QWidget#scrollCapturePanel { background: transparent; }"
-        "QToolButton { color: #4b5056; background: transparent; border: none; "
-        "border-radius: 8px; padding: 3px; }"
+        "QToolButton { color: #30343b; background: transparent; border: 1px solid transparent; "
+        "border-radius: 8px; padding: 2px; }"
         "QToolButton:hover { background: #f0f2f5; }"
         "QToolButton:pressed { background: #e5e8eb; }"
         "QToolButton:disabled { color: #a6abb2; }"));
 
     auto *shadow = new QGraphicsDropShadowEffect(this);
-    shadow->setBlurRadius(18);
-    shadow->setOffset(0, 4);
-    shadow->setColor(QColor(0, 0, 0, 65));
+    shadow->setBlurRadius(12);
+    shadow->setOffset(0, 3);
+    shadow->setColor(QColor(38, 51, 72, 32));
     setGraphicsEffect(shadow);
 
     auto *layout = new QHBoxLayout(this);
@@ -134,17 +58,17 @@ ScrollCapturePanel::ScrollCapturePanel(QWidget *parent)
 
     m_edit = makeActionButton(QStringLiteral("scrollCaptureEdit"),
                               QStringLiteral("编辑标注"),
-                              makeEditIcon());
+                              captureIcon(CaptureIcon::Edit));
     m_save = makeActionButton(QStringLiteral("scrollCaptureSave"),
                               QStringLiteral("保存长截图 (%1)")
                                   .arg(QKeySequence(QKeySequence::Save).toString(QKeySequence::NativeText)),
-                              makeSaveIcon());
+                                captureIcon(CaptureIcon::ScrollSave));
     m_cancel = makeActionButton(QStringLiteral("scrollCaptureCancel"),
                                 QStringLiteral("取消 (Esc)"),
-                                makeCancelIcon());
+                                captureIcon(CaptureIcon::Cancel));
     m_finish = makeActionButton(QStringLiteral("scrollCaptureFinish"),
                                 QStringLiteral("完成并复制 (Enter)"),
-                                makeFinishIcon());
+                                captureIcon(CaptureIcon::FinishEditing));
 
     layout->addWidget(m_edit);
     layout->addWidget(m_save);

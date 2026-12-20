@@ -14,9 +14,9 @@ BEGIN
     BEGIN
         BLOCK "040904b0"
         BEGIN
-            VALUE "FileDescription", "snipaste\0"
+            VALUE "FileDescription", "Snipaste\0"
             VALUE "FileVersion", "@SNIPASTE_RELEASE_VERSION@\0"
-            VALUE "ProductName", "snipaste\0"
+            VALUE "ProductName", "Snipaste\0"
             VALUE "ProductVersion", "@SNIPASTE_RELEASE_VERSION@\0"
             VALUE "OriginalFilename", "snipaste.exe\0"
         END

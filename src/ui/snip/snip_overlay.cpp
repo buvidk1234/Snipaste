@@ -753,7 +753,10 @@ void SnipOverlay::paintEvent(QPaintEvent *event)
             painter.drawImage(rect(), display);
             painter.restore();
         }
-        if (!m_selectionBorder || !m_selectionBorder->isVisible())
+        // OCR owns the selection frame while it is active.  The fallback
+        // frame here includes resize anchors, which makes OCR text selection
+        // look as if the screenshot pixels can still be stretched.
+        if (!m_ocrOverlay && (!m_selectionBorder || !m_selectionBorder->isVisible()))
         {
             painter.save();
             paintSelectionFrame(painter);
@@ -807,7 +810,10 @@ void SnipOverlay::paintSelectionFrame(QPainter &painter)
         return;
 
     QPen pen(QColor(QStringLiteral("#2889ed")));
-    pen.setWidth(m_captureBorderWidth);
+    // The preference is expressed in screen pixels. A cosmetic pen keeps the
+    // visible selection frame at that width on high-DPI monitors as well.
+    pen.setWidthF(qMax<qreal>(1.0, m_captureBorderWidth));
+    pen.setCosmetic(true);
     painter.setRenderHint(QPainter::Antialiasing,
                           m_selection.isEmpty() && m_hoverAnimation->state() != QAbstractAnimation::Stopped);
     painter.setPen(pen);

@@ -1559,7 +1559,9 @@ void UiRegressionTest::toolbarOnlyAfterSelection()
     QVERIFY(!toolbar->isVisible());
     QTest::mouseRelease(overlay, Qt::LeftButton, Qt::NoModifier, QPoint(650, 400));
     QVERIFY(toolbar->isVisible());
-    QCOMPARE(toolbar->geometry().right(), 650);
+    // The toolbar is centered on the selected region rather than anchored to
+    // its right edge. The drag ends at x=650 after starting at x=80.
+    QCOMPARE(toolbar->geometry().center().x(), 364);
     QVERIFY(overlay->rect().contains(toolbar->geometry()));
     const QStringList labels{QStringLiteral("形状"), QStringLiteral("线条"),
         QStringLiteral("画笔"), QStringLiteral("荧光笔"), QStringLiteral("马赛克"),
@@ -2081,7 +2083,7 @@ void UiRegressionTest::proLayoutAndAnnotations()
     QVERIFY(canvas);
     auto *toolbar = overlay->findChild<QFrame *>(QStringLiteral("captureToolbar"));
     QVERIFY(overlay->rect().contains(toolbar->geometry()));
-    QCOMPARE(toolbar->findChild<QFrame *>(QStringLiteral("captureActions"))->height(), 32);
+    QCOMPARE(toolbar->findChild<QFrame *>(QStringLiteral("captureActions"))->height(), 46);
     QVERIFY(save(QStringLiteral("pro-selection")));
     const auto draw = [&](const QString &tool, QPoint a, QPoint b) {
         QTest::mouseClick(overlay->findChild<QToolButton *>(tool), Qt::LeftButton);
@@ -3796,6 +3798,7 @@ void UiRegressionTest::independentWidthPresetsAndCornerRadius()
     auto *canvas = overlay->findChild<ui::AnnotationCanvas *>();
     auto *shapes = overlay->findChild<QToolButton *>(QStringLiteral("形状"));
     QVERIFY(canvas && shapes);
+    QCOMPARE(canvas->cornerRadius(), 0.0);
     QTest::mouseClick(shapes, Qt::LeftButton);
 
     auto *options = overlay->findChild<QFrame *>(QStringLiteral("captureOptions"));
@@ -3841,6 +3844,22 @@ void UiRegressionTest::independentWidthPresetsAndCornerRadius()
     }
     QVERIFY(btnRect);
     QVERIFY(btnRect->toolTip().contains(QStringLiteral("点击或悬停")));
+
+    QTest::mouseClick(btnRect, Qt::LeftButton);
+    QCOMPARE(canvas->tool(), ui::AnnotationCanvas::Tool::Rectangle);
+    auto findCornerRadiusPopup = [btnRect] {
+        for (QWidget *widget : QApplication::topLevelWidgets())
+        {
+            if (widget->property("sourceBtn").value<QWidget *>() == btnRect)
+                return widget;
+        }
+        return static_cast<QWidget *>(nullptr);
+    };
+    QWidget *cornerPopup = findCornerRadiusPopup();
+    QVERIFY(cornerPopup && cornerPopup->isVisible());
+    QTest::mouseMove(btnRect, btnRect->rect().center());
+    QTest::qWait(350);
+    QVERIFY(cornerPopup->isVisible());
 
     // Verify captureOptions geometry matches activePage with exactly 1px border and no gaps
     QCOMPARE(options->height(), activePage->height() + 2);
