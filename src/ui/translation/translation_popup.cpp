@@ -25,9 +25,9 @@ QIcon starIcon(bool filled)
     const QByteArray svg = QByteArrayLiteral(
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" "
         "fill=\"") +
-                           (filled ? QByteArrayLiteral("currentColor") : QByteArrayLiteral("none")) +
+                           (filled ? QByteArrayLiteral("#ff4d4f") : QByteArrayLiteral("none")) +
                            QByteArrayLiteral(
-                               "\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" "
+                               "\" stroke=\"#ff4d4f\" stroke-width=\"2\" stroke-linecap=\"round\" "
                                "stroke-linejoin=\"round\"><path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 "
                                "4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 "
                                "3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-"
@@ -36,6 +36,20 @@ QIcon starIcon(bool filled)
                                " 2.12 0 0 0 1.597-1.16z\"/></svg>");
     QSvgRenderer renderer(svg);
     QPixmap pixmap(20, 20);
+    pixmap.fill(Qt::transparent);
+    QPainter painter(&pixmap);
+    renderer.render(&painter);
+    return QIcon(pixmap);
+}
+
+QIcon closeIcon()
+{
+    const QByteArray svg = QByteArrayLiteral(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" "
+        "fill=\"none\" stroke=\"#9aa0a6\" stroke-width=\"2\" stroke-linecap=\"round\" "
+        "stroke-linejoin=\"round\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg>");
+    QSvgRenderer renderer(svg);
+    QPixmap pixmap(18, 18);
     pixmap.fill(Qt::transparent);
     QPainter painter(&pixmap);
     renderer.render(&painter);
@@ -77,7 +91,7 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     QPainter dotPainter(&dot);
     dotPainter.setRenderHint(QPainter::Antialiasing);
     dotPainter.setPen(Qt::NoPen);
-    dotPainter.setBrush(QColor(QStringLiteral("#5e6ad2")));
+    dotPainter.setBrush(QColor(QStringLiteral("#ff4d4f")));
     dotPainter.drawEllipse(QRectF(8, 8, 9, 9));
     m_bubble->setIcon(QIcon(dot));
     m_bubble->setIconSize(QSize(24, 24));
@@ -87,26 +101,38 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     m_card = new QFrame(this);
     m_card->setObjectName(QStringLiteral("translationCard"));
     m_card->setStyleSheet(QStringLiteral(
-        "#translationCard { background: #ffffff; border: 1px solid #e1e5eb; border-radius: 10px; }"
-        "QLabel#translationMeta { color: #737b86; font-size: 11px; }"
-        "QLabel#translationResult { color: #39428d; background: #f1f2ff; border-radius: 6px; "
-        "padding: 9px; font-size: 15px; }"
-        "QToolButton { border: 1px solid #e1e5eb; border-radius: 6px; background: #ffffff; padding: 4px; }"
-        "QToolButton:hover { background: #f4f5f7; border-color: #b9c2cf; }"));
+        "#translationCard { background: #ffffff; border: 1px solid #f0d7d6; border-radius: 14px; }"
+        "QLabel#translationMeta { color: #8a9099; font-size: 11px; }"
+        "QLabel#translationOriginal { color: #202124; font-size: 19px; font-weight: 500; }"
+        "QLabel#translationResult { color: #ff4d4f; background: #ffffff; padding: 0; "
+        "font-size: 18px; font-weight: 500; }"
+        "QToolButton { border: 1px solid #eceff2; border-radius: 7px; background: #ffffff; padding: 5px; }"
+        "QToolButton:hover { background: #fff1f0; border-color: #ffb8b6; }"
+        "QToolButton:disabled { background: #ffffff; border-color: #f1f2f3; }"
+        "QToolButton#translationClose { border: none; padding: 2px; }"
+        "QToolButton#translationClose:hover { background: #fff1f0; }"));
     auto *cardLayout = new QVBoxLayout(m_card);
     cardLayout->setContentsMargins(14, 12, 14, 12);
     cardLayout->setSpacing(8);
     auto *header = new QHBoxLayout;
     auto *meta = new QLabel(m_card);
     meta->setObjectName(QStringLiteral("translationMeta"));
-    meta->setText(QStringLiteral("翻译"));
+    meta->setText(QStringLiteral("翻译结果"));
     header->addWidget(meta);
     header->addStretch();
     m_status = new QLabel(m_card);
     m_status->setObjectName(QStringLiteral("translationMeta"));
     header->addWidget(m_status);
+    m_close = new QToolButton(m_card);
+    m_close->setObjectName(QStringLiteral("translationClose"));
+    m_close->setIcon(closeIcon());
+    m_close->setIconSize(QSize(18, 18));
+    m_close->setToolTip(QStringLiteral("关闭翻译卡片"));
+    m_close->setAccessibleName(QStringLiteral("关闭翻译卡片"));
+    header->addWidget(m_close);
     cardLayout->addLayout(header);
     m_original = new QLabel(m_card);
+    m_original->setObjectName(QStringLiteral("translationOriginal"));
     m_original->setWordWrap(true);
     m_original->setMaximumHeight(58);
     cardLayout->addWidget(m_original);
@@ -129,6 +155,7 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     cardLayout->addLayout(actions);
     m_card->hide();
     m_card->installEventFilter(this);
+    connect(m_close, &QToolButton::clicked, this, &TranslationPopup::hideCard);
     connect(copy, &QToolButton::clicked, this, [this] {
         QApplication::clipboard()->setText(m_translatedText);
         m_status->setText(QStringLiteral("已复制"));
@@ -198,7 +225,7 @@ void TranslationPopup::openCard(bool fromHover)
         emit translationRequested();
     }
     m_card->show();
-    resize(360, 190);
+    resize(380, 200);
     m_card->move(28, 0);
     reposition(m_screenPosition);
     raise();

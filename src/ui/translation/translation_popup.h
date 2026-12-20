@@ -54,6 +54,7 @@ class TranslationPopup final : public QWidget
     QLabel *m_result = nullptr;
     QLabel *m_status = nullptr;
     QToolButton *m_save = nullptr;
+    QToolButton *m_close = nullptr;
     QTimer *m_hideTimer = nullptr;
     bool m_translationRequested = false;
 };
