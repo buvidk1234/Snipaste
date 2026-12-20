@@ -147,14 +147,14 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
         "QToolButton#translationLanguage { color: #697586; background: #f8fafc; "
         "border: 1px solid #e4e8ee; border-radius: 6px; padding: 4px 8px; font-size: 11px; }"
         "QToolButton#translationLanguage:hover { color: #202124; background: #ffffff; border-color: #b7c0cc; }"
-        "QFrame#translationTextDivider { background: #e4e8ee; max-height: 1px; }"
         "QLabel#translationPronunciation { color: #8a9099; font-size: 12px; }"
         "QToolButton#pronunciationSpeak { border: none; padding: 0; background: transparent; }"
         "QToolButton#pronunciationSpeak:hover { background: #fff1f0; border-radius: 4px; }"
         "QLabel#translationDefinitionPart { color: #657080; font-weight: 600; font-size: 13px; }"
         "QLabel#translationDefinitionText { color: #4b5563; font-size: 13px; }"
         "QTextEdit#translationOriginal { color: #202124; background: #ffffff; border: none; "
-        "padding: 0; font-size: 19px; font-weight: 500; selection-background-color: #ffd6d4; }"
+        "border-bottom: 1px solid #e4e8ee; padding: 0; font-size: 19px; font-weight: 500; "
+        "selection-background-color: #ffd6d4; }"
         "QTextEdit#translationResult { color: #ff4d4f; background: #ffffff; border: none; padding: 0; "
         "font-size: 18px; font-weight: 500; selection-background-color: #ffd6d4; }"
         "QToolButton { border: 1px solid #eceff2; border-radius: 7px; background: #ffffff; padding: 5px; }"
@@ -245,15 +245,10 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     m_original->setTabChangesFocus(true);
     m_original->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_original->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    m_original->setMinimumHeight(30);
-    m_original->setMaximumHeight(58);
+    m_original->setFixedHeight(38);
+    m_original->setLineWrapMode(QTextEdit::NoWrap);
     m_original->installEventFilter(this);
     cardLayout->addWidget(m_original);
-    auto *textDivider = new QFrame(m_card);
-    textDivider->setObjectName(QStringLiteral("translationTextDivider"));
-    textDivider->setFrameShape(QFrame::HLine);
-    textDivider->setFixedHeight(1);
-    cardLayout->addWidget(textDivider);
     m_pronunciationPanel = new QWidget(m_card);
     auto *pronunciationLayout = new QHBoxLayout(m_pronunciationPanel);
     pronunciationLayout->setContentsMargins(0, 0, 0, 0);
