@@ -1,6 +1,7 @@
 #include "platform/windows/selection_monitor.h"
 
 #include <QClipboard>
+#include <QCursor>
 #include <QDebug>
 #include <QGuiApplication>
 #include <QImage>
@@ -168,10 +169,17 @@ void SelectionMonitor::captureSelection(const QPoint &screenPosition)
     if (processId == GetCurrentProcessId())
         return;
 
+    // MSLLHOOKSTRUCT::pt is expressed in native screen pixels.  Qt window
+    // geometry uses the current process' screen coordinate space, which can
+    // be logical pixels on a scaled display.  Read the cursor position from
+    // Qt on the GUI thread so the popup and QScreen use the same coordinates.
+    const QPoint cursorPosition = QCursor::pos();
+    const QPoint popupPosition = QGuiApplication::screenAt(cursorPosition) ? cursorPosition : screenPosition;
+
     const ClipboardSnapshot before = snapshotClipboard();
     const DWORD sequence = GetClipboardSequenceNumber();
     sendCopyShortcut();
-    QTimer::singleShot(90, this, [this, before, sequence, screenPosition] {
+    QTimer::singleShot(90, this, [this, before, sequence, popupPosition] {
         if (!m_active)
             return;
         const DWORD after = GetClipboardSequenceNumber();
@@ -179,7 +187,7 @@ void SelectionMonitor::captureSelection(const QPoint &screenPosition)
         restoreClipboard(before);
         if (after == sequence || text.isEmpty() || text.size() > 2000)
             return;
-        emit selectionCaptured(text, screenPosition);
+        emit selectionCaptured(text, popupPosition);
     });
 #else
     Q_UNUSED(screenPosition)

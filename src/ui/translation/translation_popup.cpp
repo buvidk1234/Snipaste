@@ -260,7 +260,9 @@ void TranslationPopup::restartHideTimer()
 
 void TranslationPopup::reposition(const QPoint &screenPosition)
 {
-    QPoint target = screenPosition + QPoint(2, 2);
+    // Keep the dot's visual center on the captured cursor position.  The
+    // expanded card remains offset to the right by m_card->move(28, 0).
+    QPoint target = screenPosition - QPoint(12, 12);
     QScreen *screen = QGuiApplication::screenAt(screenPosition);
     if (screen)
     {
