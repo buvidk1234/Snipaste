@@ -333,7 +333,7 @@ qt_add_library(snipaste_platform STATIC
     ${SNIPASTE_PLATFORM_HEADERS}
 )
 target_include_directories(snipaste_platform PUBLIC src)
-target_link_libraries(snipaste_platform PUBLIC Qt6::Core Qt6::Gui Qt6::Network)
+target_link_libraries(snipaste_platform PUBLIC Qt6::Core Qt6::Gui Qt6::Network Qt6::Concurrent)
 if(WIN32)
     target_link_libraries(snipaste_platform PUBLIC
         user32 oleacc ole32 dwmapi uiautomationcore windowsapp d3d11 dxgi sapi)
