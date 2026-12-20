@@ -82,7 +82,7 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     m_bubble->setIcon(QIcon(dot));
     m_bubble->setIconSize(QSize(24, 24));
     m_bubble->installEventFilter(this);
-    connect(m_bubble, &QToolButton::clicked, this, &TranslationPopup::openCard);
+    connect(m_bubble, &QToolButton::clicked, this, [this] { openCard(false); });
 
     m_card = new QFrame(this);
     m_card->setObjectName(QStringLiteral("translationCard"));
@@ -190,9 +190,9 @@ void TranslationPopup::setTranslationError(const QString &error)
     restartHideTimer();
 }
 
-void TranslationPopup::openCard()
+void TranslationPopup::openCard(bool fromHover)
 {
-    if (!m_translationRequested && m_translatedText.isEmpty())
+    if (fromHover && !m_translationRequested && m_translatedText.isEmpty())
     {
         m_translationRequested = true;
         emit translationRequested();
@@ -252,7 +252,7 @@ bool TranslationPopup::eventFilter(QObject *watched, QEvent *event)
     {
         QTimer::singleShot(150, this, [this] {
             if (m_bubble->underMouse())
-                openCard();
+                openCard(true);
         });
         return false;
     }

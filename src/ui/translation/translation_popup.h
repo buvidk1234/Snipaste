@@ -37,7 +37,7 @@ class TranslationPopup final : public QWidget
     bool eventFilter(QObject *watched, QEvent *event) override;
 
   private:
-    void openCard();
+    void openCard(bool fromHover);
     void hideCard();
     void saveEntry();
     void restartHideTimer();
