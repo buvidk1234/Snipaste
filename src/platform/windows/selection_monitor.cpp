@@ -1,7 +1,7 @@
 #include "platform/windows/selection_monitor.h"
 
-#include <QApplication>
 #include <QClipboard>
+#include <QGuiApplication>
 #include <QImage>
 #include <QMimeData>
 #include <QTimer>
@@ -36,7 +36,7 @@ struct ClipboardSnapshot
 ClipboardSnapshot snapshotClipboard()
 {
     ClipboardSnapshot snapshot;
-    const QMimeData *mime = QApplication::clipboard()->mimeData(QClipboard::Clipboard);
+    const QMimeData *mime = QGuiApplication::clipboard()->mimeData(QClipboard::Clipboard);
     if (!mime)
         return snapshot;
     snapshot.hasText = mime->hasText();
@@ -58,7 +58,7 @@ void restoreClipboard(const ClipboardSnapshot &snapshot)
 {
     if (!snapshot.hasText && !snapshot.hasHtml && !snapshot.hasUrls && !snapshot.hasImage)
     {
-        QApplication::clipboard()->clear(QClipboard::Clipboard);
+        QGuiApplication::clipboard()->clear(QClipboard::Clipboard);
         return;
     }
     auto *mime = new QMimeData;
@@ -70,7 +70,7 @@ void restoreClipboard(const ClipboardSnapshot &snapshot)
         mime->setUrls(snapshot.urls);
     if (snapshot.hasImage && !snapshot.image.isNull())
         mime->setImageData(snapshot.image);
-    QApplication::clipboard()->setMimeData(mime, QClipboard::Clipboard);
+    QGuiApplication::clipboard()->setMimeData(mime, QClipboard::Clipboard);
 }
 
 void sendCopyShortcut()
@@ -172,7 +172,7 @@ void SelectionMonitor::captureSelection(const QPoint &screenPosition)
         if (!m_active)
             return;
         const DWORD after = GetClipboardSequenceNumber();
-        const QString text = QApplication::clipboard()->text(QClipboard::Clipboard).trimmed();
+        const QString text = QGuiApplication::clipboard()->text(QClipboard::Clipboard).trimmed();
         restoreClipboard(before);
         if (after == sequence || text.isEmpty() || text.size() > 2000)
             return;
