@@ -12,6 +12,7 @@ class WordbookRepository;
 
 class QLabel;
 class QEvent;
+class QHideEvent;
 class QMenu;
 class QAction;
 class QToolButton;
@@ -44,6 +45,7 @@ class TranslationPopup final : public QWidget
 
   protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
+    void hideEvent(QHideEvent *event) override;
 
   private:
     void openCard(bool fromHover);

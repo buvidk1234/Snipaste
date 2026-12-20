@@ -9,6 +9,7 @@
 #include <QFrame>
 #include <QGuiApplication>
 #include <QHBoxLayout>
+#include <QHideEvent>
 #include <QLabel>
 #include <QMenu>
 #include <QPainter>
@@ -360,6 +361,7 @@ void TranslationPopup::showTranslation(const QString &sourceText, const QString 
 void TranslationPopup::showPending(const QString &sourceText, const QString &sourceLanguage,
                                    const QString &targetLanguage, const QPoint &screenPosition)
 {
+    platform::stopSpeech();
     m_sourceText = sourceText;
     m_translatedText.clear();
     m_sourceLanguage = sourceLanguage;
@@ -590,6 +592,12 @@ bool TranslationPopup::eventFilter(QObject *watched, QEvent *event)
         return false;
     }
     return QWidget::eventFilter(watched, event);
+}
+
+void TranslationPopup::hideEvent(QHideEvent *event)
+{
+    platform::stopSpeech();
+    QWidget::hideEvent(event);
 }
 
 } // namespace snipaste::ui
