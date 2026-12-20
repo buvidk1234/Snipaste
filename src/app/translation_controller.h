@@ -36,6 +36,7 @@ class TranslationController final : public QObject
 
   private:
     void handleSelection(const QString &sourceText, const QPoint &screenPosition);
+    void startTranslation();
     void openWordbook();
     core::ConfigStore &m_config;
     core::CommandRegistry &m_commands;
@@ -48,6 +49,7 @@ class TranslationController final : public QObject
     QPoint m_pendingPosition;
     QString m_pendingSource;
     bool m_enabled = false;
+    bool m_translationQueued = false;
 };
 
 } // namespace snipaste::app

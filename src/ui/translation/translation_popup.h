@@ -22,9 +22,16 @@ class TranslationPopup final : public QWidget
 
   public:
     explicit TranslationPopup(core::WordbookRepository &repository, QWidget *parent = nullptr);
+    void showPending(const QString &sourceText, const QString &sourceLanguage,
+                     const QString &targetLanguage, const QPoint &screenPosition);
+    void setTranslation(const QString &translatedText);
+    void setTranslationError(const QString &error);
     void showTranslation(const QString &sourceText, const QString &translatedText,
                          const QString &sourceLanguage, const QString &targetLanguage,
                          const QPoint &screenPosition);
+
+  signals:
+    void translationRequested();
 
   protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -48,6 +55,7 @@ class TranslationPopup final : public QWidget
     QLabel *m_status = nullptr;
     QToolButton *m_save = nullptr;
     QTimer *m_hideTimer = nullptr;
+    bool m_translationRequested = false;
 };
 
 } // namespace snipaste::ui

@@ -10,7 +10,7 @@
 #include <QFuture>
 #include <QDir>
 #include <QStandardPaths>
-#include <QToolTip>
+#include <QTimer>
 #include <QtConcurrent/QtConcurrentRun>
 
 namespace snipaste::app
@@ -31,18 +31,25 @@ TranslationController::TranslationController(core::ConfigStore &config, core::Co
             &TranslationController::handleSelection);
     connect(&m_translationWatcher, &QFutureWatcher<core::TranslationResult>::finished, this, [this] {
         const core::TranslationResult result = m_translationWatcher.result();
-        if (!m_enabled || result.sourceText != m_pendingSource)
+        if (!m_enabled)
             return;
-        if (!result.success)
+        if (result.sourceText != m_pendingSource)
         {
-            QToolTip::showText(m_pendingPosition,
-                               QStringLiteral("翻译失败：%1").arg(result.error), nullptr);
+            if (m_translationQueued)
+            {
+                m_translationQueued = false;
+                QTimer::singleShot(0, this, &TranslationController::startTranslation);
+            }
             return;
         }
         if (!m_popup)
-            m_popup = std::make_unique<ui::TranslationPopup>(*m_wordbook);
-        m_popup->showTranslation(result.sourceText, result.translatedText, result.sourceLanguage,
-                                 result.targetLanguage, m_pendingPosition);
+            return;
+        if (!result.success)
+        {
+            m_popup->setTranslationError(result.error);
+            return;
+        }
+        m_popup->setTranslation(result.translatedText);
     });
 }
 
@@ -68,8 +75,34 @@ void TranslationController::handleSelection(const QString &sourceText, const QPo
         return;
     if (m_translationWatcher.isRunning())
         m_translationWatcher.cancel();
+    m_translationQueued = false;
     m_pendingSource = sourceText;
     m_pendingPosition = screenPosition;
+    const QString target = m_config
+                               .value(QStringLiteral("translation/targetLanguage"),
+                                      QStringLiteral("zh-Hans"))
+                               .toString();
+    const QString source = m_config.value(QStringLiteral("translation/sourceLanguage")).toString();
+    if (!m_popup)
+    {
+        m_popup = std::make_unique<ui::TranslationPopup>(*m_wordbook);
+        connect(m_popup.get(), &ui::TranslationPopup::translationRequested, this,
+                &TranslationController::startTranslation);
+    }
+    m_popup->showPending(sourceText, source, target, m_pendingPosition);
+}
+
+void TranslationController::startTranslation()
+{
+    if (!m_enabled || m_pendingSource.trimmed().isEmpty())
+        return;
+    if (m_translationWatcher.isRunning())
+    {
+        m_translationQueued = true;
+        return;
+    }
+    m_translationQueued = false;
+    const QString sourceText = m_pendingSource;
     const QString provider =
         m_config.value(QStringLiteral("translation/provider"), QStringLiteral("google")).toString();
     const QString target = m_config

@@ -1,6 +1,7 @@
 #include "platform/windows/selection_monitor.h"
 
 #include <QClipboard>
+#include <QDebug>
 #include <QGuiApplication>
 #include <QImage>
 #include <QMimeData>
@@ -131,10 +132,12 @@ void SelectionMonitor::start()
     g_mouseHook = SetWindowsHookExW(WH_MOUSE_LL, lowLevelMouseProc, GetModuleHandleW(nullptr), 0);
     if (!g_mouseHook)
     {
+        qWarning() << "failed to install global selection mouse hook" << GetLastError();
         g_monitor = nullptr;
         return;
     }
     m_active = true;
+    qInfo() << "global selection mouse hook enabled";
 #endif
 }
 

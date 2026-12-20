@@ -143,14 +143,24 @@ void TranslationPopup::showTranslation(const QString &sourceText, const QString 
                                        const QString &sourceLanguage, const QString &targetLanguage,
                                        const QPoint &screenPosition)
 {
+    showPending(sourceText, sourceLanguage, targetLanguage, screenPosition);
+    if (!translatedText.isEmpty())
+        setTranslation(translatedText);
+}
+
+void TranslationPopup::showPending(const QString &sourceText, const QString &sourceLanguage,
+                                   const QString &targetLanguage, const QPoint &screenPosition)
+{
     m_sourceText = sourceText;
-    m_translatedText = translatedText;
+    m_translatedText.clear();
     m_sourceLanguage = sourceLanguage;
     m_targetLanguage = targetLanguage;
     m_screenPosition = screenPosition;
     m_original->setText(sourceText);
-    m_result->setText(translatedText);
+    m_result->setText(QStringLiteral("翻译中…"));
     m_status->setText(sourceLanguage + QStringLiteral(" → ") + targetLanguage);
+    m_translationRequested = false;
+    m_save->setEnabled(false);
     m_save->setIcon(starIcon(false));
     m_save->setToolTip(QStringLiteral("收藏到单词本"));
     m_save->setAccessibleName(QStringLiteral("收藏到单词本"));
@@ -162,8 +172,31 @@ void TranslationPopup::showTranslation(const QString &sourceText, const QString 
     restartHideTimer();
 }
 
+void TranslationPopup::setTranslation(const QString &translatedText)
+{
+    m_translatedText = translatedText;
+    m_result->setText(translatedText);
+    m_status->setText(m_sourceLanguage + QStringLiteral(" → ") + m_targetLanguage);
+    m_save->setEnabled(!translatedText.trimmed().isEmpty());
+    restartHideTimer();
+}
+
+void TranslationPopup::setTranslationError(const QString &error)
+{
+    m_translatedText.clear();
+    m_result->setText(QStringLiteral("翻译失败"));
+    m_status->setText(error);
+    m_save->setEnabled(false);
+    restartHideTimer();
+}
+
 void TranslationPopup::openCard()
 {
+    if (!m_translationRequested && m_translatedText.isEmpty())
+    {
+        m_translationRequested = true;
+        emit translationRequested();
+    }
     m_card->show();
     resize(360, 190);
     m_card->move(28, 0);
@@ -200,7 +233,7 @@ void TranslationPopup::restartHideTimer()
 
 void TranslationPopup::reposition(const QPoint &screenPosition)
 {
-    QPoint target = screenPosition + QPoint(8, 8);
+    QPoint target = screenPosition + QPoint(2, 2);
     QScreen *screen = QGuiApplication::screenAt(screenPosition);
     if (screen)
     {
