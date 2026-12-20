@@ -161,7 +161,7 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     m_original->setAcceptRichText(false);
     m_original->setTabChangesFocus(true);
     m_original->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    m_original->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_original->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     m_original->setMinimumHeight(30);
     m_original->setMaximumHeight(58);
     m_original->installEventFilter(this);
@@ -172,7 +172,7 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     m_result->setAcceptRichText(false);
     m_result->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
     m_result->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    m_result->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_result->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     m_result->setMinimumHeight(26);
     m_result->setMaximumHeight(70);
     m_result->installEventFilter(this);
@@ -283,8 +283,8 @@ void TranslationPopup::openCard(bool fromHover)
         emit translationRequested();
     }
     m_card->show();
-    resize(380, 200);
-    m_card->move(28, 0);
+    resize(380, 220);
+    m_card->setGeometry(28, 0, width() - 28, height());
     reposition(m_screenPosition);
     raise();
     restartHideTimer();
@@ -320,7 +320,7 @@ void TranslationPopup::reposition(const QPoint &screenPosition)
 {
     // Keep the bubble outside the captured cursor position so showing it does
     // not immediately trigger the hover-to-translate action.
-    QPoint target = screenPosition + QPoint(8, 8);
+    QPoint target = screenPosition + QPoint(4, 6);
     QScreen *screen = QGuiApplication::screenAt(screenPosition);
     if (screen)
     {
