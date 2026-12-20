@@ -39,6 +39,8 @@ QString lucideBody(CaptureIcon kind)
         return QStringLiteral(R"(<path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21"/><path d="m5.082 11.09 8.828 8.828"/>)");
     case CaptureIcon::Ocr:
         return QStringLiteral(R"(<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8h8"/><path d="M7 12h10"/><path d="M7 16h6"/>)");
+    case CaptureIcon::Ai:
+        return QStringLiteral(R"(<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>)");
     case CaptureIcon::Undo:
         return QStringLiteral(R"(<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/>)");
     case CaptureIcon::Redo:
@@ -191,6 +193,17 @@ QIcon captureIcon(CaptureIcon kind, bool light)
                 painter.drawLine(QPointF(7, 8), QPointF(15, 8));
                 painter.drawLine(QPointF(7, 12), QPointF(17, 12));
                 painter.drawLine(QPointF(7, 16), QPointF(13, 16));
+            });
+            break;
+        case CaptureIcon::Ai:
+            drawLucide(p, [](QPainter &painter) {
+                painter.drawLine(QPointF(12, 8), QPointF(12, 4));
+                painter.drawLine(QPointF(12, 4), QPointF(8, 4));
+                painter.drawRoundedRect(QRectF(4, 8, 16, 12), 2, 2);
+                painter.drawLine(QPointF(2, 14), QPointF(4, 14));
+                painter.drawLine(QPointF(20, 14), QPointF(22, 14));
+                painter.drawLine(QPointF(15, 13), QPointF(15, 15));
+                painter.drawLine(QPointF(9, 13), QPointF(9, 15));
             });
             break;
         case CaptureIcon::Share:

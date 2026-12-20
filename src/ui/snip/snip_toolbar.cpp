@@ -246,6 +246,15 @@ void SnipOverlay::createToolbar()
     separator();
     connect(button(CaptureIcon::Ocr, QStringLiteral("文字识别"), QStringLiteral("识别选区文字")),
             &QToolButton::clicked, this, &SnipOverlay::ocrSelection);
+    connect(button(CaptureIcon::Ai, QStringLiteral("AI"), QStringLiteral("与 AI 聊聊这张截图")),
+            &QToolButton::clicked, this, [this] {
+                if (m_canvas)
+                    m_canvas->finishTextInput();
+                const QImage image = m_canvas ? m_canvas->renderedImage() : m_background.copy(imageSelection());
+                if (image.isNull())
+                    return;
+                emit aiRequested(image);
+            });
     auto *scrollCapture = button(CaptureIcon::Scroll, QStringLiteral("滚动截图"),
                                  QStringLiteral("滚动截图：手动滚动后采集当前视口"));
     connect(scrollCapture, &QToolButton::clicked, this, &SnipOverlay::startScrollCapture);

@@ -7,6 +7,7 @@
 #include "core/recognition/barcode_service.h"
 #include "platform/desktop_integration.h"
 #include "ui/annotation/annotation_dialog.h"
+#include "ui/ai/ai_dialog.h"
 #include "ui/clipboard_output.h"
 #include "ui/output/image_output.h"
 #include "ui/paste/paste_manager.h"
@@ -139,6 +140,17 @@ void CaptureController::start(const CaptureRequest &request)
     m_activeOverlay->setHoldAfterCapture(hold);
     m_activeOverlay->setKeepAspectRatio(keepAspect);
     configureOverlay(superCaptureMode);
+    QObject::connect(m_activeOverlay, &snipaste::ui::SnipOverlay::aiRequested, this,
+                     [this, overlay = m_activeOverlay](const QImage &image) {
+                         m_history.record(image, overlay->historyBackground(), overlay->captureGeometry());
+                         overlay->showAiDialog(new ui::AiDialog(
+                             image, core::AiSettings::fromConfig(m_config), overlay,
+                             m_config.value(QStringLiteral("ai/saveConversations"), true).toBool()));
+                     });
+    QObject::connect(m_activeOverlay, &snipaste::ui::SnipOverlay::ocrRequested, this,
+                     [this, overlay = m_activeOverlay](const QImage &image) {
+                         m_history.record(image, overlay->historyBackground(), overlay->captureGeometry());
+                     });
     m_activeOverlay->setLastSelection(m_lastSelection.translated(-screen->geometry().topLeft()));
     QList<QRect> localRegions;
     for (const QRect &region : m_recentSelections)

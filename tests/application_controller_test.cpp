@@ -400,6 +400,39 @@ class ApplicationControllerTest final : public QObject
         capture.overlay()->close();
     }
 
+    void analysisActionsRecordScreenshotHistory()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        core::ConfigStore config(directory.filePath(QStringLiteral("config.ini")));
+        configureTest(config, directory.path());
+        ui::PasteManager pastes;
+        app::ScreenshotHistoryService history(config);
+        app::ScreenshotOutput output(config, pastes);
+        app::CaptureController capture(config, history, output, pastes);
+
+        const app::CaptureRequest request{.selection = QRect(40, 70, 280, 200)};
+        capture.start(request);
+        auto *overlay = capture.overlay();
+        QVERIFY(overlay);
+        auto *ai = overlay->findChild<QToolButton *>(QStringLiteral("AI"));
+        QVERIFY(ai);
+        QTest::mouseClick(ai, Qt::LeftButton);
+        QCOMPARE(history.history().size(), 1);
+        overlay->close();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+
+        capture.start(request);
+        overlay = capture.overlay();
+        QVERIFY(overlay);
+        auto *ocr = overlay->findChild<QToolButton *>(QStringLiteral("文字识别"));
+        QVERIFY(ocr);
+        QTest::mouseClick(ocr, Qt::LeftButton);
+        QCOMPARE(history.history().size(), 2);
+        overlay->close();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    }
+
   private:
     static void runWithHiddenStartup(const QString &testName)
     {
