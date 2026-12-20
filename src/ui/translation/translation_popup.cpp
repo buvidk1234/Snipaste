@@ -284,9 +284,9 @@ void TranslationPopup::restartHideTimer()
 
 void TranslationPopup::reposition(const QPoint &screenPosition)
 {
-    // Keep the dot's visual center on the captured cursor position.  The
-    // expanded card remains offset to the right by m_card->move(28, 0).
-    QPoint target = screenPosition - QPoint(12, 12);
+    // Keep the bubble outside the captured cursor position so showing it does
+    // not immediately trigger the hover-to-translate action.
+    QPoint target = screenPosition + QPoint(8, 8);
     QScreen *screen = QGuiApplication::screenAt(screenPosition);
     if (screen)
     {
