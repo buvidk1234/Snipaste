@@ -4,7 +4,6 @@
 #include <QCursor>
 #include <QDebug>
 #include <QGuiApplication>
-#include <QImage>
 #include <QMimeData>
 #include <QTimer>
 #include <QUrl>
@@ -28,11 +27,11 @@ struct ClipboardSnapshot
     QString text;
     QString html;
     QList<QUrl> urls;
-    QImage image;
     bool hasText = false;
     bool hasHtml = false;
     bool hasUrls = false;
     bool hasImage = false;
+    bool restorable = true;
 };
 
 ClipboardSnapshot snapshotClipboard()
@@ -51,13 +50,18 @@ ClipboardSnapshot snapshotClipboard()
         snapshot.html = mime->html();
     if (snapshot.hasUrls)
         snapshot.urls = mime->urls();
+    // Restoring a large screenshot from the GUI thread can block the
+    // application while another process owns the clipboard. Leave image
+    // clipboard content alone and let the user's copy complete normally.
     if (snapshot.hasImage)
-        snapshot.image = qvariant_cast<QImage>(mime->imageData());
+        snapshot.restorable = false;
     return snapshot;
 }
 
 void restoreClipboard(const ClipboardSnapshot &snapshot)
 {
+    if (!snapshot.restorable)
+        return;
     if (!snapshot.hasText && !snapshot.hasHtml && !snapshot.hasUrls && !snapshot.hasImage)
     {
         QGuiApplication::clipboard()->clear(QClipboard::Clipboard);
@@ -70,8 +74,6 @@ void restoreClipboard(const ClipboardSnapshot &snapshot)
         mime->setHtml(snapshot.html);
     if (snapshot.hasUrls)
         mime->setUrls(snapshot.urls);
-    if (snapshot.hasImage && !snapshot.image.isNull())
-        mime->setImageData(snapshot.image);
     QGuiApplication::clipboard()->setMimeData(mime, QClipboard::Clipboard);
 }
 
@@ -190,10 +192,15 @@ void SelectionMonitor::captureSelection(const QPoint &screenPosition)
         if (!m_active)
             return;
         const DWORD after = GetClipboardSequenceNumber();
-        const QString text = QGuiApplication::clipboard()->text(QClipboard::Clipboard).trimmed();
-        restoreClipboard(before);
-        if (after == sequence || text.isEmpty() || text.size() > 2000)
+        if (after == sequence)
             return;
+        const QString text = QGuiApplication::clipboard()->text(QClipboard::Clipboard).trimmed();
+        if (text.isEmpty() || text.size() > 2000)
+            return;
+        // A second clipboard update usually means the user pressed Ctrl+C
+        // after the selection. Keep that newer copy operation intact.
+        if (before.restorable && after == sequence + 1)
+            restoreClipboard(before);
         emit selectionCaptured(text, popupPosition);
     });
 #else

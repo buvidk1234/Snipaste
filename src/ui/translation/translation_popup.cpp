@@ -149,8 +149,10 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     m_bubble = new QToolButton(nullptr);
     m_bubble->setWindowFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint |
                              Qt::NoDropShadowWindowHint);
+    m_bubble->setWindowFlag(Qt::WindowDoesNotAcceptFocus, true);
     m_bubble->setAttribute(Qt::WA_ShowWithoutActivating);
     m_bubble->setAttribute(Qt::WA_TranslucentBackground);
+    m_bubble->setFocusPolicy(Qt::NoFocus);
     m_bubble->setFixedSize(24, 24);
     m_bubble->setCursor(Qt::PointingHandCursor);
     m_bubble->setToolTip(QStringLiteral("打开翻译"));
