@@ -165,8 +165,8 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
         "QToolButton#translationClose { border: none; padding: 2px; }"
         "QToolButton#translationClose:hover { background: #fff1f0; }"));
     auto *cardLayout = new QVBoxLayout(m_card);
-    cardLayout->setContentsMargins(14, 12, 14, 12);
-    cardLayout->setSpacing(8);
+    cardLayout->setContentsMargins(14, 10, 14, 10);
+    cardLayout->setSpacing(4);
     auto *header = new QHBoxLayout;
     auto *meta = new QLabel(m_card);
     meta->setObjectName(QStringLiteral("translationMeta"));
@@ -254,14 +254,14 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     m_original->setTabChangesFocus(true);
     m_original->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_original->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    m_original->setFixedHeight(38);
+    m_original->setFixedHeight(34);
     m_original->setLineWrapMode(QTextEdit::NoWrap);
     m_original->installEventFilter(this);
     cardLayout->addWidget(m_original);
     m_pronunciationPanel = new QWidget(m_card);
     auto *pronunciationLayout = new QHBoxLayout(m_pronunciationPanel);
     pronunciationLayout->setContentsMargins(0, 0, 0, 0);
-    pronunciationLayout->setSpacing(10);
+    pronunciationLayout->setSpacing(6);
     m_pronunciationContent = new QWidget(m_pronunciationPanel);
     auto *pronunciationContentLayout = new QHBoxLayout(m_pronunciationContent);
     pronunciationContentLayout->setContentsMargins(0, 0, 0, 0);
@@ -466,7 +466,7 @@ void TranslationPopup::updateDefinitions(const QList<core::TranslationDefinition
     {
         layout = new QVBoxLayout(m_definitionPanel);
         layout->setContentsMargins(0, 0, 0, 0);
-        layout->setSpacing(4);
+        layout->setSpacing(2);
     }
     while (auto *item = layout->takeAt(0))
     {
