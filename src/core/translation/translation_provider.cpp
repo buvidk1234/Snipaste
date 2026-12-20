@@ -16,6 +16,21 @@
 namespace snipaste::core
 {
 
+class UnavailableTranslationProvider final : public TranslationProvider
+{
+  public:
+    TranslationResult translate(const QString &sourceText, const QString &sourceLanguage,
+                                const QString &targetLanguage) override
+    {
+        TranslationResult result;
+        result.sourceText = sourceText;
+        result.sourceLanguage = sourceLanguage;
+        result.targetLanguage = targetLanguage;
+        result.error = QStringLiteral("AI 翻译尚未接入");
+        return result;
+    }
+};
+
 class AzureTranslationProvider final : public TranslationProvider
 {
   public:
@@ -252,6 +267,9 @@ std::unique_ptr<TranslationProvider> makeAzureTranslationProvider(const QString 
 
 std::unique_ptr<TranslationProvider> makeTranslationProvider(const QString &provider)
 {
+    if (provider.compare(QStringLiteral("ai"), Qt::CaseInsensitive) == 0 ||
+        provider.contains(QStringLiteral("AI"), Qt::CaseInsensitive))
+        return std::make_unique<UnavailableTranslationProvider>();
     if (provider.compare(QStringLiteral("bing"), Qt::CaseInsensitive) == 0 ||
         provider.contains(QStringLiteral("微软")))
         return std::make_unique<BingWebTranslationProvider>();

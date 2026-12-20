@@ -70,6 +70,29 @@ QIcon copyIcon()
     renderer.render(&painter);
     return QIcon(pixmap);
 }
+
+QString languageLabel(const QString &language)
+{
+    if (language.isEmpty())
+        return QStringLiteral("自动检测");
+    if (language == QStringLiteral("zh-Hans") || language == QStringLiteral("zh-CN"))
+        return QStringLiteral("简体中文");
+    if (language == QStringLiteral("zh-Hant") || language == QStringLiteral("zh-TW"))
+        return QStringLiteral("繁體中文");
+    if (language == QStringLiteral("en"))
+        return QStringLiteral("English");
+    if (language == QStringLiteral("ja"))
+        return QStringLiteral("日本語");
+    if (language == QStringLiteral("ko"))
+        return QStringLiteral("한국어");
+    if (language == QStringLiteral("fr"))
+        return QStringLiteral("Français");
+    if (language == QStringLiteral("de"))
+        return QStringLiteral("Deutsch");
+    if (language == QStringLiteral("es"))
+        return QStringLiteral("Español");
+    return language;
+}
 } // namespace
 
 TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget *parent)
@@ -185,7 +208,7 @@ void TranslationPopup::showPending(const QString &sourceText, const QString &sou
     m_screenPosition = screenPosition;
     m_original->setText(sourceText);
     m_result->setText(QStringLiteral("翻译中…"));
-    m_status->setText(sourceLanguage + QStringLiteral(" → ") + targetLanguage);
+    m_status->setText(languageLabel(sourceLanguage) + QStringLiteral(" → ") + languageLabel(targetLanguage));
     m_translationRequested = false;
     m_save->setEnabled(false);
     m_save->setIcon(starIcon(false));
@@ -203,7 +226,8 @@ void TranslationPopup::setTranslation(const QString &translatedText)
 {
     m_translatedText = translatedText;
     m_result->setText(translatedText);
-    m_status->setText(m_sourceLanguage + QStringLiteral(" → ") + m_targetLanguage);
+    m_status->setText(languageLabel(m_sourceLanguage) + QStringLiteral(" → ") +
+                      languageLabel(m_targetLanguage));
     m_save->setEnabled(!translatedText.trimmed().isEmpty());
     restartHideTimer();
 }
