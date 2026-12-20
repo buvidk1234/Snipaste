@@ -21,6 +21,7 @@ class SelectionMonitor final : public QObject
     void captureSelection(const QPoint &screenPosition);
 
   signals:
+    void mousePressed(const QPoint &screenPosition);
     void selectionCaptured(const QString &text, const QPoint &screenPosition);
 
   private:

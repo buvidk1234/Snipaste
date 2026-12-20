@@ -29,6 +29,13 @@ TranslationController::TranslationController(core::ConfigStore &config, core::Co
         {QStringLiteral("translation.wordbook"), QStringLiteral("单词本"), [this] { openWordbook(); }});
     connect(&m_selectionMonitor, &platform::SelectionMonitor::selectionCaptured, this,
             &TranslationController::handleSelection);
+    connect(&m_selectionMonitor, &platform::SelectionMonitor::mousePressed, this,
+            [this](const QPoint &screenPosition) {
+                if (!m_popup || !m_popup->isVisible())
+                    return;
+                if (!m_popup->frameGeometry().contains(screenPosition))
+                    m_popup->hide();
+            });
     connect(&m_translationWatcher, &QFutureWatcher<core::TranslationResult>::finished, this, [this] {
         const core::TranslationResult result = m_translationWatcher.result();
         if (!m_enabled)

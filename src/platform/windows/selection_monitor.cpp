@@ -94,6 +94,13 @@ LRESULT CALLBACK lowLevelMouseProc(int code, WPARAM message, LPARAM data)
     if (code == HC_ACTION && g_monitor && g_monitor->isActive())
     {
         const auto *event = reinterpret_cast<const MSLLHOOKSTRUCT *>(data);
+        if (message == WM_LBUTTONDOWN || message == WM_RBUTTONDOWN || message == WM_MBUTTONDOWN)
+        {
+            QMetaObject::invokeMethod(g_monitor, [] {
+                if (g_monitor && g_monitor->isActive())
+                    emit g_monitor->mousePressed(QCursor::pos());
+            }, Qt::QueuedConnection);
+        }
         if (message == WM_LBUTTONDOWN)
         {
             g_dragStart = event->pt;
