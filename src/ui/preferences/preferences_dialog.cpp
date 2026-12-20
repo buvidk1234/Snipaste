@@ -119,6 +119,9 @@ PreferencesDialog::PreferencesDialog(core::ConfigStore &config, QWidget *parent)
     auto *controlTabs = controlPage->findChild<QTabWidget *>(QStringLiteral("controlTabs"));
     tabs->addTab(controlPage, QStringLiteral("控制"));
 
+    auto *translationPage = createTranslationPage(tabs);
+    tabs->addTab(translationPage, QStringLiteral("翻译"));
+
     // The update page follows the compact professional edition layout.  Keep
     // the old general/* keys as compatibility aliases while storing the
     // complete settings under update/* for future updater integration.

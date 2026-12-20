@@ -26,7 +26,7 @@ ApplicationController::ApplicationController(QApplication &app, core::ConfigStor
                                              platform::SingleInstance &instance)
     : QObject(&app), m_app(app), m_config(config), m_instance(instance), m_updates(config), m_history(config),
       m_output(config, m_pastes), m_capture(config, m_history, m_output, m_pastes),
-      m_input(config, m_commands, m_capture), m_tray(m_commands, config)
+      m_input(config, m_commands, m_capture), m_translation(config, m_commands), m_tray(m_commands, config)
 {
     m_app.installEventFilter(this);
     registerCaptureCommands();
@@ -126,10 +126,13 @@ void ApplicationController::applySettings()
 {
     applyApplicationSettings(m_config);
     m_input.applySettings();
+    m_translation.applySettings();
     m_capture.applySettings();
     m_history.setMaximumCount(
         qBound(1, m_config.value(QStringLiteral("capture/maxHistory"), 20).toInt(), 999));
     applyPasteSettings(m_config, m_pastes);
+    m_tray.setTranslationEnabled(
+        m_config.value(QStringLiteral("translation/enabled"), false).toBool());
     m_tray.refreshIcon();
 }
 void ApplicationController::openWhiteboard(QColor color, bool transparent, bool activeScreenOnly)

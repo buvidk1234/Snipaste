@@ -31,6 +31,7 @@ class PreferencesDialog final : public QDialog
     QWidget *createPastePage(QWidget *parent);
     QWidget *createOutputPage(QWidget *parent);
     QWidget *createControlPage(QWidget *parent);
+    QWidget *createTranslationPage(QWidget *parent);
     QWidget *createUpdatePage(QWidget *parent);
     QWidget *createAboutPage(QWidget *parent);
     int px(int physicalPixels) const;

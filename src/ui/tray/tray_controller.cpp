@@ -95,6 +95,9 @@ TrayController::TrayController(core::CommandRegistry &commands, core::ConfigStor
 
     menu->addSeparator();
 
+    m_wordbookAction = addCommand(menu, QStringLiteral("单词本"), QStringLiteral("translation.wordbook"));
+    m_wordbookAction->setVisible(m_config.value(QStringLiteral("translation/enabled"), false).toBool());
+    menu->addSeparator();
     addCommand(menu, QStringLiteral("首选项…"), QStringLiteral("preferences.open"));
     addCommand(menu, QStringLiteral("帮助"), QStringLiteral("help.open"));
     addCommand(menu, QStringLiteral("检查更新…"), QStringLiteral("update.checkNow"));
@@ -163,10 +166,18 @@ void TrayController::setExtendedMenuEnabled(bool enabled)
             action->setVisible(enabled);
 }
 
+void TrayController::setTranslationEnabled(bool enabled)
+{
+    if (m_wordbookAction)
+        m_wordbookAction->setVisible(enabled);
+}
+
 QMenu *TrayController::contextMenu() const
 {
     const_cast<TrayController *>(this)->setExtendedMenuEnabled(
         m_config.value(QStringLiteral("general/extendedTrayMenu"), true).toBool());
+    const_cast<TrayController *>(this)->setTranslationEnabled(
+        m_config.value(QStringLiteral("translation/enabled"), false).toBool());
     return m_menu.get();
 }
 

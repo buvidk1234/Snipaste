@@ -105,6 +105,8 @@ set(SNIPASTE_CORE_SOURCES
     src/core/recognition/barcode_service.cpp
     src/core/update/release_info.cpp
     src/core/update/github_update_client.cpp
+    src/core/translation/translation_provider.cpp
+    src/core/translation/wordbook_repository.cpp
 )
 
 set(SNIPASTE_PLATFORM_SOURCES
@@ -113,6 +115,7 @@ set(SNIPASTE_PLATFORM_SOURCES
     ${SNIPASTE_NATIVE_PLATFORM_SOURCES}
     src/platform/screen_capture.cpp
     src/platform/windows/single_instance.cpp
+    src/platform/windows/selection_monitor.cpp
 )
 
 set(SNIPASTE_UI_SOURCES
@@ -159,6 +162,7 @@ set(SNIPASTE_UI_SOURCES
     src/ui/preferences/preferences_about.cpp
     src/ui/preferences/preferences_appearance.cpp
     src/ui/preferences/preferences_capture.cpp
+    src/ui/preferences/preferences_translation.cpp
     src/ui/preferences/appearance_settings.cpp
     src/ui/snip/snip_overlay.cpp
     src/ui/snip/capture_target_worker.cpp
@@ -173,6 +177,8 @@ set(SNIPASTE_UI_SOURCES
     src/ui/snip/scroll_capture_preview.cpp
     src/ui/snip/snip_scroll_capture.cpp
     src/ui/tray/tray_controller.cpp
+    src/ui/translation/translation_popup.cpp
+    src/ui/wordbook/wordbook_dialog.cpp
     src/ui/update/update_controller.cpp
     src/ui/update/update_installer.cpp
 )
@@ -193,6 +199,7 @@ set(SNIPASTE_APP_HEADERS
     src/app/screenshot_output.h
     src/app/external_command.h
     src/app/runtime_settings.h
+    src/app/translation_controller.h
     src/app/logging.h
 )
 
@@ -213,6 +220,8 @@ set(SNIPASTE_CORE_HEADERS
     src/core/recognition/barcode_service.h
     src/core/update/release_info.h
     src/core/update/github_update_client.h
+    src/core/translation/translation_provider.h
+    src/core/translation/wordbook_repository.h
     src/core/annotation/annotation_types.h
     src/core/annotation/annotation_document.h
 )
@@ -227,6 +236,7 @@ set(SNIPASTE_PLATFORM_HEADERS
     src/platform/windows/single_instance.h
     src/platform/keyboard.h
     src/platform/screen_capture.h
+    src/platform/windows/selection_monitor.h
 )
 
 set(SNIPASTE_UI_HEADERS
@@ -258,6 +268,8 @@ set(SNIPASTE_UI_HEADERS
     src/ui/tray/tray_controller.h
     src/ui/update/update_controller.h
     src/ui/update/update_installer.h
+    src/ui/translation/translation_popup.h
+    src/ui/wordbook/wordbook_dialog.h
     src/ui/annotation/annotation_canvas.h
     src/ui/annotation/annotation_selection_geometry.h
     src/ui/annotation/annotation_renderer.h
@@ -286,6 +298,7 @@ set(SNIPASTE_APP_SOURCES
     src/app/screenshot_output.cpp
     src/app/external_command.cpp
     src/app/runtime_settings.cpp
+    src/app/translation_controller.cpp
     src/app/logging.cpp
 )
 

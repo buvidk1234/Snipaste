@@ -1,0 +1,96 @@
+#include "app/translation_controller.h"
+
+#include "core/command/command_registry.h"
+#include "core/config/config_store.h"
+#include "core/translation/wordbook_repository.h"
+#include "ui/translation/translation_popup.h"
+#include "ui/wordbook/wordbook_dialog.h"
+
+#include <QFileInfo>
+#include <QFuture>
+#include <QDir>
+#include <QStandardPaths>
+#include <QToolTip>
+#include <QtConcurrent/QtConcurrentRun>
+
+namespace snipaste::app
+{
+
+TranslationController::TranslationController(core::ConfigStore &config, core::CommandRegistry &commands,
+                                             QObject *parent)
+    : QObject(parent), m_config(config), m_commands(commands),
+      m_selectionMonitor(this)
+{
+    const QString dataDirectory = QFileInfo(config.filePath()).absolutePath();
+    m_wordbook = std::make_unique<core::WordbookRepository>(
+        QDir(dataDirectory).filePath(QStringLiteral("translation.json")));
+    m_wordbook->load();
+    m_commands.registerCommand(
+        {QStringLiteral("translation.wordbook"), QStringLiteral("单词本"), [this] { openWordbook(); }});
+    connect(&m_selectionMonitor, &platform::SelectionMonitor::selectionCaptured, this,
+            &TranslationController::handleSelection);
+    connect(&m_translationWatcher, &QFutureWatcher<core::TranslationResult>::finished, this, [this] {
+        const core::TranslationResult result = m_translationWatcher.result();
+        if (!m_enabled || result.sourceText != m_pendingSource)
+            return;
+        if (!result.success)
+        {
+            QToolTip::showText(m_pendingPosition,
+                               QStringLiteral("翻译失败：%1").arg(result.error), nullptr);
+            return;
+        }
+        if (!m_popup)
+            m_popup = std::make_unique<ui::TranslationPopup>(*m_wordbook);
+        m_popup->showTranslation(result.sourceText, result.translatedText, result.sourceLanguage,
+                                 result.targetLanguage, m_pendingPosition);
+    });
+}
+
+TranslationController::~TranslationController() = default;
+
+void TranslationController::applySettings()
+{
+    m_enabled = m_config.value(QStringLiteral("translation/enabled"), false).toBool();
+    if (!m_enabled)
+    {
+        m_selectionMonitor.stop();
+        if (m_popup)
+            m_popup->hide();
+        return;
+    }
+    if (!m_selectionMonitor.isActive())
+        m_selectionMonitor.start();
+}
+
+void TranslationController::handleSelection(const QString &sourceText, const QPoint &screenPosition)
+{
+    if (!m_enabled || sourceText.trimmed().isEmpty())
+        return;
+    if (m_translationWatcher.isRunning())
+        m_translationWatcher.cancel();
+    m_pendingSource = sourceText;
+    m_pendingPosition = screenPosition;
+    const QString provider =
+        m_config.value(QStringLiteral("translation/provider"), QStringLiteral("google")).toString();
+    const QString target = m_config
+                               .value(QStringLiteral("translation/targetLanguage"),
+                                      QStringLiteral("zh-Hans"))
+                               .toString();
+    const QString source = m_config.value(QStringLiteral("translation/sourceLanguage")).toString();
+    m_translationWatcher.setFuture(QtConcurrent::run(
+        [sourceText, source, target, provider] {
+            auto translationProvider = core::makeTranslationProvider(provider);
+            return translationProvider->translate(sourceText, source, target);
+        }));
+}
+
+void TranslationController::openWordbook()
+{
+    if (!m_wordbookDialog)
+        m_wordbookDialog = std::make_unique<ui::WordbookDialog>(*m_wordbook);
+    m_wordbookDialog->showNormal();
+    m_wordbookDialog->raise();
+    m_wordbookDialog->activateWindow();
+}
+
+} // namespace snipaste::app
