@@ -92,6 +92,7 @@ class TranslationPopup final : public QWidget
     bool m_dictionaryMode = false;
     bool m_dragging = false;
     bool m_programmaticResize = false;
+    bool m_repositioning = false;
     bool m_userResized = false;
     QPoint m_dragStart;
     QPoint m_dragWindowStart;

@@ -553,10 +553,8 @@ void TranslationPopup::openCard(bool fromHover)
 void TranslationPopup::fitCardToContent()
 {
     if (m_userResized)
-    {
-        m_card->setGeometry(28, 0, width() - 28, height());
         return;
-    }
+
     m_programmaticResize = true;
     if (width() < 380)
         resize(380, 260);
@@ -596,19 +594,71 @@ void TranslationPopup::saveEntry()
 
 void TranslationPopup::reposition(const QPoint &screenPosition)
 {
-    // Keep the bubble outside the captured cursor position so showing it does
-    // not immediately trigger the hover-to-translate action.
-    QPoint target = screenPosition + QPoint(2, 3);
     QScreen *screen = QGuiApplication::screenAt(screenPosition);
+    QRect available = screen ? screen->availableGeometry().adjusted(8, 8, -8, -8)
+                             : QRect(QPoint(0, 0), QSize(0, 0));
+
+    // Keep the bubble outside the captured cursor position so showing it does
+    // not immediately trigger the hover-to-translate action. The bubble and
+    // card are laid out independently so expanding the card cannot move the
+    // bubble away from the selected text.
+    QRect bubbleRect(screenPosition + QPoint(2, 3), m_bubble->size());
     if (screen)
     {
-        const QRect available = screen->availableGeometry();
-        target.setX(qMin(target.x(), available.right() - width() - 8));
-        target.setY(qMin(target.y(), available.bottom() - height() - 8));
-        target.setX(qMax(target.x(), available.left() + 8));
-        target.setY(qMax(target.y(), available.top() + 8));
+        const int maxBubbleX = available.right() - bubbleRect.width() + 1;
+        const int maxBubbleY = available.bottom() - bubbleRect.height() + 1;
+        bubbleRect.moveLeft(qBound(available.left(), bubbleRect.left(), maxBubbleX));
+        bubbleRect.moveTop(qBound(available.top(), bubbleRect.top(), maxBubbleY));
     }
-    move(target);
+
+    if (!m_card->isVisible())
+    {
+        m_repositioning = true;
+        setGeometry(bubbleRect);
+        m_bubble->setGeometry(0, 0, bubbleRect.width(), bubbleRect.height());
+        m_repositioning = false;
+        return;
+    }
+
+    const QSize cardSize = m_card->size();
+    QRect cardRect(bubbleRect.topLeft() + QPoint(bubbleRect.width() + 4, 0), cardSize);
+    if (screen)
+    {
+        const int maxCardX = available.right() - cardRect.width() + 1;
+        const int maxCardY = available.bottom() - cardRect.height() + 1;
+
+        if (cardRect.right() > available.right())
+        {
+            const int leftCardX = bubbleRect.left() - cardRect.width() - 4;
+            if (leftCardX >= available.left())
+                cardRect.moveLeft(leftCardX);
+            else
+                cardRect.moveLeft(qBound(available.left(), cardRect.left(), maxCardX));
+        }
+
+        if (cardRect.bottom() > available.bottom())
+        {
+            const int aboveCardY = bubbleRect.top() - cardRect.height() - 4;
+            if (aboveCardY >= available.top())
+                cardRect.moveTop(aboveCardY);
+            else
+                cardRect.moveTop(qBound(available.top(), cardRect.top(), maxCardY));
+        }
+    }
+
+    const QRect popupRect = bubbleRect.united(cardRect);
+    const QPoint popupOrigin = popupRect.topLeft();
+    m_repositioning = true;
+    setGeometry(popupRect);
+    m_bubble->setGeometry(bubbleRect.translated(-popupOrigin));
+    m_card->setGeometry(cardRect.translated(-popupOrigin));
+    if (m_resizeHandle->isVisible())
+    {
+        m_resizeHandle->move(m_card->geometry().right() - m_resizeHandle->width() + 1,
+                             m_card->geometry().bottom() - m_resizeHandle->height() + 1);
+        m_resizeHandle->raise();
+    }
+    m_repositioning = false;
 }
 
 bool TranslationPopup::eventFilter(QObject *watched, QEvent *event)
@@ -655,15 +705,23 @@ void TranslationPopup::hideEvent(QHideEvent *event)
 void TranslationPopup::resizeEvent(QResizeEvent *event)
 {
     QWidget::resizeEvent(event);
-    if (m_card && m_card->isVisible())
+    if (m_card && m_card->isVisible() && !m_repositioning)
     {
         if (!m_programmaticResize)
             m_userResized = true;
-        m_card->setGeometry(28, 0, width() - 28, height());
+
+        const bool cardOnLeft = m_bubble->x() > 0;
+        const bool cardAboveBubble = m_bubble->y() > 0;
+        const int cardWidth = qMax(0, width() - 28);
+        const int cardHeight = cardAboveBubble ? qMax(0, height() - 28) : height();
+        m_card->setGeometry(cardOnLeft ? 0 : 28, 0, cardWidth, cardHeight);
+        m_bubble->move(cardOnLeft ? width() - m_bubble->width() : 0,
+                       cardAboveBubble ? height() - m_bubble->height() : 0);
     }
     if (m_resizeHandle && m_resizeHandle->isVisible())
     {
-        m_resizeHandle->move(width() - m_resizeHandle->width(), height() - m_resizeHandle->height());
+        m_resizeHandle->move(m_card->geometry().right() - m_resizeHandle->width() + 1,
+                             m_card->geometry().bottom() - m_resizeHandle->height() + 1);
         m_resizeHandle->raise();
     }
 }
