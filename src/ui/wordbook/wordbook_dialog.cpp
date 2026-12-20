@@ -9,6 +9,7 @@
 #include <QHeaderView>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QFont>
 #include <QPushButton>
 #include <QSplitter>
 #include <QTabWidget>
@@ -41,28 +42,30 @@ WordbookDialog::WordbookDialog(core::WordbookRepository &repository, QWidget *pa
     setWindowTitle(QStringLiteral("单词本"));
     setAttribute(Qt::WA_DeleteOnClose, false);
     setModal(false);
-    resize(920, 620);
+    resize(1020, 680);
     setStyleSheet(QStringLiteral(
         "QDialog { background: #ffffff; color: #16181d; }"
         "QTabWidget::pane { background: #ffffff; border: none; }"
         "QTabBar { background: #ffffff; }"
-        "QTabBar::tab { background: #ffffff; color: #8a919d; border: none; "
-        "padding: 13px 24px 11px; min-width: 52px; }"
-        "QTabBar::tab:hover { color: #16181d; }"
+        "QTabBar::tab { background: #ffffff; color: #9aa2ad; border: none; "
+        "padding: 15px 30px 12px; min-width: 62px; font-size: 14px; }"
+        "QTabBar::tab:hover { color: #16181d; background: #fafbfc; }"
         "QTabBar::tab:selected { color: #16181d; border-bottom: 2px solid #16181d; }"
-        "QComboBox { background: #ffffff; color: #16181d; border: 1px solid #dfe3ea; "
-        "border-radius: 5px; padding: 5px 25px 5px 10px; min-height: 22px; }"
-        "QComboBox:hover { border-color: #aeb7c4; }"
+        "QComboBox { background: #f8fafc; color: #16181d; border: 1px solid #e4e8ee; "
+        "border-radius: 6px; padding: 5px 25px 5px 10px; min-height: 22px; }"
+        "QComboBox:hover { border-color: #b7c0cc; background: #ffffff; }"
         "QComboBox QAbstractItemView { background: #ffffff; color: #16181d; "
         "selection-background-color: #eef2ff; selection-color: #16181d; }"
         "QTableWidget { background: #ffffff; color: #16181d; border: none; "
-        "selection-background-color: #eef2ff; selection-color: #16181d; }"
+        "selection-background-color: #f5f7fb; selection-color: #16181d; }"
         "QTableWidget::item { border: none; padding: 0 10px; }"
-        "QTableWidget::item:selected { background: #eef2ff; color: #16181d; }"
-        "QToolButton { background: #ffffff; color: #16181d; border: none; padding: 5px 8px; }"
-        "QToolButton:hover { background: #eef2ff; border-radius: 4px; }"
-        "QLabel#wordbookCount { color: #8a919d; padding: 8px 0 0; }"
-        "QLabel#wordbookDate { color: #8a919d; padding: 12px 10px 5px; }"));
+        "QTableWidget::item:selected { background: #f5f7fb; color: #16181d; }"
+        "QToolButton { background: transparent; color: #657080; border: none; padding: 5px 9px; }"
+        "QToolButton:hover { background: #f1f4f8; border-radius: 5px; color: #16181d; }"
+        "QToolButton#rowExpand { color: #9aa2ad; font-size: 20px; padding: 0; }"
+        "QToolButton#rowExpand:hover { color: #16181d; background: #f1f4f8; }"
+        "QLabel#wordbookCount { color: #9aa2ad; padding: 10px 0 0; }"
+        "QLabel#wordbookDate { color: #9aa2ad; padding: 12px 10px 5px; font-size: 12px; }"));
     m_tabs = new QTabWidget(this);
     m_tabs->setDocumentMode(true);
     m_tabs->setElideMode(Qt::ElideNone);
@@ -110,7 +113,7 @@ QWidget *WordbookDialog::createPage(const QString &kind, QWidget *parent)
 
     auto *splitter = new QSplitter(Qt::Horizontal, container);
     page->table = new QTableWidget(splitter);
-    page->table->setColumnCount(4);
+    page->table->setColumnCount(5);
     page->table->horizontalHeader()->hide();
     page->table->setSelectionBehavior(QAbstractItemView::SelectRows);
     page->table->setSelectionMode(QAbstractItemView::ExtendedSelection);
@@ -119,15 +122,19 @@ QWidget *WordbookDialog::createPage(const QString &kind, QWidget *parent)
     page->table->setShowGrid(false);
     page->table->setFocusPolicy(Qt::NoFocus);
     page->table->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    page->table->setTextElideMode(Qt::ElideRight);
     page->table->verticalHeader()->setVisible(false);
     page->table->horizontalHeader()->setStretchLastSection(false);
-    page->table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
-    page->table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
-    page->table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
-    page->table->horizontalHeader()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
-    page->table->setColumnWidth(0, 52);
-    page->table->setColumnWidth(1, 220);
-    page->table->setColumnWidth(3, 48);
+    page->table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Fixed);
+    page->table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Fixed);
+    page->table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Interactive);
+    page->table->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
+    page->table->horizontalHeader()->setSectionResizeMode(4, QHeaderView::ResizeToContents);
+    page->table->setColumnWidth(0, 42);
+    page->table->setColumnWidth(1, 48);
+    page->table->setColumnWidth(2, 220);
+    page->table->setColumnWidth(4, 42);
+    page->table->setColumnHidden(0, true);
     page->detail = new QLabel(splitter);
     page->detail->setWordWrap(true);
     page->detail->setAlignment(Qt::AlignTop | Qt::AlignLeft);
@@ -156,7 +163,7 @@ QWidget *WordbookDialog::createPage(const QString &kind, QWidget *parent)
         QStringList ids;
         for (const QModelIndex &index : raw->table->selectionModel()->selectedRows())
         {
-            if (auto *item = raw->table->item(index.row(), 1))
+            if (auto *item = raw->table->item(index.row(), 2))
             {
                 const QString id = item->data(Qt::UserRole).toString();
                 if (!id.isEmpty())
@@ -175,22 +182,10 @@ QWidget *WordbookDialog::createPage(const QString &kind, QWidget *parent)
     connect(page->table, &QTableWidget::itemSelectionChanged, this, [this, raw = page.get()] {
         setEditing(*raw, !raw->table->selectionModel()->selectedRows().isEmpty());
     });
-    connect(page->table, &QTableWidget::cellClicked, this, [this, raw = page.get()](int row, int column) {
-        if (column != 3)
-            return;
-        auto *sourceItem = raw->table->item(row, 1);
-        auto *translatedItem = raw->table->item(row, 2);
-        if (!sourceItem || !translatedItem)
-            return;
-        const QString source = sourceItem->text();
-        const QString translated = translatedItem->text();
-        raw->detail->setText(source + QStringLiteral("\n\n") + translated);
-        raw->detail->show();
-    });
     connect(page->table, &QTableWidget::cellDoubleClicked, this,
             [this, raw = page.get()](int row, int) {
-                auto *sourceItem = raw->table->item(row, 1);
-                auto *translatedItem = raw->table->item(row, 2);
+                auto *sourceItem = raw->table->item(row, 2);
+                auto *translatedItem = raw->table->item(row, 3);
                 if (!sourceItem || !translatedItem)
                     return;
                 raw->detail->setText(sourceItem->text() + QStringLiteral("\n\n") +
@@ -209,6 +204,7 @@ void WordbookDialog::setEditing(Page &page, bool editing)
 {
     page.editing = editing;
     page.sort->setVisible(!editing);
+    page.table->setColumnHidden(0, !editing);
     page.selectAll->setVisible(editing);
     page.deleteSelected->setVisible(editing);
     page.finish->setVisible(editing);
@@ -243,27 +239,47 @@ void WordbookDialog::refreshPage(Page &page)
             currentDate = date;
             const int dateRow = page.table->rowCount();
             page.table->insertRow(dateRow);
-            page.table->setSpan(dateRow, 0, 1, page.table->columnCount());
+            page.table->setSpan(dateRow, 1, 1, page.table->columnCount() - 1);
             auto *dateItem = new QTableWidgetItem(date);
             dateItem->setForeground(QColor(QStringLiteral("#8a919d")));
             dateItem->setFlags(Qt::NoItemFlags);
-            page.table->setItem(dateRow, 0, dateItem);
+            page.table->setItem(dateRow, 1, dateItem);
             page.table->setRowHeight(dateRow, 34);
         }
         const int row = page.table->rowCount();
         page.table->insertRow(row);
         ++entryNumber;
+        auto *check = new QTableWidgetItem;
+        check->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable);
+        check->setCheckState(Qt::Unchecked);
+        page.table->setItem(row, 0, check);
         auto *number = new QTableWidgetItem(QStringLiteral("%1").arg(entryNumber, 2, 10, QLatin1Char('0')));
         number->setForeground(QColor(QStringLiteral("#8a919d")));
-        page.table->setItem(row, 0, number);
+        page.table->setItem(row, 1, number);
         auto *source = new QTableWidgetItem(entry.sourceText);
         source->setData(Qt::UserRole, entry.id);
-        page.table->setItem(row, 1, source);
-        page.table->setItem(row, 2, new QTableWidgetItem(entry.translatedText));
-        auto *expand = new QTableWidgetItem(QStringLiteral("↗"));
-        expand->setTextAlignment(Qt::AlignCenter);
-        page.table->setItem(row, 3, expand);
-        page.table->setRowHeight(row, 44);
+        QFont sourceFont = source->font();
+        sourceFont.setBold(true);
+        sourceFont.setPointSize(11);
+        source->setFont(sourceFont);
+        page.table->setItem(row, 2, source);
+        auto *translated = new QTableWidgetItem(entry.translatedText);
+        translated->setForeground(QColor(QStringLiteral("#657080")));
+        page.table->setItem(row, 3, translated);
+        auto *expand = new QToolButton(page.table);
+        expand->setObjectName(QStringLiteral("rowExpand"));
+        expand->setText(QStringLiteral("›"));
+        expand->setToolTip(QStringLiteral("展开完整翻译"));
+        connect(expand, &QToolButton::clicked, this, [raw = &page, row] {
+            auto *sourceItem = raw->table->item(row, 2);
+            auto *translatedItem = raw->table->item(row, 3);
+            if (!sourceItem || !translatedItem)
+                return;
+            raw->detail->setText(sourceItem->text() + QStringLiteral("\n\n") + translatedItem->text());
+            raw->detail->show();
+        });
+        page.table->setCellWidget(row, 4, expand);
+        page.table->setRowHeight(row, 48);
     }
     page.count->setText(QStringLiteral("共 %1 个%2").arg(entries.size())
                             .arg(page.kind == QStringLiteral("word") ? QStringLiteral("单词")
