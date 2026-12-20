@@ -1,6 +1,7 @@
 #include "ui/translation/translation_popup.h"
 
 #include "core/translation/wordbook_repository.h"
+#include "platform/speech.h"
 
 #include <QApplication>
 #include <QClipboard>
@@ -65,6 +66,21 @@ QIcon copyIcon()
         "fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" "
         "stroke-linejoin=\"round\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/>"
         "<path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/></svg>");
+    QSvgRenderer renderer(svg);
+    QPixmap pixmap(20, 20);
+    pixmap.fill(Qt::transparent);
+    QPainter painter(&pixmap);
+    renderer.render(&painter);
+    return QIcon(pixmap);
+}
+
+QIcon speakIcon()
+{
+    const QByteArray svg = QByteArrayLiteral(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" "
+        "fill=\"none\" stroke=\"#8a9099\" stroke-width=\"2\" stroke-linecap=\"round\" "
+        "stroke-linejoin=\"round\"><path d=\"M11 5 6 9H2v6h4l5 4V5z\"/>"
+        "<path d=\"M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07\"/></svg>");
     QSvgRenderer renderer(svg);
     QPixmap pixmap(20, 20);
     pixmap.fill(Qt::transparent);
@@ -229,6 +245,11 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     cardLayout->addWidget(m_result);
     auto *actions = new QHBoxLayout;
     actions->addStretch();
+    m_speak = new QToolButton(m_card);
+    m_speak->setIcon(speakIcon());
+    m_speak->setToolTip(QStringLiteral("朗读原文"));
+    m_speak->setAccessibleName(QStringLiteral("朗读原文"));
+    actions->addWidget(m_speak);
     auto *copy = new QToolButton(m_card);
     copy->setIcon(copyIcon());
     copy->setToolTip(QStringLiteral("复制译文"));
@@ -243,6 +264,9 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     m_card->hide();
     m_card->installEventFilter(this);
     connect(m_close, &QToolButton::clicked, this, &TranslationPopup::hideCard);
+    connect(m_speak, &QToolButton::clicked, this, [this] {
+        platform::speakText(m_original->toPlainText());
+    });
     connect(copy, &QToolButton::clicked, this, [this] {
         QApplication::clipboard()->setText(m_translatedText);
         m_status->setText(QStringLiteral("已复制"));
@@ -262,6 +286,7 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
         m_result->setPlainText(editedText.isEmpty() ? QStringLiteral("请输入要翻译的文字")
                                                     : QStringLiteral("翻译中…"));
         m_save->setEnabled(false);
+        m_speak->setEnabled(!editedText.isEmpty());
         if (!editedText.isEmpty())
             emit sourceTextEdited(editedText);
     });
@@ -296,6 +321,7 @@ void TranslationPopup::showPending(const QString &sourceText, const QString &sou
     updateLanguageMenu();
     m_translationRequested = false;
     m_save->setEnabled(false);
+    m_speak->setEnabled(!sourceText.trimmed().isEmpty());
     m_save->setIcon(starIcon(false));
     m_save->setToolTip(QStringLiteral("收藏到单词本"));
     m_save->setAccessibleName(QStringLiteral("收藏到单词本"));

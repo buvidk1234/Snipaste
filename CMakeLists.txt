@@ -110,6 +110,7 @@ set(SNIPASTE_CORE_SOURCES
 )
 
 set(SNIPASTE_PLATFORM_SOURCES
+    src/platform/speech.cpp
     src/platform/startup_integration.cpp
     src/platform/desktop_integration.cpp
     ${SNIPASTE_NATIVE_PLATFORM_SOURCES}
@@ -227,6 +228,7 @@ set(SNIPASTE_CORE_HEADERS
 )
 
 set(SNIPASTE_PLATFORM_HEADERS
+    src/platform/speech.h
     src/platform/startup_integration.h
     src/platform/desktop_integration.h
     src/platform/windows/global_hotkey.h
@@ -334,7 +336,7 @@ target_include_directories(snipaste_platform PUBLIC src)
 target_link_libraries(snipaste_platform PUBLIC Qt6::Core Qt6::Gui Qt6::Network)
 if(WIN32)
     target_link_libraries(snipaste_platform PUBLIC
-        user32 oleacc ole32 dwmapi uiautomationcore windowsapp d3d11 dxgi)
+        user32 oleacc ole32 dwmapi uiautomationcore windowsapp d3d11 dxgi sapi)
 endif()
 if(APPLE)
     target_link_libraries(snipaste_platform PUBLIC ${SNIPASTE_MAC_FRAMEWORKS})
