@@ -147,6 +147,7 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
         "QToolButton#translationLanguage { color: #697586; background: #f8fafc; "
         "border: 1px solid #e4e8ee; border-radius: 6px; padding: 4px 8px; font-size: 11px; }"
         "QToolButton#translationLanguage:hover { color: #202124; background: #ffffff; border-color: #b7c0cc; }"
+        "QLabel#translationLanguageArrow { color: #8a9099; font-size: 14px; }"
         "QLabel#translationPronunciation { color: #8a9099; font-size: 12px; }"
         "QToolButton#pronunciationSpeak { border: none; padding: 0; background: transparent; }"
         "QToolButton#pronunciationSpeak:hover { background: #fff1f0; border-radius: 4px; }"
@@ -225,6 +226,9 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     m_sourceLanguageButton->setMenu(m_sourceLanguageMenu);
     m_targetLanguageButton->setMenu(m_targetLanguageMenu);
     header->addWidget(m_sourceLanguageButton);
+    auto *languageArrow = new QLabel(QStringLiteral("→"), m_card);
+    languageArrow->setObjectName(QStringLiteral("translationLanguageArrow"));
+    header->addWidget(languageArrow);
     header->addWidget(m_targetLanguageButton);
     m_status = new QLabel(m_card);
     m_status->setObjectName(QStringLiteral("translationMeta"));
@@ -304,9 +308,6 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
         m_status->show();
     });
     connect(m_save, &QToolButton::clicked, this, &TranslationPopup::saveEntry);
-    m_hideTimer = new QTimer(this);
-    m_hideTimer->setSingleShot(true);
-    connect(m_hideTimer, &QTimer::timeout, this, &TranslationPopup::hideCard);
     m_editTimer = new QTimer(this);
     m_editTimer->setSingleShot(true);
     connect(m_editTimer, &QTimer::timeout, this, [this] {
@@ -370,7 +371,6 @@ void TranslationPopup::showPending(const QString &sourceText, const QString &sou
     reposition(screenPosition);
     show();
     raise();
-    restartHideTimer();
 }
 
 void TranslationPopup::setTranslation(const QString &translatedText,
@@ -387,7 +387,6 @@ void TranslationPopup::setTranslation(const QString &translatedText,
     m_result->setVisible(definitions.isEmpty());
     if (m_card->isVisible())
         fitCardToContent();
-    restartHideTimer();
 }
 
 void TranslationPopup::setTranslationError(const QString &error)
@@ -402,7 +401,6 @@ void TranslationPopup::setTranslationError(const QString &error)
     m_result->show();
     if (m_card->isVisible())
         fitCardToContent();
-    restartHideTimer();
 }
 
 void TranslationPopup::updatePronunciations(
@@ -476,8 +474,8 @@ void TranslationPopup::updateDefinitions(const QList<core::TranslationDefinition
 
 void TranslationPopup::updateLanguageMenu()
 {
-    m_sourceLanguageButton->setText(QStringLiteral("输入  ") + languageLabel(m_sourceLanguage));
-    m_targetLanguageButton->setText(QStringLiteral("输出  ") + languageLabel(m_targetLanguage));
+    m_sourceLanguageButton->setText(languageLabel(m_sourceLanguage));
+    m_targetLanguageButton->setText(languageLabel(m_targetLanguage));
     for (QAction *action : m_sourceLanguageActions)
         action->setChecked(action->data().toString() == m_sourceLanguage);
     for (QAction *action : m_targetLanguageActions)
@@ -495,7 +493,6 @@ void TranslationPopup::openCard(bool fromHover)
     fitCardToContent();
     reposition(m_screenPosition);
     raise();
-    restartHideTimer();
 }
 
 void TranslationPopup::fitCardToContent()
@@ -529,12 +526,6 @@ void TranslationPopup::saveEntry()
     m_save->setAccessibleName(QStringLiteral("已收藏到单词本"));
     m_status->setText(QStringLiteral("已保存到单词本"));
     m_status->show();
-    restartHideTimer();
-}
-
-void TranslationPopup::restartHideTimer()
-{
-    m_hideTimer->start(5000);
 }
 
 void TranslationPopup::reposition(const QPoint &screenPosition)
@@ -564,16 +555,6 @@ bool TranslationPopup::eventFilter(QObject *watched, QEvent *event)
         });
         return false;
     }
-    if (watched == m_original || watched == m_result)
-    {
-        if (event->type() == QEvent::FocusIn)
-            m_hideTimer->stop();
-        else if (event->type() == QEvent::FocusOut)
-            restartHideTimer();
-    }
-    if ((watched == m_bubble || watched == m_card || watched == m_original || watched == m_result) &&
-        (event->type() == QEvent::Enter || event->type() == QEvent::MouseMove))
-        restartHideTimer();
     return QWidget::eventFilter(watched, event);
 }
 

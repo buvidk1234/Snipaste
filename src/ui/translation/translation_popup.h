@@ -53,7 +53,6 @@ class TranslationPopup final : public QWidget
     void updateDefinitions(const QList<core::TranslationDefinition> &definitions);
     void updateLanguageMenu();
     void fitCardToContent();
-    void restartHideTimer();
     void reposition(const QPoint &screenPosition);
     core::WordbookRepository &m_repository;
     QPoint m_screenPosition;
@@ -78,7 +77,6 @@ class TranslationPopup final : public QWidget
     QMenu *m_targetLanguageMenu = nullptr;
     QList<QAction *> m_sourceLanguageActions;
     QList<QAction *> m_targetLanguageActions;
-    QTimer *m_hideTimer = nullptr;
     QTimer *m_editTimer = nullptr;
     bool m_updatingInput = false;
     bool m_translationRequested = false;
