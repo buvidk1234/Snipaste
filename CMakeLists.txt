@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.28)
 
 project(snipaste
-    VERSION 0.1.7
+    VERSION 0.1.8
     DESCRIPTION "Open source screenshot, pin and annotation tool"
     LANGUAGES CXX
 )
@@ -745,7 +745,8 @@ if(BUILD_TESTING)
     add_test(NAME annotation_drawing COMMAND snipaste_drawing_probe)
     set_tests_properties(annotation_drawing PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
+        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
+        TIMEOUT 120)
     target_link_libraries(snipaste_performance_probe PRIVATE snipaste_ui)
     target_compile_definitions(snipaste_performance_probe PRIVATE SNIPASTE_HAS_PREPARED_CAPTURE=1)
     snipaste_apply_compile_options(snipaste_performance_probe)

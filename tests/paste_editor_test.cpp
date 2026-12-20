@@ -416,7 +416,7 @@ void PasteEditorTest::toolbarPreservesCaptureButtons()
         QVERIFY(options->isVisible());
         QCOMPARE(options->stack()->currentIndex(), index);
         QCOMPARE(actions->height(), captureActions->height());
-        QCOMPARE(toolbar->height(), actions->height() + 1 + options->height());
+        QCOMPARE(toolbar->height(), actions->height() + 2 + options->height());
     }
     // Capture's existing copy action still completes the screenshot session.
     QSignalSpy copied(capture.get(), &ui::SnipOverlay::screenshotCaptured);

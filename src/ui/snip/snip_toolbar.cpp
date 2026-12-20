@@ -80,13 +80,15 @@ void SnipOverlay::createToolbar()
     };
     addToolbarShadow(m_toolbar);
 
-    const auto button = [row, actions](CaptureIcon icon, const QString &name, const QString &tip) {
+    const qreal compact = qMin<qreal>(1, qMax<qreal>(0, (width() - 40) / 576.0));
+    const int buttonSize = qMax(16, int(28 * compact));
+    const auto button = [row, actions, buttonSize](CaptureIcon icon, const QString &name, const QString &tip) {
         auto *b = new QToolButton(actions);
         b->setObjectName(name);
         b->setAccessibleName(name);
         b->setIcon(captureIcon(icon));
         b->setIconSize(QSize(16, 16));
-        b->setFixedSize(28, 28);
+        b->setFixedSize(buttonSize, buttonSize);
         b->setProperty("captureActionButton", true);
         b->setFocusPolicy(Qt::NoFocus);
         b->setToolTip(tip);
@@ -297,7 +299,7 @@ void SnipOverlay::createToolbar()
     connect(button(CaptureIcon::Finish, QStringLiteral("完成"), QStringLiteral("复制到剪贴板 (Enter)")),
             &QToolButton::clicked, this, [this] { copySelection(); });
     m_outputOptionsButton = button(CaptureIcon::More, QStringLiteral("更多"), QStringLiteral("更多输出操作"));
-    m_outputOptionsButton->setFixedWidth(28);
+    m_outputOptionsButton->setFixedWidth(buttonSize);
     m_outputOptionsButton->setProperty("captureActionButton", false);
     m_outputOptionsButton->setVisible(!m_hideOutputOptions);
     connect(m_outputOptionsButton, &QToolButton::clicked, this, [this] {
@@ -306,9 +308,6 @@ void SnipOverlay::createToolbar()
 
     row->activate();
     actions->adjustSize();
-    constexpr int actionWidth = 610;
-    actions->setFixedWidth(actionWidth);
-    m_toolbar->setFixedWidth(actionWidth);
 
     m_toolbar->installEventFilter(this);
     m_toolOptions->installEventFilter(this);
