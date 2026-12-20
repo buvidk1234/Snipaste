@@ -274,6 +274,7 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     m_result->setReadOnly(true);
     m_result->setAcceptRichText(false);
     m_result->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
+    m_result->setCursorWidth(0);
     m_result->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_result->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     m_result->setMinimumHeight(26);
@@ -391,12 +392,12 @@ void TranslationPopup::setTranslation(const QString &translatedText,
         fitCardToContent();
 }
 
-void TranslationPopup::setTranslationError(const QString &error)
+void TranslationPopup::setTranslationError(const QString &)
 {
     m_translatedText.clear();
     m_result->setPlainText(QStringLiteral("翻译失败"));
-    m_status->setText(error);
-    m_status->show();
+    m_status->clear();
+    m_status->hide();
     m_save->setEnabled(false);
     updatePronunciations({});
     updateDefinitions({});
