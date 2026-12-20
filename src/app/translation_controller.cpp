@@ -88,6 +88,13 @@ void TranslationController::handleSelection(const QString &sourceText, const QPo
         m_popup = std::make_unique<ui::TranslationPopup>(*m_wordbook);
         connect(m_popup.get(), &ui::TranslationPopup::translationRequested, this,
                 &TranslationController::startTranslation);
+        connect(m_popup.get(), &ui::TranslationPopup::sourceTextEdited, this, [this](const QString &text) {
+            m_pendingSource = text;
+            if (m_translationWatcher.isRunning())
+                m_translationWatcher.cancel();
+            m_translationQueued = false;
+            startTranslation();
+        });
     }
     m_popup->showPending(sourceText, source, target, m_pendingPosition);
 }

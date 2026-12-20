@@ -12,6 +12,7 @@ class QLabel;
 class QEvent;
 class QToolButton;
 class QTimer;
+class QTextEdit;
 
 namespace snipaste::ui
 {
@@ -32,6 +33,7 @@ class TranslationPopup final : public QWidget
 
   signals:
     void translationRequested();
+    void sourceTextEdited(const QString &sourceText);
 
   protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -50,12 +52,14 @@ class TranslationPopup final : public QWidget
     QString m_targetLanguage;
     QToolButton *m_bubble = nullptr;
     QWidget *m_card = nullptr;
-    QLabel *m_original = nullptr;
-    QLabel *m_result = nullptr;
+    QTextEdit *m_original = nullptr;
+    QTextEdit *m_result = nullptr;
     QLabel *m_status = nullptr;
     QToolButton *m_save = nullptr;
     QToolButton *m_close = nullptr;
     QTimer *m_hideTimer = nullptr;
+    QTimer *m_editTimer = nullptr;
+    bool m_updatingInput = false;
     bool m_translationRequested = false;
 };
 

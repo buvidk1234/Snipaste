@@ -14,6 +14,7 @@
 #include <QSvgRenderer>
 #include <QTimer>
 #include <QToolButton>
+#include <QTextEdit>
 #include <QVBoxLayout>
 
 namespace snipaste::ui
@@ -126,9 +127,10 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     m_card->setStyleSheet(QStringLiteral(
         "#translationCard { background: #ffffff; border: 1px solid #f0d7d6; border-radius: 14px; }"
         "QLabel#translationMeta { color: #8a9099; font-size: 11px; }"
-        "QLabel#translationOriginal { color: #202124; font-size: 19px; font-weight: 500; }"
-        "QLabel#translationResult { color: #ff4d4f; background: #ffffff; padding: 0; "
-        "font-size: 18px; font-weight: 500; }"
+        "QTextEdit#translationOriginal { color: #202124; background: #ffffff; border: none; "
+        "padding: 0; font-size: 19px; font-weight: 500; selection-background-color: #ffd6d4; }"
+        "QTextEdit#translationResult { color: #ff4d4f; background: #ffffff; border: none; padding: 0; "
+        "font-size: 18px; font-weight: 500; selection-background-color: #ffd6d4; }"
         "QToolButton { border: 1px solid #eceff2; border-radius: 7px; background: #ffffff; padding: 5px; }"
         "QToolButton:hover { background: #fff1f0; border-color: #ffb8b6; }"
         "QToolButton:disabled { background: #ffffff; border-color: #f1f2f3; }"
@@ -154,14 +156,26 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     m_close->setAccessibleName(QStringLiteral("关闭翻译卡片"));
     header->addWidget(m_close);
     cardLayout->addLayout(header);
-    m_original = new QLabel(m_card);
+    m_original = new QTextEdit(m_card);
     m_original->setObjectName(QStringLiteral("translationOriginal"));
-    m_original->setWordWrap(true);
+    m_original->setAcceptRichText(false);
+    m_original->setTabChangesFocus(true);
+    m_original->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_original->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_original->setMinimumHeight(30);
     m_original->setMaximumHeight(58);
+    m_original->installEventFilter(this);
     cardLayout->addWidget(m_original);
-    m_result = new QLabel(m_card);
+    m_result = new QTextEdit(m_card);
     m_result->setObjectName(QStringLiteral("translationResult"));
-    m_result->setWordWrap(true);
+    m_result->setReadOnly(true);
+    m_result->setAcceptRichText(false);
+    m_result->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
+    m_result->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_result->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_result->setMinimumHeight(26);
+    m_result->setMaximumHeight(70);
+    m_result->installEventFilter(this);
     cardLayout->addWidget(m_result);
     auto *actions = new QHBoxLayout;
     actions->addStretch();
@@ -187,6 +201,24 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     m_hideTimer = new QTimer(this);
     m_hideTimer->setSingleShot(true);
     connect(m_hideTimer, &QTimer::timeout, this, &TranslationPopup::hideCard);
+    m_editTimer = new QTimer(this);
+    m_editTimer->setSingleShot(true);
+    connect(m_editTimer, &QTimer::timeout, this, [this] {
+        if (m_updatingInput || !m_card->isVisible())
+            return;
+        const QString editedText = m_original->toPlainText().trimmed();
+        m_sourceText = editedText;
+        m_translatedText.clear();
+        m_result->setPlainText(editedText.isEmpty() ? QStringLiteral("请输入要翻译的文字")
+                                                    : QStringLiteral("翻译中…"));
+        m_save->setEnabled(false);
+        if (!editedText.isEmpty())
+            emit sourceTextEdited(editedText);
+    });
+    connect(m_original, &QTextEdit::textChanged, this, [this] {
+        if (!m_updatingInput && m_card->isVisible())
+            m_editTimer->start(350);
+    });
 }
 
 void TranslationPopup::showTranslation(const QString &sourceText, const QString &translatedText,
@@ -206,8 +238,10 @@ void TranslationPopup::showPending(const QString &sourceText, const QString &sou
     m_sourceLanguage = sourceLanguage;
     m_targetLanguage = targetLanguage;
     m_screenPosition = screenPosition;
-    m_original->setText(sourceText);
-    m_result->setText(QStringLiteral("翻译中…"));
+    m_updatingInput = true;
+    m_original->setPlainText(sourceText);
+    m_updatingInput = false;
+    m_result->setPlainText(QStringLiteral("翻译中…"));
     m_status->setText(languageLabel(sourceLanguage) + QStringLiteral(" → ") + languageLabel(targetLanguage));
     m_translationRequested = false;
     m_save->setEnabled(false);
@@ -225,7 +259,7 @@ void TranslationPopup::showPending(const QString &sourceText, const QString &sou
 void TranslationPopup::setTranslation(const QString &translatedText)
 {
     m_translatedText = translatedText;
-    m_result->setText(translatedText);
+    m_result->setPlainText(translatedText);
     m_status->setText(languageLabel(m_sourceLanguage) + QStringLiteral(" → ") +
                       languageLabel(m_targetLanguage));
     m_save->setEnabled(!translatedText.trimmed().isEmpty());
@@ -235,7 +269,7 @@ void TranslationPopup::setTranslation(const QString &translatedText)
 void TranslationPopup::setTranslationError(const QString &error)
 {
     m_translatedText.clear();
-    m_result->setText(QStringLiteral("翻译失败"));
+    m_result->setPlainText(QStringLiteral("翻译失败"));
     m_status->setText(error);
     m_save->setEnabled(false);
     restartHideTimer();
@@ -309,7 +343,14 @@ bool TranslationPopup::eventFilter(QObject *watched, QEvent *event)
         });
         return false;
     }
-    if ((watched == m_bubble || watched == m_card) &&
+    if (watched == m_original || watched == m_result)
+    {
+        if (event->type() == QEvent::FocusIn)
+            m_hideTimer->stop();
+        else if (event->type() == QEvent::FocusOut)
+            restartHideTimer();
+    }
+    if ((watched == m_bubble || watched == m_card || watched == m_original || watched == m_result) &&
         (event->type() == QEvent::Enter || event->type() == QEvent::MouseMove))
         restartHideTimer();
     return QWidget::eventFilter(watched, event);
