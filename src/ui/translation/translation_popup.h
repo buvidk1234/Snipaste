@@ -52,6 +52,7 @@ class TranslationPopup final : public QWidget
     void updatePronunciations(const QList<core::TranslationPronunciation> &pronunciations);
     void updateDefinitions(const QList<core::TranslationDefinition> &definitions);
     void updateLanguageMenu();
+    void setDictionaryMode(bool enabled);
     void fitCardToContent();
     void reposition(const QPoint &screenPosition);
     core::WordbookRepository &m_repository;
@@ -71,6 +72,7 @@ class TranslationPopup final : public QWidget
     QToolButton *m_sourceLanguageButton = nullptr;
     QToolButton *m_targetLanguageButton = nullptr;
     QToolButton *m_save = nullptr;
+    QToolButton *m_translationSave = nullptr;
     QToolButton *m_close = nullptr;
     QToolButton *m_speak = nullptr;
     QMenu *m_sourceLanguageMenu = nullptr;
@@ -80,6 +82,7 @@ class TranslationPopup final : public QWidget
     QTimer *m_editTimer = nullptr;
     bool m_updatingInput = false;
     bool m_translationRequested = false;
+    bool m_dictionaryMode = false;
 };
 
 } // namespace snipaste::ui
