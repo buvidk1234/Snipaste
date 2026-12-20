@@ -155,8 +155,7 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
         "QLabel#translationPronunciation { color: #8a9099; font-size: 12px; }"
         "QToolButton#pronunciationSpeak { border: none; padding: 0; background: transparent; }"
         "QToolButton#pronunciationSpeak:hover { background: #fff1f0; border-radius: 4px; }"
-        "QLabel#translationDefinitionPart { color: #657080; font-weight: 600; font-size: 13px; }"
-        "QLabel#translationDefinitionText { color: #4b5563; font-size: 13px; }"
+        "QLabel#translationDefinitions { color: #4b5563; font-size: 13px; }"
         "QTextEdit#translationOriginal { color: #202124; background: #ffffff; border: none; "
         "border-bottom: 1px solid #e4e8ee; padding: 0; font-size: 18px; font-weight: 500; "
         "selection-background-color: #ffd6d4; }"
@@ -277,7 +276,11 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     pronunciationLayout->addWidget(m_pronunciationContent);
     pronunciationLayout->addStretch();
     cardLayout->addWidget(m_pronunciationPanel);
-    m_definitionPanel = new QWidget(m_card);
+    m_definitionPanel = new QLabel(m_card);
+    m_definitionPanel->setObjectName(QStringLiteral("translationDefinitions"));
+    m_definitionPanel->setTextFormat(Qt::PlainText);
+    m_definitionPanel->setWordWrap(true);
+    m_definitionPanel->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
     m_definitionPanel->hide();
     cardLayout->addWidget(m_definitionPanel);
     m_result = new QTextEdit(m_card);
@@ -478,40 +481,22 @@ void TranslationPopup::updatePronunciations(
 
 void TranslationPopup::updateDefinitions(const QList<core::TranslationDefinition> &definitions)
 {
-    auto *layout = qobject_cast<QVBoxLayout *>(m_definitionPanel->layout());
-    if (!layout)
-    {
-        layout = new QVBoxLayout(m_definitionPanel);
-        layout->setContentsMargins(0, 0, 0, 0);
-        layout->setSpacing(2);
-    }
-    while (auto *item = layout->takeAt(0))
-    {
-        delete item->widget();
-        delete item;
-    }
+    QStringList lines;
     for (const auto &definition : definitions)
     {
-        auto *row = new QWidget(m_definitionPanel);
-        auto *rowLayout = new QHBoxLayout(row);
-        rowLayout->setContentsMargins(0, 0, 0, 0);
-        rowLayout->setSpacing(8);
         QString partOfSpeech = definition.partOfSpeech.trimmed();
         if (!partOfSpeech.isEmpty() && !partOfSpeech.endsWith(QChar('.')))
             partOfSpeech.append(QChar('.'));
-        auto *part = new QLabel(partOfSpeech, row);
-        part->setObjectName(QStringLiteral("translationDefinitionPart"));
-        part->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
-        part->setFixedWidth(30);
-        auto *text = new QLabel(definition.text, row);
-        text->setObjectName(QStringLiteral("translationDefinitionText"));
-        text->setWordWrap(true);
-        text->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
-        rowLayout->addWidget(part, 0, Qt::AlignTop);
-        rowLayout->addWidget(text, 1);
-        layout->addWidget(row);
+        const QString text = definition.text.trimmed();
+        if (!partOfSpeech.isEmpty() && !text.isEmpty())
+            lines.append(partOfSpeech + QStringLiteral(" ") + text);
+        else if (!text.isEmpty())
+            lines.append(text);
+        else if (!partOfSpeech.isEmpty())
+            lines.append(partOfSpeech);
     }
-    m_definitionPanel->setVisible(m_dictionaryMode && !definitions.isEmpty());
+    m_definitionPanel->setText(lines.join(QChar('\n')));
+    m_definitionPanel->setVisible(m_dictionaryMode && !lines.isEmpty());
 }
 
 void TranslationPopup::updateLanguageMenu()
