@@ -15,6 +15,8 @@ class QEvent;
 class QHideEvent;
 class QMenu;
 class QAction;
+class QResizeEvent;
+class QSizeGrip;
 class QToolButton;
 class QTimer;
 class QTextEdit;
@@ -46,6 +48,7 @@ class TranslationPopup final : public QWidget
   protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
     void hideEvent(QHideEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
 
   private:
     void openCard(bool fromHover);
@@ -65,6 +68,8 @@ class TranslationPopup final : public QWidget
     QString m_targetLanguage;
     QToolButton *m_bubble = nullptr;
     QWidget *m_card = nullptr;
+    QWidget *m_header = nullptr;
+    QSizeGrip *m_resizeHandle = nullptr;
     QTextEdit *m_original = nullptr;
     QTextEdit *m_result = nullptr;
     QWidget *m_pronunciationPanel = nullptr;
@@ -85,6 +90,11 @@ class TranslationPopup final : public QWidget
     bool m_updatingInput = false;
     bool m_translationRequested = false;
     bool m_dictionaryMode = false;
+    bool m_dragging = false;
+    bool m_programmaticResize = false;
+    bool m_userResized = false;
+    QPoint m_dragStart;
+    QPoint m_dragWindowStart;
 };
 
 } // namespace snipaste::ui

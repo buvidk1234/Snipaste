@@ -12,8 +12,11 @@
 #include <QHideEvent>
 #include <QLabel>
 #include <QMenu>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QScreen>
+#include <QResizeEvent>
+#include <QSizeGrip>
 #include <QSvgRenderer>
 #include <QTimer>
 #include <QToolButton>
@@ -155,10 +158,10 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
         "QLabel#translationDefinitionPart { color: #657080; font-weight: 600; font-size: 13px; }"
         "QLabel#translationDefinitionText { color: #4b5563; font-size: 13px; }"
         "QTextEdit#translationOriginal { color: #202124; background: #ffffff; border: none; "
-        "border-bottom: 1px solid #e4e8ee; padding: 0; font-size: 19px; font-weight: 500; "
+        "border-bottom: 1px solid #e4e8ee; padding: 0; font-size: 18px; font-weight: 500; "
         "selection-background-color: #ffd6d4; }"
         "QTextEdit#translationResult { color: #202124; background: #f6f8fc; border: 1px solid #e4e9f0; "
-        "border-radius: 8px; padding: 10px; font-size: 18px; font-weight: 500; "
+        "border-radius: 8px; padding: 8px; font-size: 16px; font-weight: 500; "
         "selection-background-color: #dce8ff; }"
         "QToolButton { border: 1px solid #eceff2; border-radius: 7px; background: #ffffff; padding: 5px; }"
         "QToolButton:hover { background: #fff1f0; border-color: #ffb8b6; }"
@@ -166,9 +169,11 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
         "QToolButton#translationClose { border: none; padding: 2px; }"
         "QToolButton#translationClose:hover { background: #fff1f0; }"));
     auto *cardLayout = new QVBoxLayout(m_card);
-    cardLayout->setContentsMargins(14, 10, 14, 10);
+    cardLayout->setContentsMargins(12, 8, 12, 8);
     cardLayout->setSpacing(4);
-    auto *header = new QHBoxLayout;
+    m_header = new QWidget(m_card);
+    auto *header = new QHBoxLayout(m_header);
+    header->setContentsMargins(0, 0, 0, 0);
     auto *meta = new QLabel(m_card);
     meta->setObjectName(QStringLiteral("translationMeta"));
     meta->setText(QStringLiteral("翻译结果"));
@@ -248,7 +253,9 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     m_close->setToolTip(QStringLiteral("关闭翻译卡片"));
     m_close->setAccessibleName(QStringLiteral("关闭翻译卡片"));
     header->addWidget(m_close);
-    cardLayout->addLayout(header);
+    cardLayout->addWidget(m_header);
+    m_header->installEventFilter(this);
+    m_header->setCursor(Qt::SizeAllCursor);
     m_original = new QTextEdit(m_card);
     m_original->setObjectName(QStringLiteral("translationOriginal"));
     m_original->setAcceptRichText(false);
@@ -281,8 +288,8 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     m_result->setCursorWidth(0);
     m_result->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_result->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    m_result->setMinimumHeight(58);
-    m_result->setMaximumHeight(120);
+    m_result->setMinimumHeight(50);
+    m_result->setMaximumHeight(110);
     m_result->installEventFilter(this);
     cardLayout->addWidget(m_result);
     m_save = new QToolButton(m_pronunciationPanel);
@@ -310,6 +317,10 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     cardLayout->addLayout(actions);
     m_card->hide();
     m_card->installEventFilter(this);
+    m_resizeHandle = new QSizeGrip(this);
+    m_resizeHandle->setFixedSize(18, 18);
+    m_resizeHandle->setCursor(Qt::SizeFDiagCursor);
+    m_resizeHandle->hide();
     connect(m_close, &QToolButton::clicked, this, &TranslationPopup::hideCard);
     connect(m_speak, &QToolButton::clicked, this, [this] {
         platform::speakText(m_original->toPlainText());
@@ -386,6 +397,9 @@ void TranslationPopup::showPending(const QString &sourceText, const QString &sou
     m_translationSave->setToolTip(QStringLiteral("收藏到单词本"));
     m_translationSave->setAccessibleName(QStringLiteral("收藏到单词本"));
     m_translationSave->setEnabled(false);
+    m_userResized = false;
+    m_resizeHandle->hide();
+    setMinimumSize(0, 0);
     updatePronunciations({});
     updateDefinitions({});
     m_card->hide();
@@ -481,7 +495,10 @@ void TranslationPopup::updateDefinitions(const QList<core::TranslationDefinition
         auto *rowLayout = new QHBoxLayout(row);
         rowLayout->setContentsMargins(0, 0, 0, 0);
         rowLayout->setSpacing(8);
-        auto *part = new QLabel(definition.partOfSpeech, row);
+        QString partOfSpeech = definition.partOfSpeech.trimmed();
+        if (!partOfSpeech.isEmpty() && !partOfSpeech.endsWith(QChar('.')))
+            partOfSpeech.append(QChar('.'));
+        auto *part = new QLabel(partOfSpeech, row);
         part->setObjectName(QStringLiteral("translationDefinitionPart"));
         part->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
         part->setFixedWidth(30);
@@ -523,6 +540,11 @@ void TranslationPopup::openCard(bool fromHover)
         emit translationRequested();
     }
     m_card->show();
+    m_programmaticResize = true;
+    setMinimumSize(320, 180);
+    m_programmaticResize = false;
+    m_resizeHandle->show();
+    m_resizeHandle->raise();
     fitCardToContent();
     reposition(m_screenPosition);
     raise();
@@ -530,6 +552,12 @@ void TranslationPopup::openCard(bool fromHover)
 
 void TranslationPopup::fitCardToContent()
 {
+    if (m_userResized)
+    {
+        m_card->setGeometry(28, 0, width() - 28, height());
+        return;
+    }
+    m_programmaticResize = true;
     if (width() < 380)
         resize(380, 260);
     m_card->setGeometry(28, 0, width() - 28, qMax(height(), 260));
@@ -538,10 +566,12 @@ void TranslationPopup::fitCardToContent()
     const int cardHeight = qBound(220, contentHeight, 520);
     resize(width(), cardHeight);
     m_card->setGeometry(28, 0, width() - 28, height());
+    m_programmaticResize = false;
 }
 
 void TranslationPopup::hideCard()
 {
+    m_resizeHandle->hide();
     hide();
     m_card->hide();
 }
@@ -591,6 +621,28 @@ bool TranslationPopup::eventFilter(QObject *watched, QEvent *event)
         });
         return false;
     }
+    if ((watched == m_header || watched == m_card) && event->type() == QEvent::MouseButtonPress)
+    {
+        auto *mouseEvent = static_cast<QMouseEvent *>(event);
+        if (mouseEvent->button() == Qt::LeftButton)
+        {
+            m_dragging = true;
+            m_dragStart = mouseEvent->globalPosition().toPoint();
+            m_dragWindowStart = pos();
+            return true;
+        }
+    }
+    if ((watched == m_header || watched == m_card) && event->type() == QEvent::MouseMove && m_dragging)
+    {
+        auto *mouseEvent = static_cast<QMouseEvent *>(event);
+        move(m_dragWindowStart + mouseEvent->globalPosition().toPoint() - m_dragStart);
+        return true;
+    }
+    if ((watched == m_header || watched == m_card) && event->type() == QEvent::MouseButtonRelease && m_dragging)
+    {
+        m_dragging = false;
+        return true;
+    }
     return QWidget::eventFilter(watched, event);
 }
 
@@ -598,6 +650,22 @@ void TranslationPopup::hideEvent(QHideEvent *event)
 {
     platform::stopSpeech();
     QWidget::hideEvent(event);
+}
+
+void TranslationPopup::resizeEvent(QResizeEvent *event)
+{
+    QWidget::resizeEvent(event);
+    if (m_card && m_card->isVisible())
+    {
+        if (!m_programmaticResize)
+            m_userResized = true;
+        m_card->setGeometry(28, 0, width() - 28, height());
+    }
+    if (m_resizeHandle && m_resizeHandle->isVisible())
+    {
+        m_resizeHandle->move(width() - m_resizeHandle->width(), height() - m_resizeHandle->height());
+        m_resizeHandle->raise();
+    }
 }
 
 } // namespace snipaste::ui
