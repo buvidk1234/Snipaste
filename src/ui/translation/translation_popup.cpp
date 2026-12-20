@@ -147,7 +147,7 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
         "QToolButton#translationLanguage { color: #697586; background: #f8fafc; "
         "border: 1px solid #e4e8ee; border-radius: 6px; padding: 4px 8px; font-size: 11px; }"
         "QToolButton#translationLanguage:hover { color: #202124; background: #ffffff; border-color: #b7c0cc; }"
-        "QFrame#translationLanguageDivider { background: #d9dee6; max-width: 1px; }"
+        "QFrame#translationTextDivider { background: #e4e8ee; max-height: 1px; }"
         "QLabel#translationPronunciation { color: #8a9099; font-size: 12px; }"
         "QToolButton#pronunciationSpeak { border: none; padding: 0; background: transparent; }"
         "QToolButton#pronunciationSpeak:hover { background: #fff1f0; border-radius: 4px; }"
@@ -225,11 +225,6 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     m_sourceLanguageButton->setMenu(m_sourceLanguageMenu);
     m_targetLanguageButton->setMenu(m_targetLanguageMenu);
     header->addWidget(m_sourceLanguageButton);
-    auto *languageDivider = new QFrame(m_card);
-    languageDivider->setObjectName(QStringLiteral("translationLanguageDivider"));
-    languageDivider->setFrameShape(QFrame::VLine);
-    languageDivider->setFixedHeight(20);
-    header->addWidget(languageDivider);
     header->addWidget(m_targetLanguageButton);
     m_status = new QLabel(m_card);
     m_status->setObjectName(QStringLiteral("translationMeta"));
@@ -254,6 +249,11 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     m_original->setMaximumHeight(58);
     m_original->installEventFilter(this);
     cardLayout->addWidget(m_original);
+    auto *textDivider = new QFrame(m_card);
+    textDivider->setObjectName(QStringLiteral("translationTextDivider"));
+    textDivider->setFrameShape(QFrame::HLine);
+    textDivider->setFixedHeight(1);
+    cardLayout->addWidget(textDivider);
     m_pronunciationPanel = new QWidget(m_card);
     auto *pronunciationLayout = new QHBoxLayout(m_pronunciationPanel);
     pronunciationLayout->setContentsMargins(0, 0, 0, 0);
