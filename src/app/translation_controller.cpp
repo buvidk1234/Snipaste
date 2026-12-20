@@ -41,6 +41,15 @@ TranslationController::TranslationController(core::ConfigStore &config, core::Co
                     m_popup->hide();
             });
     connect(&m_translationWatcher, &QFutureWatcher<core::TranslationResult>::finished, this, [this] {
+        if (m_translationWatcher.isCanceled())
+        {
+            if (m_translationQueued)
+            {
+                m_translationQueued = false;
+                QTimer::singleShot(0, this, &TranslationController::startTranslation);
+            }
+            return;
+        }
         const core::TranslationResult result = m_translationWatcher.result();
         if (!m_enabled)
             return;
