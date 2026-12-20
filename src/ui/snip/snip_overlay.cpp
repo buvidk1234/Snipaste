@@ -730,10 +730,15 @@ void SnipOverlay::paintEvent(QPaintEvent *event)
         if (annotated.size() == m_background.size())
             display = annotated;
     }
-    painter.drawImage(rect(), display);
+    // Keep the captured desktop as the stable base for every partial repaint.
+    // The annotated image is composited only inside the active selection. This
+    // prevents a dirty child update from resampling the whole desktop and
+    // producing seams or apparent pixel warping while a mark is dragged.
+    painter.drawImage(rect(), m_background);
     const QRectF selection = m_selection.isEmpty() ? m_hoverDisplaySelection : QRectF(m_selection);
-    // Shade only the outside. Drawing the screen, shading it, then drawing
-    // the revealed screen again adds an avoidable full image pass per frame.
+    // Shade only the outside. The base image remains stable, and the annotated
+    // layer below is clipped to the selection so partial updates cannot resample
+    // unrelated desktop pixels.
     QPainterPath mask;
     mask.addRect(rect());
     if (!selection.isEmpty())
@@ -741,6 +746,13 @@ void SnipOverlay::paintEvent(QPaintEvent *event)
     painter.fillPath(mask, m_maskColor);
     if (selection.isValid() && !selection.isEmpty())
     {
+        if (display.size() == m_background.size() && display.cacheKey() != m_background.cacheKey())
+        {
+            painter.save();
+            painter.setClipRect(selection);
+            painter.drawImage(rect(), display);
+            painter.restore();
+        }
         if (!m_selectionBorder || !m_selectionBorder->isVisible())
         {
             painter.save();

@@ -69,7 +69,31 @@ class AnnotationSelectionTest : public QObject
     void numberSelectionFitsBadge();
     void numberModeSelectsExistingShape_data();
     void numberModeSelectsExistingShape();
+    void nonUniformCanvasFrameKeepsShapeGeometry();
 };
+
+void AnnotationSelectionTest::nonUniformCanvasFrameKeepsShapeGeometry()
+{
+    QImage source(QSize(100, 100), QImage::Format_RGB32);
+    source.fill(Qt::white);
+    Canvas canvas(source);
+    canvas.resize(200, 300);
+    canvas.setCanvasFrame(QPoint(), QSizeF(200, 300), {});
+    canvas.setTool(Canvas::Tool::Rectangle);
+    canvas.show();
+
+    drag(&canvas, {40, 90}, {160, 210});
+    const QImage screenshot = canvas.grab().toImage();
+    const QColor red(237, 28, 36);
+
+    // The source image is square while its logical frame is 200x300. The
+    // rectangle must follow the independent X/Y mapping and stay centered at
+    // the logical drag coordinates.
+    QVERIFY(screenshot.pixelColor(100, 90).red() > 180);
+    QVERIFY(screenshot.pixelColor(100, 210).red() > 180);
+    QVERIFY(screenshot.pixelColor(100, 60) != red);
+    QVERIFY(screenshot.pixelColor(100, 240) != red);
+}
 
 void AnnotationSelectionTest::numberModeSelectsExistingShape_data()
 {

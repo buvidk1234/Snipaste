@@ -27,10 +27,11 @@ void AnnotationCanvas::paintEvent(QPaintEvent *event)
         paintBackground(painter, display, localFrame);
     if (!m_annotationsVisible)
         return;
-    const qreal scale = frame.width() / qMax(1, m_image.width());
+    const qreal scaleX = frame.width() / qMax(1, m_image.width());
+    const qreal scaleY = frame.height() / qMax(1, m_image.height());
     painter.save();
     painter.translate(localFrame.topLeft());
-    painter.scale(scale, scale);
+    painter.scale(scaleX, scaleY);
     if (vectorPreview)
     {
         QVector<Shape> shapes = m_document.shapes();
@@ -61,12 +62,14 @@ void AnnotationCanvas::paintEvent(QPaintEvent *event)
             preview.sourceRect = {};
         }
         const annotation::AnnotationRenderer renderer(m_image.size());
-        if ((m_tool == Tool::Pen || m_tool == Tool::Marker) && preview.points.size() > 128 && scale > 0)
+        if ((m_tool == Tool::Pen || m_tool == Tool::Marker) && preview.points.size() > 128 && scaleX > 0 &&
+            scaleY > 0)
         {
             if (!m_strokePreview)
                 m_strokePreview = std::make_unique<annotation::StrokePreview>();
             const QRectF localVisible = QRectF(event->rect()).translated(-localFrame.topLeft());
-            const QRectF visible(localVisible.topLeft() / scale, localVisible.size() / scale);
+            const QRectF visible(localVisible.left() / scaleX, localVisible.top() / scaleY,
+                                 localVisible.width() / scaleX, localVisible.height() / scaleY);
             m_strokePreview->draw(renderer, painter, preview, visible);
         }
         else
@@ -114,6 +117,7 @@ void AnnotationCanvas::paintEvent(QPaintEvent *event)
         painter.setTransform(annotation::selectionTransform(sel), true);
 
         // 8 square resize handles directly on the corners and edges (no outer frame line)
+        const qreal scale = qMin(scaleX, scaleY);
         const qreal hs = 6.0 / qMax<qreal>(0.01, scale);
         const auto handles = annotation::selectionHandles(shapeRect);
         if (sel.tool == Tool::Text)
@@ -273,16 +277,20 @@ void AnnotationCanvas::updateImageRegion(const QRectF &imageRegion)
         update();
         return;
     }
-    const qreal scale = frame.width() / m_image.width();
-    const QRectF local(frame.topLeft() + imageRegion.topLeft() * scale, imageRegion.size() * scale);
+    const qreal scaleX = frame.width() / qMax(1, m_image.width());
+    const qreal scaleY = frame.height() / qMax(1, m_image.height());
+    const QRectF local(frame.left() + imageRegion.left() * scaleX, frame.top() + imageRegion.top() * scaleY,
+                       imageRegion.width() * scaleX, imageRegion.height() * scaleY);
     // Include device rounding and the antialiasing fringe at any canvas DPI.
     update(local.adjusted(-2, -2, 2, 2).toAlignedRect().intersected(rect()));
 }
 
 bool AnnotationCanvas::usesScaledBackground() const
 {
-    const qreal pixelsPerSourcePixel = imageRect().width() * devicePixelRatioF() / qMax(1, m_image.width());
-    return !qFuzzyCompare(pixelsPerSourcePixel, 1.0);
+    const QRectF frame = imageRect();
+    const qreal pixelsPerSourcePixelX = frame.width() * devicePixelRatioF() / qMax(1, m_image.width());
+    const qreal pixelsPerSourcePixelY = frame.height() * devicePixelRatioF() / qMax(1, m_image.height());
+    return !qFuzzyCompare(pixelsPerSourcePixelX, 1.0) || !qFuzzyCompare(pixelsPerSourcePixelY, 1.0);
 }
 
 bool AnnotationCanvas::canCacheBackground() const
