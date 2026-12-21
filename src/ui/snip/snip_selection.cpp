@@ -187,8 +187,12 @@ bool SnipOverlay::eventFilter(QObject *watched, QEvent *event)
         // stroke is in progress.  During a stroke the old selection-resize
         // cursor could otherwise remain visible until the next hover event,
         // which made marker, mosaic and blur look like horizontal arrows.
-        if (mouse->type() == QEvent::MouseMove)
+        if (mouse->type() == QEvent::MouseMove) {
+            const QPoint previousPosition = m_cursorPosition;
+            m_cursorPosition = position;
+            updateHoverCursor(previousPosition);
             updateSelectionCursor(position);
+        }
     }
     return QWidget::eventFilter(watched, event);
 }

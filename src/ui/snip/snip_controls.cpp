@@ -160,7 +160,7 @@ void SnipOverlay::createSizeToolbar()
         if (m_roundedCorners && m_captureCornerRadius <= 0)
             m_captureCornerRadius = 8;
         m_roundedButton->setChecked(m_roundedCorners);
-        updateSizeToolbar();
+        updateToolbarGeometry();
         update();
     });
 
@@ -180,7 +180,7 @@ void SnipOverlay::createSizeToolbar()
     connect(upBtn, &QToolButton::clicked, this, [this] {
         m_captureCornerRadius = qMin(99, m_captureCornerRadius + 1);
         m_roundedCorners = true;
-        updateSizeToolbar();
+        updateToolbarGeometry();
         update();
     });
     auto *downBtn = new QToolButton(m_radiusStepperWidget);
@@ -191,7 +191,7 @@ void SnipOverlay::createSizeToolbar()
         m_captureCornerRadius = qMax(0, m_captureCornerRadius - 1);
         if (m_captureCornerRadius == 0)
             m_roundedCorners = false;
-        updateSizeToolbar();
+        updateToolbarGeometry();
         update();
     });
     stepperLayout->addWidget(upBtn);
@@ -216,12 +216,6 @@ void SnipOverlay::createSizeToolbar()
 
 void SnipOverlay::updateSizeToolbar()
 {
-    if (!m_sizeToolbar)
-        return;
-    if (!m_selectionConfirmed || m_dragging || m_transformingSelection || m_selection.isEmpty()) {
-        m_sizeToolbar->hide();
-        return;
-    }
     const QSize pixels = imageSelection().size();
     m_sizeButton->setText(QStringLiteral("%1 × %2 | px").arg(pixels.width()).arg(pixels.height()));
     if (m_roundedCorners) {

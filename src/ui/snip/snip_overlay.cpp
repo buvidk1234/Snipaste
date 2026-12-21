@@ -776,8 +776,10 @@ void SnipOverlay::paintEvent(QPaintEvent *event)
     if ((m_showCrosshair || (m_showMagnifierGuides && !m_disableGuides)) && !m_selectionConfirmed &&
         rect().contains(m_cursorPosition))
         drawMagnifierGuides(painter);
+    const QRect hints = shortcutHintsRect();
     if (m_showShortcutHints && !m_dragging && !m_transformingSelection && !m_dialogLayer &&
-        event->region().intersects(shortcutHintsRect()))
+        event->region().intersects(hints) && !hints.contains(m_cursorPosition) &&
+        !hints.intersects(m_selection))
         drawShortcutHints(painter);
     // Qt repaints translucent children along with their parent. Requesting
     // another child update here schedules the parent background again and
@@ -995,12 +997,15 @@ void SnipOverlay::mouseReleaseEvent(QMouseEvent *event)
     }
     if (event->button() == Qt::LeftButton && m_transformingSelection)
     {
+        m_cursorPosition = event->position().toPoint();
         updateSelectionTransform(event->position().toPoint());
         m_transformingSelection = false;
         m_movingSelection = false;
         m_resizeEdges = {};
         updateToolbarGeometry();
         updateSelectionCursor(event->position().toPoint());
+        if (m_showShortcutHints)
+            update(shortcutHintsRect());
         return;
     }
     if (event->button() == Qt::LeftButton && m_dragging)
@@ -1397,6 +1402,12 @@ QRect SnipOverlay::magnifierRect(QPoint position, bool includeText) const
 
 void SnipOverlay::updateHoverCursor(QPoint previousPosition)
 {
+    if (m_showShortcutHints)
+    {
+        const QRect hints = shortcutHintsRect();
+        if (hints.contains(previousPosition) != hints.contains(m_cursorPosition))
+            update(hints);
+    }
     if (m_selectionConfirmed)
         return;
     QRegion dirty;
@@ -1714,45 +1725,54 @@ void SnipOverlay::updateToolbarGeometry()
         m_ocrOverlay->raise();
         return;
     }
-    updateSizeToolbar();
     if (m_toolbarHidden || m_dragging || m_transformingSelection || !m_selectionConfirmed ||
         !m_selection.isValid() || m_selection.isEmpty())
     {
         m_toolbar->hide();
+        m_sizeToolbar->hide();
         return;
     }
 
+    updateSizeToolbar();
     m_toolbar->adjustSize();
     constexpr int margin = 6;
     const int tbWidth = m_toolbar->width();
     const int tbHeight = m_toolbar->height();
-
-    int y = m_selection.bottom() + margin;
-    bool insideSelection = false;
-    if (y + tbHeight > height() - 8)
-    {
-        if (m_selection.height() >= tbHeight + margin * 2)
-        {
-            y = m_selection.bottom() - tbHeight - margin;
-            insideSelection = true;
-        }
-        else if (m_selection.top() - tbHeight - margin >= 8)
-        {
-            y = m_selection.top() - tbHeight - margin;
-        }
-        else
-        {
-            y = m_selection.top() + margin;
-            insideSelection = true;
-        }
-    }
 
     // Center the toolbar over the selected region. Keeping this independent
     // of the toolbar width makes narrow and wide selections feel consistent.
     int x = m_selection.center().x() - (tbWidth + 1) / 2;
     const int horizontalMargin = qMin(8, qMax(0, (width() - tbWidth) / 2));
     x = qBound(horizontalMargin, x, qMax(horizontalMargin, width() - tbWidth - horizontalMargin));
-    y = qBound(8, y, qMax(8, height() - tbHeight - 8));
+
+    // Keep the size controls next to the frame and stack the action row outside them.
+    const QRect sizeBar = m_sizeToolbar->geometry();
+    const int below = m_selection.bottom() + margin;
+    const int above = m_selection.top() - margin - tbHeight;
+    int y = sizeBar.top() > m_selection.bottom() ? sizeBar.bottom() + margin : below;
+    if (y + tbHeight > height())
+        y = sizeBar.bottom() < m_selection.top() ? sizeBar.top() - margin - tbHeight : above;
+    if (y < 0)
+    {
+        // If only one row fits, give the editing tools priority.
+        if (below + tbHeight <= height())
+            y = below;
+        else if (above >= 0)
+            y = above;
+        else
+        {
+            y = qMin(m_selection.top() + margin, qMax(0, height() - tbHeight));
+            if (m_selection.right() + margin + tbWidth <= width())
+                x = m_selection.right() + margin;
+            else if (m_selection.left() >= tbWidth + margin)
+                x = m_selection.left() - tbWidth - margin;
+        }
+        if (QRect(QPoint(x, y), m_toolbar->size()).intersects(sizeBar))
+        {
+            const int opposite = y < height() / 2 ? height() - sizeBar.height() - margin : margin;
+            m_sizeToolbar->move(sizeBar.x(), qMax(0, opposite));
+        }
+    }
     m_toolbar->move(x, y);
     m_toolbar->show();
     m_toolbar->raise();

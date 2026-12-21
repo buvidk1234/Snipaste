@@ -108,6 +108,8 @@ private slots:
     void trayContextMenuMatchesReference();
     void hotCornerDwellState();
     void toolbarOnlyAfterSelection();
+    void toolbarAvoidsSelection();
+    void shortcutHintsAvoidCursorAndSelection();
     void preparedOverlayReusesControlsAndReleasesPixels();
     void annotationExportSharesCommittedCache();
     void annotationInvalidationReleasesPixels();
@@ -902,6 +904,78 @@ static ui::SnipOverlay *overlayForTest()
     return overlay;
 }
 
+void UiRegressionTest::toolbarAvoidsSelection()
+{
+    const auto verify = [](QRect selection, bool above, bool expand) {
+        QPointer<ui::SnipOverlay> overlay = new ui::SnipOverlay(
+            QGuiApplication::primaryScreen(), false, false, selection);
+        overlay->show();
+        auto *toolbar = overlay->findChild<QFrame *>(QStringLiteral("captureToolbar"));
+        auto *sizeBar = overlay->findChild<QFrame *>(QStringLiteral("captureSizeToolbar"));
+        QVERIFY(toolbar && sizeBar);
+        if (expand)
+            QTest::mouseClick(toolbar->findChild<QToolButton *>(QStringLiteral("马赛克")), Qt::LeftButton);
+        QVERIFY(toolbar->isVisible() && sizeBar->isVisible());
+        QVERIFY(overlay->rect().contains(toolbar->geometry()));
+        QVERIFY(overlay->rect().contains(sizeBar->geometry()));
+        QVERIFY(!toolbar->geometry().intersects(sizeBar->geometry()));
+        QVERIFY(!sizeBar->geometry().intersects(selection));
+        QVERIFY(!toolbar->geometry().intersects(selection));
+        if (above)
+            QVERIFY(toolbar->geometry().bottom() < sizeBar->geometry().top());
+        else
+            QVERIFY(toolbar->geometry().top() > sizeBar->geometry().bottom());
+        overlay->close();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    };
+    const int height = QGuiApplication::primaryScreen()->geometry().height();
+    const QRect bottom(70, height - 255, 520, 250);
+    verify(bottom, true, false);
+    verify(bottom, true, true);
+    verify(QRect(70, 5, 520, 250), false, false);
+}
+
+void UiRegressionTest::shortcutHintsAvoidCursorAndSelection()
+{
+    QPointer<ui::SnipOverlay> overlay = overlayForTest();
+    overlay->setDetectionOptions(false, false, true);
+    overlay->setMagnifierOptions(false, false, {}, false, false, false, false, false, 9, false);
+    const int h = overlay->height();
+    const QPoint inside(100, h - 100);
+    const QPoint outside(480, 110);
+    const QRect sample(20, h - 95, 148, 70);
+    const auto snapshot = [&] {
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::UpdateRequest);
+        const auto *buffer = dynamic_cast<const QImage *>(overlay->backingStore()->paintDevice());
+        const qreal scale = overlay->devicePixelRatioF();
+        return buffer ? buffer->copy(QTransform::fromScale(scale, scale).mapRect(sample))
+                      : overlay->grab(sample).toImage();
+    };
+    QTest::mouseMove(overlay, outside);
+    overlay->repaint();
+    const auto visible = snapshot();
+    QTest::mouseMove(overlay, inside);
+    const auto hidden = snapshot();
+    QVERIFY(hidden != visible);
+    QTest::mouseMove(overlay, outside);
+    QCOMPARE(snapshot(), visible);
+
+    // One pixel of the confirmed selection crosses the right edge of the hint panel.
+    QTest::mousePress(overlay, Qt::LeftButton, Qt::NoModifier, QPoint(337, h - 260));
+    QTest::mouseRelease(overlay, Qt::LeftButton, Qt::NoModifier, QPoint(640, h - 35));
+    QTest::mouseMove(overlay, outside);
+    QCOMPARE(snapshot(), hidden);
+    QTest::keyClick(overlay, Qt::Key_Right);
+    const auto confirmed = snapshot();
+    QVERIFY(confirmed != hidden);
+    QTest::mouseMove(overlay, inside);
+    QCOMPARE(snapshot(), hidden);
+    QTest::mouseMove(overlay, outside);
+    QCOMPARE(snapshot(), confirmed);
+    overlay->close();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+}
+
 void UiRegressionTest::targetWorkerKeepsOnlyLatestPendingQuery()
 {
     QPointer<ui::CaptureTargetWorker> worker = new ui::CaptureTargetWorker;
@@ -1679,7 +1753,8 @@ void UiRegressionTest::toolbarOnlyAfterSelection()
     QTest::mousePress(overlay, Qt::LeftButton, Qt::NoModifier, QPoint(70, 70));
     QTest::mouseMove(overlay, overlay->rect().bottomRight() - QPoint(5, 5));
     QTest::mouseRelease(overlay, Qt::LeftButton, Qt::NoModifier, overlay->rect().bottomRight() - QPoint(5, 5));
-    QVERIFY(overlay->rect().contains(toolbar->geometry())); // Bottom-edge fallback.
+    QVERIFY(overlay->rect().contains(toolbar->geometry()));
+    QVERIFY(toolbar->geometry().bottom() < 70);
     overlay->close();
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     QVERIFY(overlay.isNull());
@@ -1897,8 +1972,10 @@ void UiRegressionTest::proSizeRefreshAndOutput()
     QCOMPARE(canvas->renderedImage(), annotated);
     QTest::keyClick(overlay, Qt::Key_Space);
     QVERIFY(!toolbar->isVisible());
+    QVERIFY(!sizeBar->isVisible());
     QTest::keyClick(overlay, Qt::Key_Space);
     QVERIFY(toolbar->isVisible());
+    QVERIFY(sizeBar->isVisible());
 
     QTest::mouseClick(overlay->findChild<QToolButton *>(QStringLiteral("更多")), Qt::LeftButton);
     auto *more = overlay->findChild<QMenu *>(QStringLiteral("captureOutputMenu"));
