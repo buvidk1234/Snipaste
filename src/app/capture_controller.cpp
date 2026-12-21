@@ -140,6 +140,8 @@ void CaptureController::start(const CaptureRequest &request)
     m_activeOverlay->setHoldAfterCapture(hold);
     m_activeOverlay->setKeepAspectRatio(keepAspect);
     configureOverlay(superCaptureMode);
+    QObject::connect(m_activeOverlay, &ui::SnipOverlay::translationRequested, this,
+                     [this](const QImage &image) { emit translationRequested(m_activeOverlay, image); });
     QObject::connect(m_activeOverlay, &snipaste::ui::SnipOverlay::aiRequested, this,
                      [this, overlay = m_activeOverlay](const QImage &image) {
                          m_history.record(image, overlay->historyBackground(), overlay->captureGeometry());

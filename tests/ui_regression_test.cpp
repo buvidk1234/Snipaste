@@ -67,6 +67,7 @@
 #include <QStackedLayout>
 #include <QGroupBox>
 #include <QSystemTrayIcon>
+#include <QTabBar>
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTest>
@@ -77,6 +78,10 @@
 #include <QWheelEvent>
 #include <memory>
 #include <atomic>
+
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#endif
 
 using namespace snipaste;
 
@@ -92,6 +97,7 @@ private slots:
     void preferencesPendingCallbacksAreCancelled();
     void preferencesProfessionalReferencePages();
     void preferencesAboutUsesRunningVersion();
+    void dialogsFollowSystemPalette();
     void copyAsFileModesProduceExpectedClipboardFormats();
     void clipboardBitmapCompatibility();
     void overlayCopyButtonHonorsCopyAsFileMode();
@@ -311,6 +317,37 @@ void UiRegressionTest::preferencesAboutUsesRunningVersion()
     const auto *label = dialog.findChild<QLabel *>(QStringLiteral("aboutVersion"));
     QVERIFY(label);
     QCOMPARE(label->text(), QStringLiteral("版本 0.1.4-test（开源开发版）"));
+}
+
+void UiRegressionTest::dialogsFollowSystemPalette()
+{
+    const auto system = QApplication::palette();
+    const auto font = QApplication::font();
+    const auto icon = QApplication::windowIcon();
+    const auto styleSheet = qApp->styleSheet();
+    const auto restore = qScopeGuard([&] {
+        qApp->setStyleSheet(styleSheet);
+        QApplication::setPalette(system);
+        QApplication::setFont(font);
+        QApplication::setWindowIcon(icon);
+    });
+    QTemporaryDir directory;
+    core::ConfigStore config(directory.filePath(QStringLiteral("config.ini")));
+    config.setValue(QStringLiteral("interface/accentColor"), QStringLiteral("#4856ab"));
+    ui::applyApplicationAppearance(config);
+    QMessageBox message;
+    QCOMPARE(message.palette().window(), system.window());
+    QCOMPARE(message.palette().button(), system.button());
+    QCOMPARE(message.palette().highlight().color(), QColor("#4856ab"));
+
+    config.setValue(QStringLiteral("interface/followSystemColor"), true);
+    config.setValue(QStringLiteral("interface/theme"), QStringLiteral("深色"));
+    ui::applyApplicationAppearance(config);
+    QCOMPARE(QApplication::palette().window().color(), QColor(45, 45, 48));
+    config.setValue(QStringLiteral("interface/theme"), QStringLiteral("跟随系统"));
+    ui::applyApplicationAppearance(config);
+    QCOMPARE(QApplication::palette().window(), system.window());
+    QCOMPARE(QApplication::palette().highlight(), system.highlight());
 }
 
 void UiRegressionTest::copyAsFileModesProduceExpectedClipboardFormats()
@@ -564,7 +601,12 @@ void UiRegressionTest::preferencesProfessionalReferencePages()
     QTest::qWait(20);
     auto *tabs = dialog.findChild<QTabWidget *>(QStringLiteral("preferencesTabs"));
     QVERIFY(tabs);
-    QCOMPARE(tabs->count(), 9);
+    QCOMPARE(tabs->count(), 10);
+    const auto *bar = tabs->tabBar();
+    for (int i = 0; i < bar->count(); ++i)
+        QVERIFY2(bar->rect().contains(bar->tabRect(i)), qPrintable(bar->tabText(i)));
+    for (const auto *button : bar->findChildren<QToolButton *>())
+        QVERIFY(!button->isVisible());
     QCOMPARE(tabs->tabText(0), QStringLiteral("常规"));
     QCOMPARE(tabs->tabText(1), QStringLiteral("界面"));
     const QString artifactDir = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
@@ -678,6 +720,29 @@ void UiRegressionTest::preferencesProfessionalReferencePages()
     cornerSize->setValue(14);
     cornerIgnored->setText(QStringLiteral("demo.exe, editor.exe"));
     tabs->setCurrentIndex(6);
+    QCOMPARE(tabs->tabText(6), QStringLiteral("翻译"));
+    auto *translation = tabs->currentWidget()->findChild<QCheckBox *>("translationEnabled");
+    auto *hover = tabs->currentWidget()->findChild<QCheckBox *>("translationHover");
+    auto *selection = tabs->currentWidget()->findChild<QCheckBox *>("translationSelection");
+    QVERIFY(translation && hover && selection);
+    auto *provider = tabs->currentWidget()->findChild<QComboBox *>("translationProvider");
+    QVERIFY(provider);
+    QCOMPARE(provider->currentData().toString(), "bing");
+    QVERIFY(!translation->isChecked() && !hover->isChecked() && selection->isChecked());
+    translation->setChecked(true);
+    hover->setChecked(true);
+    selection->setChecked(false);
+    QTest::qWait(20);
+    QVERIFY(save(QStringLiteral("preferences-translation.png")));
+    auto *target = tabs->currentWidget()->findChild<QComboBox *>("translationTargetLanguage");
+    QVERIFY(target);
+    const bool animate = QApplication::isEffectEnabled(Qt::UI_AnimateCombo);
+    target->showPopup();
+    QCOMPARE(QApplication::isEffectEnabled(Qt::UI_AnimateCombo), animate);
+    target->hidePopup();
+    target->setCurrentIndex(target->findData("ko"));
+    QCOMPARE(target->currentText(), QStringLiteral("한국어"));
+    tabs->setCurrentIndex(7);
     QTest::qWait(20);
     QVERIFY(save(QStringLiteral("preferences-update.png")));
     auto *includeBeta = dialog.findChild<QCheckBox *>(QStringLiteral("updateIncludeBeta"));
@@ -691,7 +756,7 @@ void UiRegressionTest::preferencesProfessionalReferencePages()
     updateHours->setValue(48);
     proxyType->setCurrentText(QStringLiteral("HTTP 代理"));
     proxyAuth->setChecked(true);
-    tabs->setCurrentIndex(8);
+    tabs->setCurrentIndex(9);
     QTest::qWait(20);
     QVERIFY(save(QStringLiteral("preferences-about.png")));
     QCOMPARE(dialog.windowTitle(), QStringLiteral("Snipaste 首选项"));
@@ -714,6 +779,10 @@ void UiRegressionTest::preferencesProfessionalReferencePages()
     QVERIFY(start && backup && font);
     backup->setChecked(false);
     QMetaObject::invokeMethod(&dialog, "accept", Qt::DirectConnection);
+    QVERIFY(config.value("translation/enabled").toBool());
+    QVERIFY(config.value("translation/hover").toBool());
+    QVERIFY(!config.value("translation/selection").toBool());
+    QCOMPARE(config.value("translation/targetLanguage").toString(), "ko");
     QVERIFY(!config.value(QStringLiteral("general/backup")).toBool());
     QVERIFY(!config.value(QStringLiteral("interface/font")).toString().isEmpty());
     QCOMPARE(config.value(QStringLiteral("capture/maskColor")).toString(),
@@ -744,9 +813,19 @@ void UiRegressionTest::trayUsesApplicationIconUnlessCustomized()
     ui::TrayController tray(commands, config);
     auto *systemTray = tray.findChild<QSystemTrayIcon *>();
     QVERIFY(systemTray);
+    QCOMPARE(systemTray->toolTip(), QCoreApplication::applicationName());
+#ifdef Q_OS_WIN
+    const qreal scale = QGuiApplication::primaryScreen()->devicePixelRatio();
+    const UINT dpi = qRound(USER_DEFAULT_SCREEN_DPI * scale);
+    const QSize size(GetSystemMetricsForDpi(SM_CXSMICON, dpi), GetSystemMetricsForDpi(SM_CYSMICON, dpi));
+    const auto expected = ui::applicationIcon().pixmap(size, 1.0).toImage();
+    QVERIFY(!expected.isNull());
+    QCOMPARE(systemTray->icon().pixmap(size, scale).toImage(), expected);
+#else
     const auto icon = ui::applicationIcon().pixmap(16, 16);
     QVERIFY(!icon.isNull());
     QCOMPARE(systemTray->icon().pixmap(16, 16).toImage(), icon.toImage());
+#endif
 
     QPixmap custom(16, 16);
     custom.fill(Qt::red);
@@ -769,7 +848,7 @@ void UiRegressionTest::trayContextMenuMatchesReference()
     QVERIFY(menu);
     QCOMPARE(menu->objectName(), QStringLiteral("trayContextMenu"));
     const QList<QAction *> actions = menu->actions();
-    QCOMPARE(actions.size(), 18);
+    QCOMPARE(actions.size(), 20);
     QCOMPARE(actions.at(0)->text(), QStringLiteral("截屏"));
     QCOMPARE(actions.at(0)->shortcut(), QKeySequence(Qt::Key_F1));
     QCOMPARE(actions.at(1)->text(), QStringLiteral("截屏并自动复制"));
@@ -787,12 +866,17 @@ void UiRegressionTest::trayContextMenuMatchesReference()
     QCOMPARE(actions.at(10)->text(), QStringLiteral("贴图"));
     QVERIFY(actions.at(10)->menu());
     QVERIFY(actions.at(11)->isSeparator());
-    QCOMPARE(actions.at(12)->text(), QStringLiteral("首选项…"));
-    QCOMPARE(actions.at(13)->text(), QStringLiteral("帮助"));
-    QCOMPARE(actions.at(14)->text(), QStringLiteral("检查更新…"));
-    QVERIFY(actions.at(15)->isSeparator());
-    QCOMPARE(actions.at(16)->text(), QStringLiteral("重新启动"));
-    QCOMPARE(actions.at(17)->text(), QStringLiteral("退出"));
+    QCOMPARE(actions.at(12)->text(), QStringLiteral("单词本"));
+    QVERIFY(!actions.at(12)->isVisible());
+    config.setValue("translation/enabled", true);
+    QVERIFY(tray.contextMenu()->actions().at(12)->isVisible());
+    QVERIFY(actions.at(13)->isSeparator());
+    QCOMPARE(actions.at(14)->text(), QStringLiteral("首选项…"));
+    QCOMPARE(actions.at(15)->text(), QStringLiteral("帮助"));
+    QCOMPARE(actions.at(16)->text(), QStringLiteral("检查更新…"));
+    QVERIFY(actions.at(17)->isSeparator());
+    QCOMPARE(actions.at(18)->text(), QStringLiteral("重新启动"));
+    QCOMPARE(actions.at(19)->text(), QStringLiteral("退出"));
 }
 
 void UiRegressionTest::hotCornerDwellState()
@@ -1566,7 +1650,8 @@ void UiRegressionTest::toolbarOnlyAfterSelection()
     const QStringList labels{QStringLiteral("形状"), QStringLiteral("线条"),
         QStringLiteral("画笔"), QStringLiteral("荧光笔"), QStringLiteral("马赛克"),
         QStringLiteral("文字"), QStringLiteral("序号"), QStringLiteral("放大镜标注"), QStringLiteral("橡皮擦"),
-        QStringLiteral("文字识别"), QStringLiteral("撤销"), QStringLiteral("重做"), QStringLiteral("取消"),
+        QStringLiteral("文字识别"), QStringLiteral("截图翻译"), QStringLiteral("AI"),
+        QStringLiteral("滚动截图"), QStringLiteral("撤销"), QStringLiteral("重做"), QStringLiteral("取消"),
         QStringLiteral("分享"), QStringLiteral("贴图"), QStringLiteral("保存"), QStringLiteral("完成"), QStringLiteral("更多")};
     int lastX = -1;
     for (const auto &label : labels) {

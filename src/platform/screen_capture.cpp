@@ -49,7 +49,9 @@ QRect nativeScreenRect(QScreen *screen)
                  info.rcMonitor.bottom - info.rcMonitor.top);
 }
 
-QImage captureNativeRect(const QRect &rect)
+} // namespace
+
+QImage snipaste::platform::captureNativeRect(const QRect &rect)
 {
     const int width = rect.width();
     const int height = rect.height();
@@ -111,7 +113,6 @@ QImage captureNativeRect(const QRect &rect)
     return {};
 }
 
-} // namespace
 #endif
 
 namespace snipaste::platform {

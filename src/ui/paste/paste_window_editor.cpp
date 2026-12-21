@@ -219,8 +219,7 @@ void PasteWindow::createEditor()
     auto *group = new QButtonGroup(m_toolbar);
     group->setObjectName(QStringLiteral("annotationTools"));
     group->setExclusive(false);
-    const qreal compact = qMin<qreal>(1, qMax<qreal>(0, (screen()->availableGeometry().width() - 40) / 576.0));
-    const int buttonSize = qMax(16, int(28 * compact));
+    const int buttonSize = captureToolbarButtonSize(screen()->availableGeometry().width());
     const auto button = [actions, row, buttonSize](CaptureIcon icon, const QString &name, const QString &shortcut) {
         auto *b = new QToolButton(actions);
         b->setObjectName(name);

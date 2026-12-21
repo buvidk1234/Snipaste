@@ -17,7 +17,7 @@ SetCompress off
     !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\snipaste-open-source"
 !endif
 !ifndef START_MENU_FOLDER
-    !define START_MENU_FOLDER "snipaste"
+    !define START_MENU_FOLDER "Snipaste"
 !endif
 Name "Snipaste"
 OutFile "${OUTPUT_FILE}"
@@ -109,12 +109,12 @@ Section "Snipaste"
     ${If} $PortableMode == 0
         WriteUninstaller "$INSTDIR\Uninstall.exe"
         CreateDirectory "$SMPROGRAMS\${START_MENU_FOLDER}"
-        CreateShortcut "$SMPROGRAMS\${START_MENU_FOLDER}\snipaste.lnk" "$INSTDIR\snipaste.exe"
-        CreateShortcut "$SMPROGRAMS\${START_MENU_FOLDER}\卸载 snipaste.lnk" "$INSTDIR\Uninstall.exe"
+        CreateShortcut "$SMPROGRAMS\${START_MENU_FOLDER}\Snipaste.lnk" "$INSTDIR\Snipaste.exe"
+        CreateShortcut "$SMPROGRAMS\${START_MENU_FOLDER}\卸载 Snipaste.lnk" "$INSTDIR\Uninstall.exe"
         WriteRegStr SHCTX "${APP_KEY}" "InstallDir" "$INSTDIR"
         WriteRegStr SHCTX "${UNINSTALL_KEY}" "DisplayName" "Snipaste (Open Source)"
         WriteRegStr SHCTX "${UNINSTALL_KEY}" "DisplayVersion" "${VERSION}"
-        WriteRegStr SHCTX "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\snipaste.exe"
+        WriteRegStr SHCTX "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\Snipaste.exe"
         WriteRegStr SHCTX "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
         WriteRegStr SHCTX "${UNINSTALL_KEY}" "UninstallString" '$\"$INSTDIR\Uninstall.exe$\"'
         WriteRegStr SHCTX "${UNINSTALL_KEY}" "QuietUninstallString" '$\"$INSTDIR\Uninstall.exe$\" /S'
@@ -152,8 +152,8 @@ Section "Uninstall"
     RMDir "$INSTDIR"
     ReadRegStr $0 SHCTX "${APP_KEY}" "InstallDir"
     ${If} $0 == $INSTDIR
-        Delete "$SMPROGRAMS\${START_MENU_FOLDER}\snipaste.lnk"
-        Delete "$SMPROGRAMS\${START_MENU_FOLDER}\卸载 snipaste.lnk"
+        Delete "$SMPROGRAMS\${START_MENU_FOLDER}\Snipaste.lnk"
+        Delete "$SMPROGRAMS\${START_MENU_FOLDER}\卸载 Snipaste.lnk"
         RMDir "$SMPROGRAMS\${START_MENU_FOLDER}"
         DeleteRegKey SHCTX "${APP_KEY}"
         DeleteRegKey SHCTX "${UNINSTALL_KEY}"

@@ -287,10 +287,11 @@ void SnipOverlay::resizeEvent(QResizeEvent *event)
         m_selectionBorder->setGeometry(rect());
     if (m_ocrOverlay)
         m_ocrOverlay->setGeometry(rect());
-    if (m_aiLayer)
+    if (m_dialogLayer)
     {
-        m_aiLayer->setGeometry(rect());
-        m_aiDialog->placeNear(m_selection, rect());
+        m_dialogLayer->setGeometry(rect());
+        if (m_aiDialog)
+            m_aiDialog->placeNear(m_selection, rect());
     }
 }
 
@@ -775,7 +776,7 @@ void SnipOverlay::paintEvent(QPaintEvent *event)
     if ((m_showCrosshair || (m_showMagnifierGuides && !m_disableGuides)) && !m_selectionConfirmed &&
         rect().contains(m_cursorPosition))
         drawMagnifierGuides(painter);
-    if (m_showShortcutHints && !m_dragging && !m_transformingSelection && !m_aiLayer &&
+    if (m_showShortcutHints && !m_dragging && !m_transformingSelection && !m_dialogLayer &&
         event->region().intersects(shortcutHintsRect()))
         drawShortcutHints(painter);
     // Qt repaints translucent children along with their parent. Requesting
@@ -1033,10 +1034,15 @@ void SnipOverlay::mouseDoubleClickEvent(QMouseEvent *event)
 
 void SnipOverlay::keyPressEvent(QKeyEvent *event)
 {
-    if (m_aiDialog)
+    if (m_dialogLayer)
     {
         if (event->key() == Qt::Key_Escape)
-            m_aiDialog->close();
+        {
+            if (m_aiDialog)
+                m_aiDialog->close();
+            else
+                closeDialogLayer();
+        }
         event->accept();
         return;
     }
@@ -1643,8 +1649,11 @@ void SnipOverlay::releaseCaptureResources()
     saveAnnotationPreferences();
     invalidateTargetDetection();
     setHoverSelection({}, false);
-    delete m_aiLayer;
-    m_aiLayer = nullptr;
+    auto *layer = m_dialogLayer;
+    m_dialogLayer = nullptr;
+    if (layer)
+        layer->hide();
+    delete layer;
     m_aiDialog = nullptr;
     clearOcrOverlay();
     if (m_annotationOptions)
@@ -1692,11 +1701,11 @@ void SnipOverlay::updateToolbarGeometry()
 {
     if (!m_toolbar)
         return;
-    if (m_aiLayer)
+    if (m_dialogLayer)
     {
         m_toolbar->hide();
         m_sizeToolbar->hide();
-        m_aiLayer->raise();
+        m_dialogLayer->raise();
         return;
     }
     if (m_ocrOverlay) {

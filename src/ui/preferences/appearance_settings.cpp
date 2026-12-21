@@ -4,7 +4,6 @@
 #include <QApplication>
 #include <QFont>
 #include <QPalette>
-#include <QStyle>
 
 namespace snipaste::ui {
 
@@ -29,7 +28,19 @@ void applyApplicationAppearance(const core::ConfigStore &config)
     const QString savedFont = config.value(QStringLiteral("interface/font")).toString();
     if (!savedFont.isEmpty()) font.fromString(savedFont);
     QApplication::setFont(font);
-    QPalette palette = QApplication::style()->standardPalette();
+    // Leave unspecified roles to the platform. QStyle::standardPalette() uses classic Windows colors.
+    QPalette palette;
+    if (config.value(QStringLiteral("interface/theme")).toString() == QStringLiteral("深色")) {
+        palette.setColor(QPalette::Window, QColor(45, 45, 48));
+        palette.setColor(QPalette::WindowText, QColor(235, 235, 235));
+        palette.setColor(QPalette::Base, QColor(30, 30, 30));
+        palette.setColor(QPalette::AlternateBase, QColor(45, 45, 48));
+        palette.setColor(QPalette::Text, QColor(235, 235, 235));
+        palette.setColor(QPalette::Button, QColor(60, 60, 64));
+        palette.setColor(QPalette::ButtonText, QColor(235, 235, 235));
+        palette.setColor(QPalette::Highlight, QColor(42, 130, 218));
+        palette.setColor(QPalette::HighlightedText, Qt::white);
+    }
     if (!config.value(QStringLiteral("interface/followSystemColor"), false).toBool()) {
         const QColor color(config.value(QStringLiteral("interface/accentColor"), QStringLiteral("#2889ed")).toString());
         if (color.isValid()) {
@@ -41,9 +52,7 @@ void applyApplicationAppearance(const core::ConfigStore &config)
     // Keep ordinary action menus consistent across paste windows, capture
     // commands, and OCR context actions.  Menu-specific icon pickers can
     // still override these rules with their own fixed layouts.
-    if (auto *app = qobject_cast<QApplication *>(QApplication::instance()))
-    {
-        const QString menuStyleSheet = QStringLiteral(
+    const QString menuStyle = QStringLiteral(
         "QMenu { background: #ffffff; color: #202124; border: 1px solid #d5dce5; "
         "border-radius: 8px; padding: 4px 0; font-family: 'Microsoft YaHei UI'; font-size: 9pt; }"
         "QMenu::item { padding: 5px 28px 5px 12px; margin: 1px 4px; border-radius: 4px; }"
@@ -52,9 +61,9 @@ void applyApplicationAppearance(const core::ConfigStore &config)
         "QMenu::separator { height: 1px; background: #e1e6ed; margin: 4px 8px; }"
         "QMenu::right-arrow { image: none; border: 4px solid transparent; "
         "border-left-color: #687078; width: 0; height: 0; margin-right: 4px; }");
-        if (app->styleSheet() != menuStyleSheet)
-            app->setStyleSheet(menuStyleSheet);
-    }
+    // Applying translation preferences must not repolish every open or closing window.
+    if (auto *app = qobject_cast<QApplication *>(QApplication::instance()); app && app->styleSheet() != menuStyle)
+        app->setStyleSheet(menuStyle);
     QApplication::setWindowIcon(applicationIcon());
 }
 

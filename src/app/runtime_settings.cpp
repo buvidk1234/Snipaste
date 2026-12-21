@@ -6,7 +6,6 @@
 #include "ui/preferences/appearance_settings.h"
 #include <QApplication>
 #include <QRegularExpression>
-#include <QStyle>
 
 namespace snipaste::app
 {
@@ -40,24 +39,6 @@ QStringList configuredProcessList(const snipaste::core::ConfigStore &config, con
         entry = entry.trimmed();
     entries.removeAll(QString());
     return entries;
-}
-
-void applyConfiguredTheme(const QString &theme)
-{
-    QPalette palette = QApplication::style()->standardPalette();
-    if (theme == QStringLiteral("深色"))
-    {
-        palette.setColor(QPalette::Window, QColor(45, 45, 48));
-        palette.setColor(QPalette::WindowText, QColor(235, 235, 235));
-        palette.setColor(QPalette::Base, QColor(30, 30, 30));
-        palette.setColor(QPalette::AlternateBase, QColor(45, 45, 48));
-        palette.setColor(QPalette::Text, QColor(235, 235, 235));
-        palette.setColor(QPalette::Button, QColor(60, 60, 64));
-        palette.setColor(QPalette::ButtonText, QColor(235, 235, 235));
-        palette.setColor(QPalette::Highlight, QColor(42, 130, 218));
-        palette.setColor(QPalette::HighlightedText, Qt::white);
-    }
-    QApplication::setPalette(palette);
 }
 
 qreal configuredPasteOpacity(const snipaste::core::ConfigStore &config)
@@ -157,8 +138,6 @@ void applyApplicationSettings(const core::ConfigStore &config)
         config.value(QStringLiteral("output/clipboardWindowsBitmap"), true).toBool(),
         config.value(QStringLiteral("output/clipboardScreenshot"), true).toBool(),
         config.value(QStringLiteral("output/clipboardPaste"), false).toBool());
-    applyConfiguredTheme(
-        config.value(QStringLiteral("interface/theme"), QStringLiteral("跟随系统")).toString());
     snipaste::ui::applyApplicationAppearance(config);
     applyConfiguredProcessPriority(config);
     QApplication::setDoubleClickInterval(

@@ -80,8 +80,9 @@ void SnipOverlay::createToolbar()
     };
     addToolbarShadow(m_toolbar);
 
-    const qreal compact = qMin<qreal>(1, qMax<qreal>(0, (width() - 40) / 576.0));
-    const int buttonSize = qMax(16, int(28 * compact));
+    if (width() < 480)
+        row->setSpacing(0);
+    const int buttonSize = captureToolbarButtonSize(width());
     const auto button = [row, actions, buttonSize](CaptureIcon icon, const QString &name, const QString &tip) {
         auto *b = new QToolButton(actions);
         b->setObjectName(name);
@@ -248,14 +249,22 @@ void SnipOverlay::createToolbar()
     separator();
     connect(button(CaptureIcon::Ocr, QStringLiteral("文字识别"), QStringLiteral("识别选区文字")),
             &QToolButton::clicked, this, &SnipOverlay::ocrSelection);
+    const auto selectionImage = [this] {
+        if (m_canvas)
+            m_canvas->finishTextInput();
+        return m_canvas ? m_canvas->renderedImage() : m_background.copy(imageSelection());
+    };
+    connect(button(CaptureIcon::Translate, QStringLiteral("截图翻译"), QStringLiteral("翻译选区内容")),
+            &QToolButton::clicked, this, [this, selectionImage] {
+                const auto image = selectionImage();
+                if (!image.isNull())
+                    emit translationRequested(image);
+            });
     connect(button(CaptureIcon::Ai, QStringLiteral("AI"), QStringLiteral("与 AI 聊聊这张截图")),
-            &QToolButton::clicked, this, [this] {
-                if (m_canvas)
-                    m_canvas->finishTextInput();
-                const QImage image = m_canvas ? m_canvas->renderedImage() : m_background.copy(imageSelection());
-                if (image.isNull())
-                    return;
-                emit aiRequested(image);
+            &QToolButton::clicked, this, [this, selectionImage] {
+                const auto image = selectionImage();
+                if (!image.isNull())
+                    emit aiRequested(image);
             });
     auto *scrollCapture = button(CaptureIcon::Scroll, QStringLiteral("滚动截图"),
                                  QStringLiteral("滚动截图：手动滚动后采集当前视口"));

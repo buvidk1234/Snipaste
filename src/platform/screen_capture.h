@@ -6,6 +6,10 @@ class QScreen;
 
 namespace snipaste::platform {
 
+#ifdef Q_OS_WIN
+QImage captureNativeRect(const QRect &rect);
+#endif
+
 // Capture one monitor at its native pixel size.  Windows uses a small GDI
 // DIBSection so the hotkey path avoids QPixmap allocation and conversion;
 // other platforms retain Qt's screen capture implementation.

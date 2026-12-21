@@ -41,11 +41,22 @@ void AiClient::cancel()
 
 void AiClient::send(const QString &question, bool includeScreenshot)
 {
+    post(question, includeScreenshot, {}, true);
+}
+
+void AiClient::sendSingle(const QString &instructions, const QString &text, bool includeScreenshot)
+{
+    post(text, includeScreenshot, instructions, false);
+}
+
+void AiClient::post(const QString &question, bool includeScreenshot, const QString &instructions,
+                    bool conversation)
+{
     if (isBusy() || question.trimmed().isEmpty())
         return;
     if (m_settings.apiKey.isEmpty() || m_settings.model.isEmpty())
     {
-        emit failed(QStringLiteral("请先在「首选项 → AI」中填写 API Key 和支持图片输入的模型。"));
+        emit failed(QStringLiteral("请先在「首选项 → AI」中填写 API Key 和模型。"));
         return;
     }
     QUrl url(m_settings.baseUrl);
@@ -64,7 +75,7 @@ void AiClient::send(const QString &question, bool includeScreenshot)
 
     QJsonArray content{QJsonObject{{QStringLiteral("type"), QStringLiteral("input_text")},
                                  {QStringLiteral("text"), question.trimmed()}}};
-    const bool attachScreenshot = includeScreenshot && m_history.isEmpty();
+    const bool attachScreenshot = includeScreenshot && (!conversation || m_history.isEmpty());
     if (attachScreenshot)
     {
         QByteArray png;
@@ -78,24 +89,27 @@ void AiClient::send(const QString &question, bool includeScreenshot)
             {QStringLiteral("type"), QStringLiteral("input_image")},
             {QStringLiteral("image_url"), QStringLiteral("data:image/png;base64,") + QString::fromLatin1(png.toBase64())}});
     }
-    QJsonArray input = m_history;
+    QJsonArray input = conversation ? m_history : QJsonArray{};
     input.append(QJsonObject{{QStringLiteral("role"), QStringLiteral("user")},
                              {QStringLiteral("content"), content}});
     QJsonObject body{{QStringLiteral("model"), m_settings.model},
                      {QStringLiteral("input"), input},
-                     {QStringLiteral("store"), false},
-                     {QStringLiteral("include"), QJsonArray{QStringLiteral("reasoning.encrypted_content")}}};
-    if (includeScreenshot || !m_history.isEmpty())
+                     {QStringLiteral("store"), false}};
+    if (conversation)
+        body.insert(QStringLiteral("include"), QJsonArray{QStringLiteral("reasoning.encrypted_content")});
+    else
+        body.insert(QStringLiteral("instructions"), instructions);
+    if (conversation && (includeScreenshot || !m_history.isEmpty()))
         body.insert(QStringLiteral("tools"), QJsonArray{QJsonObject{
             {QStringLiteral("type"), QStringLiteral("image_generation")}}});
     QNetworkRequest request(url);
     request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
     request.setRawHeader("Authorization", "Bearer " + m_settings.apiKey.toUtf8());
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
-    request.setTransferTimeout(300000);
+    request.setTransferTimeout(conversation ? 300000 : 30000);
     auto *reply = m_network.post(request, QJsonDocument(body).toJson(QJsonDocument::Compact));
     m_reply = reply;
-    connect(reply, &QNetworkReply::finished, this, [this, reply, input] {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, input, conversation] {
         m_reply.clear();
         reply->deleteLater();
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
@@ -103,7 +117,8 @@ void AiClient::send(const QString &question, bool includeScreenshot)
         {
             QString error;
             if (status == 400)
-                error = QStringLiteral("请求被服务拒绝，请确认接口和模型支持 Responses API 及图片生成工具。");
+                error = conversation ? QStringLiteral("请求被服务拒绝，请确认接口和模型支持 Responses API 及图片生成工具。")
+                                     : QStringLiteral("请求被拒绝，请检查模型和输入类型是否受支持。");
             else if (status == 401 || status == 403)
                 error = QStringLiteral("认证失败，请检查 API Key 和模型访问权限。");
             else if (status == 429)
@@ -134,7 +149,7 @@ void AiClient::send(const QString &question, bool includeScreenshot)
         for (const auto &item : output)
         {
             const auto message = item.toObject();
-            if (message.value(QStringLiteral("type")) == QStringLiteral("image_generation_call"))
+            if (conversation && message.value(QStringLiteral("type")) == QStringLiteral("image_generation_call"))
             {
                 const QString imageState = message.value(QStringLiteral("status")).toString();
                 if (!imageState.isEmpty() && imageState != QStringLiteral("completed"))
@@ -159,7 +174,7 @@ void AiClient::send(const QString &question, bool includeScreenshot)
                 const auto value = part.toObject();
                 if (value.value(QStringLiteral("type")) == QStringLiteral("output_text"))
                     texts.append(value.value(QStringLiteral("text")).toString());
-                else if (value.value(QStringLiteral("type")) == QStringLiteral("refusal"))
+                else if (conversation && value.value(QStringLiteral("type")) == QStringLiteral("refusal"))
                     texts.append(value.value(QStringLiteral("refusal")).toString());
             }
         }
@@ -169,10 +184,13 @@ void AiClient::send(const QString &question, bool includeScreenshot)
             emit failed(QStringLiteral("AI 没有返回文字或图片，请检查模型及接口支持。"));
             return;
         }
-        m_history = input;
-        // Replay the complete output, including encrypted reasoning, on follow-up turns.
-        for (const auto &item : output)
-            m_history.append(item);
+        if (conversation)
+        {
+            m_history = input;
+            // Replay the complete output, including encrypted reasoning, on follow-up turns.
+            for (const auto &item : output)
+                m_history.append(item);
+        }
         emit answered(text, images);
     });
 }

@@ -8,6 +8,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$appExe = 'Snipaste.exe'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 if ($Manifest) {
     $settings = Get-Content -LiteralPath $Manifest -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -16,7 +17,7 @@ if ($Manifest) {
     try {
         $destinationPath = [IO.Path]::GetFullPath($Destination)
         if ($destinationPath -eq [IO.Path]::GetPathRoot($destinationPath)) { throw 'Choose an application folder.' }
-        $executable = Join-Path $destinationPath 'snipaste.exe'
+        $executable = Join-Path $destinationPath $appExe
         $running = @(Get-Process snipaste -ErrorAction SilentlyContinue | Where-Object { $_.Path -ieq $executable })
         if ($running.Count -gt 0) {
             Start-Process -FilePath $executable -ArgumentList 'app.quit' -WindowStyle Hidden -Wait
@@ -61,7 +62,7 @@ try {
         -not $archive.StartsWith($taskRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase) -or
         $destination -eq [IO.Path]::GetPathRoot($destination) -or
         (-not $settings.newInstall -and
-         -not (Test-Path -LiteralPath (Join-Path $destination 'snipaste.exe') -PathType Leaf))) {
+         -not (Test-Path -LiteralPath (Join-Path $destination $appExe) -PathType Leaf))) {
         throw 'Invalid update paths.'
     }
     $sha256 = [Security.Cryptography.SHA256]::Create()
@@ -96,7 +97,7 @@ try {
             $zip.Dispose()
         }
         [IO.Compression.ZipFile]::ExtractToDirectory($archive, $staging)
-        if (-not (Test-Path -LiteralPath (Join-Path $staging 'snipaste.exe') -PathType Leaf) -or
+        if (-not (Test-Path -LiteralPath (Join-Path $staging $appExe) -PathType Leaf) -or
             -not (Test-Path -LiteralPath (Join-Path $staging 'Qt6Core.dll') -PathType Leaf)) {
             throw 'The update archive is not a Windows portable package.'
         }
@@ -147,6 +148,11 @@ try {
             New-Item -ItemType Directory -Path ([IO.Path]::GetDirectoryName($target)) -Force | Out-Null
             Copy-Item -LiteralPath $file.FullName -Destination $target -Force
         }
+        # Overwriting a legacy snipaste.exe preserves its original casing on Windows.
+        $installed = Get-ChildItem -LiteralPath $destination -Filter $appExe -File
+        if ($installed.Name -cne $appExe) {
+            Rename-Item -LiteralPath $installed.FullName -NewName $appExe
+        }
     }
     $success = $true
     Write-Status 'installed'
@@ -162,9 +168,9 @@ try {
     Write-Status 'failed' $problem
 }
 
-if ($settings.restart -and (Test-Path -LiteralPath (Join-Path $destination 'snipaste.exe'))) {
+if ($settings.restart -and (Test-Path -LiteralPath (Join-Path $destination $appExe))) {
     $start = New-Object Diagnostics.ProcessStartInfo
-    $start.FileName = Join-Path $destination 'snipaste.exe'
+    $start.FileName = Join-Path $destination $appExe
     $start.WorkingDirectory = $destination
     $start.UseShellExecute = $false
     $start.EnvironmentVariables.Remove('QT_PLUGIN_PATH')

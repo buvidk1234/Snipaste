@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.28)
 
 project(snipaste
-    VERSION 0.1.8
+    VERSION 0.1.9
     DESCRIPTION "Open source screenshot, pin and annotation tool"
     LANGUAGES CXX
 )
@@ -86,7 +86,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
-find_package(Qt6 6.12 REQUIRED COMPONENTS Core Gui Widgets Svg Network Concurrent PrintSupport)
+find_package(Qt6 6.12 REQUIRED COMPONENTS Core Gui Widgets Svg Network Concurrent PrintSupport Sql)
 
 set(SNIPASTE_CORE_SOURCES
     src/core/ai/ai_client.cpp
@@ -107,14 +107,19 @@ set(SNIPASTE_CORE_SOURCES
     src/core/recognition/barcode_service.cpp
     src/core/update/release_info.cpp
     src/core/update/github_update_client.cpp
+    src/core/translation/translation_provider.cpp
+    src/core/translation/wordbook_repository.cpp
 )
 
 set(SNIPASTE_PLATFORM_SOURCES
+    src/platform/speech.cpp
     src/platform/startup_integration.cpp
     src/platform/desktop_integration.cpp
     ${SNIPASTE_NATIVE_PLATFORM_SOURCES}
     src/platform/screen_capture.cpp
     src/platform/windows/single_instance.cpp
+    src/platform/windows/selection_monitor.cpp
+    src/platform/windows/selection_copy.cpp
 )
 
 set(SNIPASTE_UI_SOURCES
@@ -163,6 +168,7 @@ set(SNIPASTE_UI_SOURCES
     src/ui/preferences/preferences_about.cpp
     src/ui/preferences/preferences_appearance.cpp
     src/ui/preferences/preferences_capture.cpp
+    src/ui/preferences/preferences_translation.cpp
     src/ui/preferences/appearance_settings.cpp
     src/ui/snip/snip_overlay.cpp
     src/ui/snip/capture_target_worker.cpp
@@ -178,6 +184,9 @@ set(SNIPASTE_UI_SOURCES
     src/ui/snip/scroll_capture_preview.cpp
     src/ui/snip/snip_scroll_capture.cpp
     src/ui/tray/tray_controller.cpp
+    src/ui/translation/pronunciation_row.cpp
+    src/ui/translation/translation_popup.cpp
+    src/ui/wordbook/wordbook_dialog.cpp
     src/ui/update/update_controller.cpp
     src/ui/update/update_installer.cpp
 )
@@ -198,6 +207,7 @@ set(SNIPASTE_APP_HEADERS
     src/app/screenshot_output.h
     src/app/external_command.h
     src/app/runtime_settings.h
+    src/app/translation_controller.h
     src/app/logging.h
 )
 
@@ -220,11 +230,14 @@ set(SNIPASTE_CORE_HEADERS
     src/core/recognition/barcode_service.h
     src/core/update/release_info.h
     src/core/update/github_update_client.h
+    src/core/translation/translation_provider.h
+    src/core/translation/wordbook_repository.h
     src/core/annotation/annotation_types.h
     src/core/annotation/annotation_document.h
 )
 
 set(SNIPASTE_PLATFORM_HEADERS
+    src/platform/speech.h
     src/platform/startup_integration.h
     src/platform/desktop_integration.h
     src/platform/windows/global_hotkey.h
@@ -234,6 +247,7 @@ set(SNIPASTE_PLATFORM_HEADERS
     src/platform/windows/single_instance.h
     src/platform/keyboard.h
     src/platform/screen_capture.h
+    src/platform/windows/selection_monitor.h
 )
 
 set(SNIPASTE_UI_HEADERS
@@ -266,6 +280,9 @@ set(SNIPASTE_UI_HEADERS
     src/ui/tray/tray_controller.h
     src/ui/update/update_controller.h
     src/ui/update/update_installer.h
+    src/ui/translation/pronunciation_row.h
+    src/ui/translation/translation_popup.h
+    src/ui/wordbook/wordbook_dialog.h
     src/ui/annotation/annotation_canvas.h
     src/ui/annotation/annotation_selection_geometry.h
     src/ui/annotation/annotation_renderer.h
@@ -294,6 +311,7 @@ set(SNIPASTE_APP_SOURCES
     src/app/screenshot_output.cpp
     src/app/external_command.cpp
     src/app/runtime_settings.cpp
+    src/app/translation_controller.cpp
     src/app/logging.cpp
 )
 
@@ -319,17 +337,18 @@ qt_add_library(snipaste_core STATIC
     ${SNIPASTE_CORE_HEADERS}
 )
 target_include_directories(snipaste_core PUBLIC src)
-target_link_libraries(snipaste_core PUBLIC Qt6::Core Qt6::Gui Qt6::Network)
+target_link_libraries(snipaste_core PUBLIC Qt6::Core Qt6::Gui Qt6::Network Qt6::Sql)
 
 qt_add_library(snipaste_platform STATIC
     ${SNIPASTE_PLATFORM_SOURCES}
     ${SNIPASTE_PLATFORM_HEADERS}
 )
 target_include_directories(snipaste_platform PUBLIC src)
-target_link_libraries(snipaste_platform PUBLIC Qt6::Core Qt6::Gui Qt6::Network)
+target_link_libraries(snipaste_platform PUBLIC Qt6::Core Qt6::Gui Qt6::Network Qt6::Concurrent)
 if(WIN32)
+    target_link_libraries(snipaste_platform PRIVATE snipaste_core)
     target_link_libraries(snipaste_platform PUBLIC
-        user32 oleacc ole32 dwmapi uiautomationcore windowsapp d3d11 dxgi)
+        user32 oleacc ole32 dwmapi uiautomationcore windowsapp d3d11 dxgi sapi)
 endif()
 if(APPLE)
     target_link_libraries(snipaste_platform PUBLIC ${SNIPASTE_MAC_FRAMEWORKS})
@@ -347,6 +366,7 @@ qt_add_resources(snipaste_ui "app_icon"
     FILES resources/snipaste.svg
           resources/preferences-arrow-down.svg
           resources/preferences-arrow-up.svg
+          resources/translation-copy.svg
 )
 qt_add_resources(snipaste_ui "update_scripts"
     PREFIX "/update"
@@ -378,7 +398,7 @@ qt_add_executable(snipaste src/app/main.cpp)
 if(WIN32)
     # This is a tray application. Do not create a console window when launched
     # by double-clicking the executable in Explorer.
-    set_target_properties(snipaste PROPERTIES WIN32_EXECUTABLE TRUE)
+    set_target_properties(snipaste PROPERTIES WIN32_EXECUTABLE TRUE OUTPUT_NAME Snipaste)
     enable_language(RC)
     configure_file(resources/windows/version.rc.in snipaste-version.rc @ONLY)
     target_sources(snipaste PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/snipaste-version.rc")
@@ -653,6 +673,15 @@ if(BUILD_TESTING)
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SNIPASTE_TEST_ARTIFACTS=${CMAKE_CURRENT_BINARY_DIR}/qa"
         ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
         TIMEOUT 45)
+
+    qt_add_executable(snipaste_translation_tests tests/translation_test.cpp)
+    target_link_libraries(snipaste_translation_tests PRIVATE snipaste_app Qt6::Test)
+    snipaste_apply_compile_options(snipaste_translation_tests)
+    add_test(NAME translation COMMAND snipaste_translation_tests)
+    set_tests_properties(translation PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
+        TIMEOUT 30)
 
     qt_add_executable(snipaste_application_tests tests/application_controller_test.cpp)
     target_link_libraries(snipaste_application_tests PRIVATE snipaste_app Qt6::Test)

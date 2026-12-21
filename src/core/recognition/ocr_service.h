@@ -20,6 +20,7 @@ struct OcrResult {
     QString text;
     QString error;
     QVector<OcrTextBox> boxes{};
+    QString textAt(QPointF point, qreal selectionWidth = 0) const;
 };
 
 class OcrService final
@@ -32,6 +33,9 @@ public:
                                const QString &engine = QString(),
                                const QString &language = QString());
     static OcrResult parseTesseractTsv(const QByteArray &data);
+#ifdef Q_OS_WIN
+    static OcrResult recognizeScreenText(const QImage &image);
+#endif
 };
 
 } // namespace snipaste::core

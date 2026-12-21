@@ -43,6 +43,7 @@ class ScrollCapturePanel;
 class ScrollCapturePreview;
 class OcrOverlay;
 class AiDialog;
+class TranslationPopup;
 class CaptureTargetWorker;
 
 class SnipOverlay final : public QWidget
@@ -68,6 +69,7 @@ class SnipOverlay final : public QWidget
     void captureSelectionImmediately();
     void startScrollCapture();
     void showAiDialog(AiDialog *dialog);
+    void showTranslationPopup(TranslationPopup *popup);
     // The global paste command uses the current selection while this
     // capture session is open, before it has entered clipboard/history.
     bool pasteSelection(bool closeAfter = true);
@@ -175,6 +177,7 @@ class SnipOverlay final : public QWidget
     void pasteRequested(const QImage &image);
     void annotateRequested(const QImage &image);
     void ocrRequested(const QImage &image);
+    void translationRequested(const QImage &image);
     void aiRequested(const QImage &image);
     void ocrCompleted();
     void barcodeRequested(const QImage &image);
@@ -354,7 +357,9 @@ class SnipOverlay final : public QWidget
     AnnotationCanvas *m_canvas = nullptr;
     AnnotationCanvas *m_preparedCanvas = nullptr;
     OcrOverlay *m_ocrOverlay = nullptr;
-    QWidget *m_aiLayer = nullptr;
+    bool openDialogLayer(QWidget *dialog);
+    void closeDialogLayer();
+    QWidget *m_dialogLayer = nullptr;
     AiDialog *m_aiDialog = nullptr;
     QString m_ocrEngine;
     QString m_ocrLanguage;

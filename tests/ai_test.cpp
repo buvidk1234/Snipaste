@@ -1,4 +1,8 @@
 #include "app/application_controller.h"
+#include "app/translation_controller.h"
+#include "core/command/command_registry.h"
+#include "ui/wordbook/wordbook_dialog.h"
+#include <QListWidget>
 #include "core/ai/ai_conversation_store.h"
 #include "core/ai/ai_client.h"
 #include "core/config/config_store.h"
@@ -7,6 +11,8 @@
 #include "ui/annotation/annotation_canvas.h"
 #include "ui/preferences/preferences_dialog.h"
 #include "ui/snip/snip_overlay.h"
+#include "ui/translation/translation_popup.h"
+#include <QTextEdit>
 
 #include <QApplication>
 #include <QAction>
@@ -199,6 +205,34 @@ class AiTest final : public QObject
         QCOMPARE(followup.at(2).toObject().value(QStringLiteral("role")).toString(), QStringLiteral("assistant"));
         QCOMPARE(followup.last().toObject().value(QStringLiteral("content")).toArray().size(), 1);
         QCOMPARE(answers.last().first().toString(), QStringLiteral("这是一张截图。"));
+    }
+
+    void singleRequestsIgnoreConversationAndTools()
+    {
+        ResponsesServer server;
+        core::AiClient client(server.settings(), sourceImage());
+        const QJsonArray history{QJsonObject{{"role", "user"}, {"content", "unrelated history"}}};
+        client.restoreConversation(history);
+        QSignalSpy answers(&client, &core::AiClient::answered);
+        for (const bool withImage : {false, true})
+        {
+            client.sendSingle("translate", "sample", withImage);
+            QTRY_COMPARE(answers.size(), 1);
+            answers.clear();
+            const auto body = server.requests.last();
+            QVERIFY(!body.contains("tools"));
+            QVERIFY(!body.contains("include"));
+            QVERIFY(!body.value("store").toBool(true));
+            QCOMPARE(body.value("instructions").toString(), "translate");
+            const auto input = body.value("input").toArray();
+            QCOMPARE(input.size(), 1);
+            const auto content = input.first().toObject().value("content").toArray();
+            QCOMPARE(content.size(), withImage ? 2 : 1);
+            QCOMPARE(content.first().toObject().value("text").toString(), "sample");
+            if (withImage)
+                QCOMPARE(content.last().toObject().value("type").toString(), "input_image");
+            QCOMPARE(client.conversation(), history);
+        }
     }
 
     void testConnectionSendsPlainText()
@@ -548,6 +582,136 @@ class AiTest final : public QObject
         QTest::keyClick(question, Qt::Key_Return);
         QTRY_COMPARE(server.requests.size(), 1);
         QVERIFY(dialog.findChild<QLabel *>(QStringLiteral("aiUserMessage"))->text().contains(QStringLiteral("是什么？")));
+    }
+
+    void wordbookExplanationIsOnDemand()
+    {
+        ResponsesServer server;
+        QTemporaryDir directory;
+        core::ConfigStore config(directory.filePath("config.ini"));
+        const auto settings = server.settings();
+        config.setValue("ai/apiKey", settings.apiKey);
+        config.setValue("ai/baseUrl", settings.baseUrl);
+        config.setValue("ai/model", settings.model);
+        config.setValue("translation/model", "text-only");
+        core::WordbookRepository repo(directory.filePath("translation.sqlite3"));
+        QVERIFY(repo.upsert({{}, "capture", "捕获"}));
+        core::CommandRegistry commands;
+        app::TranslationController controller(config, commands);
+        QVERIFY(commands.execute("translation.wordbook"));
+        ui::WordbookDialog *book = nullptr;
+        for (auto *widget : QApplication::topLevelWidgets())
+            if (auto *candidate = qobject_cast<ui::WordbookDialog *>(widget); candidate && candidate->isVisible())
+                book = candidate;
+        QVERIFY(book);
+        auto *list = book->findChild<QListWidget *>();
+        QVERIFY(list && list->count() == 2);
+        list->itemClicked(list->item(1));
+        auto *button = list->findChild<QPushButton *>("wordbookExplain");
+        auto *detail = list->findChild<QTextEdit *>("wordbookExplanation");
+        QVERIFY(button && detail && !detail->isVisible());
+        QVERIFY(server.requests.isEmpty());
+        server.response = answer("capture 在截图工具中指截取屏幕内容。");
+        button->click();
+        QTRY_COMPARE(detail->toPlainText(), "capture 在截图工具中指截取屏幕内容。");
+        QCOMPARE(server.requests.size(), 1);
+        const auto request = server.requests.first();
+        QCOMPARE(request.value("model").toString(), "text-only");
+        QVERIFY(!request.contains("tools"));
+        QVERIFY(!QJsonDocument(request).toJson().contains("input_image"));
+        QVERIFY(QJsonDocument(request).toJson().contains("capture"));
+        QTRY_VERIFY(detail->geometry().bottom() < button->y());
+        saveArtifact(*book, "translation-wordbook.png");
+        button->click();
+        QVERIFY(!detail->isVisible());
+        button->click();
+        QVERIFY(detail->isVisible() && button->isEnabled());
+        QCOMPARE(server.requests.size(), 1);
+        book->close();
+        QCOMPARE(list->count(), 2);
+        QCOMPARE(repo.entries().first().translatedText, "捕获");
+    }
+
+    void screenshotTranslationAndExplanationPreserveSelection()
+    {
+        ResponsesServer server;
+        QTemporaryDir directory;
+        core::ConfigStore config(directory.filePath(QStringLiteral("config.ini")));
+        const auto settings = server.settings();
+        config.setValue(QStringLiteral("ai/apiKey"), settings.apiKey);
+        config.setValue(QStringLiteral("ai/baseUrl"), settings.baseUrl);
+        config.setValue(QStringLiteral("ai/model"), settings.model);
+        config.setValue(QStringLiteral("ai/saveConversations"), false);
+        config.setValue(QStringLiteral("general/history_dir"), directory.filePath(QStringLiteral("history")));
+        config.setValue(QStringLiteral("capture/autoSave"), false);
+        config.setValue(QStringLiteral("capture/autoDetectWindow"), false);
+        config.setValue(QStringLiteral("capture/autoDetectElements"), false);
+        config.setValue(QStringLiteral("capture/soundEnabled"), false);
+        config.setValue(QStringLiteral("update/checkAtStartup"), false);
+        for (const char *name : {"snip", "copy", "paste", "custom", "toggleImages", "switchGroup", "clickThrough"})
+            config.setValue(QStringLiteral("hotkeys/") + QString::fromLatin1(name), QString());
+        config.setValue("translation/enabled", false);
+        config.setValue("translation/provider", "ai");
+        config.setValue("translation/model", "text-only");
+        server.response = answer(R"({"source":"This method is deprecated.","translation":"此方法已弃用。"})");
+        platform::SingleInstance instance;
+        app::ApplicationController controller(*static_cast<QApplication *>(qApp), config, instance);
+        QVERIFY(controller.dispatchArguments({QStringLiteral("snip")}, false));
+        ui::SnipOverlay *overlay = nullptr;
+        for (auto *widget : QApplication::topLevelWidgets())
+            if (auto *candidate = qobject_cast<ui::SnipOverlay *>(widget); candidate && candidate->isVisible())
+                overlay = candidate;
+        QVERIFY(overlay);
+        QTest::mousePress(overlay, Qt::LeftButton, Qt::NoModifier, QPoint(30, 30));
+        QTest::mouseRelease(overlay, Qt::LeftButton, Qt::NoModifier, QPoint(270, 170));
+        const QRect selection = overlay->captureGeometry().region;
+        auto *button = overlay->findChild<QToolButton *>("截图翻译");
+        QVERIFY(button && !button->icon().isNull());
+        QSignalSpy outputs(overlay, &ui::SnipOverlay::screenshotCaptured);
+        QTest::mouseClick(button, Qt::LeftButton);
+        QPointer<ui::TranslationPopup> popup = overlay->findChild<ui::TranslationPopup *>();
+        QVERIFY(popup && popup->isVisible());
+        auto *result = popup->findChild<QTextEdit *>("translationResult");
+        auto *original = popup->findChild<QTextEdit *>("translationOriginal");
+        QTRY_COMPARE(result->toPlainText(), "此方法已弃用。");
+        QCOMPARE(original->toPlainText(), "This method is deprecated.");
+        QCOMPARE(server.requests.size(), 1);
+        const auto imageRequest = server.requests.first();
+        QCOMPARE(imageRequest.value("model").toString(), settings.model);
+        QVERIFY(!imageRequest.contains("tools"));
+        QVERIFY(QJsonDocument(imageRequest).toJson().contains("input_image"));
+        auto *explain = popup->findChild<QToolButton *>("translationExplain");
+        auto *detail = popup->findChild<QTextEdit *>("translationExplanation");
+        QVERIFY(explain->isVisible() && !detail->isVisible());
+        server.response = answer("该方法仍然可用，但不推荐继续使用。");
+        explain->click();
+        QTRY_COMPARE(detail->toPlainText(), "该方法仍然可用，但不推荐继续使用。");
+        QCOMPARE(server.requests.size(), 2);
+        const auto detailRequest = server.requests.last();
+        QCOMPARE(detailRequest.value("model").toString(), "text-only");
+        QVERIFY(!detailRequest.contains("tools"));
+        QVERIFY(!QJsonDocument(detailRequest).toJson().contains("input_image"));
+        QCOMPARE(detailRequest.value("input").toArray().size(), 1);
+        QCOMPARE(result->toPlainText(), "此方法已弃用。");
+        saveArtifact(*popup, "translation-detail.png");
+        explain->click();
+        QVERIFY(!detail->isVisible());
+        explain->click();
+        QCOMPARE(server.requests.size(), 2);
+        server.response = answer("更新后的文字");
+        original->setPlainText("Updated text");
+        QVERIFY(!detail->isVisible());
+        QTRY_COMPARE(result->toPlainText(), "更新后的文字");
+        QCOMPARE(server.requests.size(), 3);
+        QVERIFY(!QJsonDocument(server.requests.last()).toJson().contains("input_image"));
+        QCOMPARE(server.requests.last().value("model").toString(), "text-only");
+        popup->findChild<QToolButton *>("translationClose")->click();
+        QTRY_VERIFY(popup.isNull());
+        QCOMPARE(overlay->captureGeometry().region, selection);
+        QVERIFY(overlay->isVisible());
+        QVERIFY(overlay->findChild<QFrame *>("captureToolbar")->isVisible());
+        QVERIFY(outputs.isEmpty());
+        overlay->close();
     }
 
     void toolbarOpensFloatingConversationAndPreservesSelection()

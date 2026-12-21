@@ -37,6 +37,8 @@ QString lucideBody(CaptureIcon kind)
         return QStringLiteral(R"(<circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="11" x2="11" y1="8" y2="14"/><line x1="8" x2="14" y1="11" y2="11"/>)");
     case CaptureIcon::Eraser:
         return QStringLiteral(R"(<path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21"/><path d="m5.082 11.09 8.828 8.828"/>)");
+    case CaptureIcon::Translate:
+        return QStringLiteral(R"(<path d="M2 5h12M8 3v2M12 5c-1 5-4 9-10 12M5 8c1 3 3 5 6 7M12 21l5-11 5 11M14 17h6"/>)");
     case CaptureIcon::Ocr:
         return QStringLiteral(R"(<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8h8"/><path d="M7 12h10"/><path d="M7 16h6"/>)");
     case CaptureIcon::Ai:
@@ -97,6 +99,13 @@ qreal currentDevicePixelRatio()
         return screen->devicePixelRatio();
     return 1.0;
 }
+}
+
+int captureToolbarButtonSize(int availableWidth)
+{
+    // Keep capture and paste controls aligned. The longer row has 21 actions,
+    // two separators, 24 gaps and 44 pixels reserved for margins and padding.
+    return qBound(16, (availableWidth - 44 - 24) / 21, 28);
 }
 
 QIcon captureIcon(CaptureIcon kind, bool light)
@@ -182,6 +191,16 @@ QIcon captureIcon(CaptureIcon kind, bool light)
                 painter.drawLine(QPointF(21, 21), QPointF(16.65, 16.65));
                 painter.drawLine(QPointF(11, 8), QPointF(11, 14));
                 painter.drawLine(QPointF(8, 11), QPointF(14, 11));
+            });
+            break;
+        case CaptureIcon::Translate:
+            drawLucide(p, [](QPainter &painter) {
+                painter.drawLine(2, 5, 14, 5);
+                painter.drawLine(8, 3, 8, 5);
+                painter.drawLine(12, 5, 2, 17);
+                painter.drawLine(5, 8, 11, 15);
+                painter.drawPolyline(QPolygonF{{12, 21}, {17, 10}, {22, 21}});
+                painter.drawLine(14, 17, 20, 17);
             });
             break;
         case CaptureIcon::Ocr:

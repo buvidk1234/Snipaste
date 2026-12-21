@@ -26,6 +26,7 @@ public:
     void hide();
     void refreshIcon();
     void setExtendedMenuEnabled(bool enabled);
+    void setTranslationEnabled(bool enabled);
     QMenu *contextMenu() const;
 
 private:
@@ -34,6 +35,7 @@ private:
     QSystemTrayIcon *m_tray = nullptr;
     std::unique_ptr<QMenu> m_menu;
     QList<QAction *> m_extendedActions;
+    QAction *m_wordbookAction = nullptr;
 };
 
 } // namespace snipaste::ui

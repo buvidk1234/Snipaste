@@ -30,6 +30,7 @@ class AiClient final : public QObject
     ~AiClient() override;
     bool isBusy() const { return !m_reply.isNull(); }
     void send(const QString &question, bool includeScreenshot = true);
+    void sendSingle(const QString &instructions, const QString &text, bool includeScreenshot = false);
     void cancel();
     QJsonArray conversation() const { return m_history; }
     void restoreConversation(QJsonArray conversation) { m_history = std::move(conversation); }
@@ -40,6 +41,7 @@ class AiClient final : public QObject
     void failed(const QString &message);
 
   private:
+    void post(const QString &question, bool includeScreenshot, const QString &instructions, bool conversation);
     AiSettings m_settings;
     QImage m_image;
     QJsonArray m_history;

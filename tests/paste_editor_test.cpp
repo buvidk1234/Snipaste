@@ -376,6 +376,7 @@ void PasteEditorTest::toolbarPreservesCaptureButtons()
     };
     auto captureExpected = original;
     captureExpected.insert(captureExpected.indexOf(QStringLiteral("文字识别")) + 1, QStringLiteral("AI"));
+    captureExpected.insert(captureExpected.indexOf(QStringLiteral("AI")), QStringLiteral("截图翻译"));
     QCOMPARE(names(captureActions), captureExpected);
     QVERIFY(captureActions->width() <= capture->width());
     QVERIFY(!captureToolbar->findChild<QToolButton *>(QStringLiteral("完成编辑")));

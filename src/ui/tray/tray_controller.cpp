@@ -11,8 +11,13 @@
 #include <QFileInfo>
 #include <QKeySequence>
 #include <QMenu>
+#include <QScreen>
 #include <QStyle>
 #include <QSystemTrayIcon>
+
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#endif
 
 namespace snipaste::ui {
 
@@ -22,8 +27,11 @@ TrayController::TrayController(core::CommandRegistry &commands, core::ConfigStor
     , m_config(config)
     , m_tray(new QSystemTrayIcon(this))
 {
+#ifdef Q_OS_WIN
+    connect(qApp, &QGuiApplication::primaryScreenChanged, this, &TrayController::refreshIcon);
+#endif
     refreshIcon();
-    m_tray->setToolTip(QStringLiteral("snipaste"));
+    m_tray->setToolTip(QCoreApplication::applicationName());
 
     m_menu = std::make_unique<QMenu>();
     auto *menu = m_menu.get();
@@ -36,7 +44,7 @@ TrayController::TrayController(core::CommandRegistry &commands, core::ConfigStor
                                }});
     menu->setStyleSheet(QStringLiteral(
         "QMenu { background: #ffffff; color: #202124; border: 1px solid #aeb8c2; "
-        "border-radius: 7px; padding: 2px 0; font-family: 'Segoe UI'; font-size: 9pt; }"
+        "border-radius: 7px; padding: 2px 0; font-size: 9pt; }"
         "QMenu::item { padding: 3px 18px 3px 10px; margin: 0 2px; border-radius: 2px; }"
         "QMenu::item:selected { background: #86c1ea; color: #111111; }"
         "QMenu::separator { height: 1px; background: #d7d7d7; margin: 3px 6px; }"
@@ -95,6 +103,9 @@ TrayController::TrayController(core::CommandRegistry &commands, core::ConfigStor
 
     menu->addSeparator();
 
+    m_wordbookAction = addCommand(menu, QStringLiteral("单词本"), QStringLiteral("translation.wordbook"));
+    m_wordbookAction->setVisible(m_config.value(QStringLiteral("translation/enabled"), false).toBool());
+    menu->addSeparator();
     addCommand(menu, QStringLiteral("首选项…"), QStringLiteral("preferences.open"));
     addCommand(menu, QStringLiteral("帮助"), QStringLiteral("help.open"));
     addCommand(menu, QStringLiteral("检查更新…"), QStringLiteral("update.checkNow"));
@@ -133,6 +144,16 @@ void TrayController::refreshIcon()
     const QString trayIconPath = m_config.value(QStringLiteral("interface/trayIconPath")).toString().trimmed();
     if (trayIconMode == 2 && !trayIconPath.isEmpty() && QFileInfo::exists(trayIconPath))
         trayIcon = QIcon(trayIconPath);
+#ifdef Q_OS_WIN
+    else if (auto *screen = QGuiApplication::primaryScreen()) {
+        connect(screen, &QScreen::physicalDotsPerInchChanged, this, &TrayController::refreshIcon,
+                Qt::UniqueConnection);
+        // Windows already reports physical pixels. Avoid scaling the SVG a second time in Qt.
+        const UINT dpi = qRound(USER_DEFAULT_SCREEN_DPI * screen->devicePixelRatio());
+        const QSize size(GetSystemMetricsForDpi(SM_CXSMICON, dpi), GetSystemMetricsForDpi(SM_CYSMICON, dpi));
+        trayIcon = QIcon(trayIcon.pixmap(size, 1.0));
+    }
+#endif
     m_tray->setIcon(trayIcon);
 }
 
@@ -142,10 +163,10 @@ void TrayController::show()
 {
     m_tray->show();
     if (!QSystemTrayIcon::isSystemTrayAvailable()) {
-        m_tray->showMessage(QStringLiteral("snipaste"), QStringLiteral("系统托盘不可用"));
+        m_tray->showMessage(QCoreApplication::applicationName(), QStringLiteral("系统托盘不可用"));
         return;
     }
-    m_tray->showMessage(QStringLiteral("snipaste 已启动"),
+    m_tray->showMessage(QStringLiteral("%1 已启动").arg(QCoreApplication::applicationName()),
                         QStringLiteral("程序已驻留系统托盘：F1 截图，F3 贴图；右键托盘图标打开菜单。"),
                         QSystemTrayIcon::Information,
                         3500);
@@ -163,10 +184,18 @@ void TrayController::setExtendedMenuEnabled(bool enabled)
             action->setVisible(enabled);
 }
 
+void TrayController::setTranslationEnabled(bool enabled)
+{
+    if (m_wordbookAction)
+        m_wordbookAction->setVisible(enabled);
+}
+
 QMenu *TrayController::contextMenu() const
 {
     const_cast<TrayController *>(this)->setExtendedMenuEnabled(
         m_config.value(QStringLiteral("general/extendedTrayMenu"), true).toBool());
+    const_cast<TrayController *>(this)->setTranslationEnabled(
+        m_config.value(QStringLiteral("translation/enabled"), false).toBool());
     return m_menu.get();
 }
 

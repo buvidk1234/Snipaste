@@ -36,6 +36,7 @@ PreferencesDialog::PreferencesDialog(core::ConfigStore &config, QWidget *parent)
             "QTabBar::tab { background: #eeeeee; color: #333333; border: 1px solid #d6d6d6; "
             "border-bottom-color: #c8c8c8; border-top-left-radius: 0; "
             "border-top-right-radius: 0; padding: 3px 8px; min-width: 32px; }"
+            "QTabWidget#preferencesTabs > QTabBar::tab { min-width: 31px; }"
             "QTabBar::tab:hover { background: #f8f8f8; color: #111111; }"
             "QTabBar::tab:selected { background: #ffffff; color: #111111; "
             "border-color: #d6d6d6; border-bottom-color: #ffffff; }"
@@ -118,6 +119,9 @@ PreferencesDialog::PreferencesDialog(core::ConfigStore &config, QWidget *parent)
     auto *controlPage = createControlPage(tabs);
     auto *controlTabs = controlPage->findChild<QTabWidget *>(QStringLiteral("controlTabs"));
     tabs->addTab(controlPage, QStringLiteral("控制"));
+
+    auto *translationPage = createTranslationPage(tabs);
+    tabs->addTab(translationPage, QStringLiteral("翻译"));
 
     // The update page follows the compact professional edition layout.  Keep
     // the old general/* keys as compatibility aliases while storing the

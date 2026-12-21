@@ -3,6 +3,7 @@
 #include "app/input_controller.h"
 #include "app/screenshot_history_service.h"
 #include "app/screenshot_output.h"
+#include "app/translation_controller.h"
 #include "core/command/command_registry.h"
 #include "ui/paste/paste_manager.h"
 #include "ui/tray/tray_controller.h"
@@ -52,6 +53,7 @@ class ApplicationController final : public QObject
     ScreenshotOutput m_output;
     CaptureController m_capture;
     InputController m_input;
+    TranslationController m_translation;
     ui::TrayController m_tray;
     QString m_lastPastedFileClipboard;
     QString m_pasteStatePath;

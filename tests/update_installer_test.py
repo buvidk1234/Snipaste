@@ -93,9 +93,10 @@ class WindowsInstallerTest(unittest.TestCase):
                                     capture_output=True, timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout.decode(errors="replace"))
             self.assertTrue((destination / "Qt6Core.dll").is_file())
-            installed = (destination / "snipaste.exe").read_bytes()
-            self.assertEqual(self.binary_version(destination / "snipaste.exe"), self.binary_version(setup))
-            (destination / "snipaste.exe").write_bytes(b"old executable")
+            self.assertIn("Snipaste.exe", os.listdir(destination))
+            installed = (destination / "Snipaste.exe").read_bytes()
+            self.assertEqual(self.binary_version(destination / "Snipaste.exe"), self.binary_version(setup))
+            (destination / "Snipaste.exe").write_bytes(b"old executable")
             (destination / "config.ini").write_bytes(b"keep my settings")
             manifest = root / "install.json"
             manifest.write_text(json.dumps({
@@ -110,7 +111,7 @@ class WindowsInstallerTest(unittest.TestCase):
             status = json.loads((root / "status.json").read_text(encoding="utf-8-sig"))
             self.assertEqual(result.returncode, 0, status)
             self.assertEqual(status["state"], "installed")
-            self.assertEqual((destination / "snipaste.exe").read_bytes(), installed)
+            self.assertEqual((destination / "Snipaste.exe").read_bytes(), installed)
             self.assertEqual((destination / "config.ini").read_bytes(), b"keep my settings")
             self.assertFalse((destination / "Uninstall.exe").exists())
             self.assertEqual(registration(), before)
@@ -302,12 +303,13 @@ class RestartProbe {
     def test_installs_runtime_and_preserves_settings(self):
         with tempfile.TemporaryDirectory(prefix="snipaste-update-test-") as root:
             destination, code, status = self.run_update(root, {
-                "snipaste.exe": b"new executable", "Qt6Core.dll": b"new runtime",
+                "Snipaste.exe": b"new executable", "Qt6Core.dll": b"new runtime",
                 "plugins/platforms/qwindows.dll": b"new plugin",
             })
             self.assertEqual(code, 0, status)
             self.assertEqual(status["state"], "installed")
-            self.assertEqual((destination / "snipaste.exe").read_bytes(), b"new executable")
+            self.assertIn("Snipaste.exe", os.listdir(destination))
+            self.assertEqual((destination / "Snipaste.exe").read_bytes(), b"new executable")
             self.assertEqual((destination / "Qt6Core.dll").read_bytes(), b"new runtime")
             self.assertEqual((destination / "config.ini").read_bytes(), b"user settings")
             self.assertEqual((destination / "plugins/platforms/qwindows.dll").read_bytes(), b"new plugin")

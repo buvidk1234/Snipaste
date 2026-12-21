@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QPainter>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QTemporaryFile>
 #include <QTransform>
@@ -345,6 +346,44 @@ OcrResult OcrService::parseTesseractTsv(const QByteArray &data)
         result.error = QStringLiteral("没有识别到文字");
     return result;
 }
+
+QString OcrResult::textAt(QPointF point, qreal selectionWidth) const
+{
+    qsizetype start = -1, end = 0;
+    int line = -1;
+    for (const auto &box : boxes) {
+        const QRectF bounds = box.bounds.adjusted(0, -3, 0, 3);
+        if (point.y() < bounds.top() || point.y() > bounds.bottom())
+            continue;
+        if (selectionWidth == 0) {
+            if (bounds.contains(point))
+                return text.mid(box.start, box.length).trimmed();
+            continue;
+        }
+        if (bounds.center().x() < point.x() || bounds.center().x() > point.x() + selectionWidth)
+            continue;
+        if (start < 0) {
+            start = box.start;
+            line = box.line;
+        }
+        if (box.line != line)
+            break;
+        end = box.start + box.length;
+    }
+    if (start < 0)
+        return {};
+    // Windows OCR inserts spaces between individual Han character boxes.
+    static const QRegularExpression hanGap(QStringLiteral(R"((?<=\p{Han}) +(?=\p{Han}))"));
+    return text.mid(start, end - start).trimmed().remove(hanGap);
+}
+
+#ifdef Q_OS_WIN
+OcrResult OcrService::recognizeScreenText(const QImage &image)
+{
+    // Automatic selection capture must never pass screen pixels to a subprocess or temp file.
+    return recognizeWithWindowsOcr(image, {});
+}
+#endif
 
 OcrResult OcrService::recognize(const QImage &image,
                                 const QString &engine,

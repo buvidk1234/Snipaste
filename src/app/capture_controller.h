@@ -34,6 +34,7 @@ struct CaptureRequest
 // One owner for prepared controls, active sessions and recent selections.
 class CaptureController final : public QObject
 {
+    Q_OBJECT
   public:
     CaptureController(core::ConfigStore &config, ScreenshotHistoryService &history, ScreenshotOutput &output,
                       ui::PasteManager &pastes, QObject *parent = nullptr);
@@ -46,6 +47,9 @@ class CaptureController final : public QObject
     bool pasteSelection();
     ui::SnipOverlay *overlay() const;
     ui::WindowCaptureOverlay *windowOverlay() const;
+
+  signals:
+    void translationRequested(ui::SnipOverlay *overlay, const QImage &image);
 
   private:
     void configureOverlay(bool superCaptureMode);
