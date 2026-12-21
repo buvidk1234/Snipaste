@@ -1,7 +1,7 @@
 #include "app/translation_controller.h"
 
 #include "core/ai/ai_client.h"
-#include "core/recognition/ocr_service.h"
+#include "platform/ocr_service.h"
 #include "ui/snip/snip_overlay.h"
 #include "core/command/command_registry.h"
 #include "core/config/config_store.h"
@@ -67,17 +67,38 @@ void TranslationController::ensureWordbook()
 
 void TranslationController::applySettings()
 {
-    m_enabled = m_config.value("translation/enabled", false).toBool();
-    cancel();
-    m_cache.clear();
-    if (m_popup)
-        m_popup->hide();
-    const bool selection = m_config.value("translation/selection", true).toBool();
-    const bool hover = m_config.value("translation/hover", false).toBool();
-    if (m_enabled && (selection || hover))
-        m_selectionMonitor.start(selection, hover);
-    else
-        m_selectionMonitor.stop();
+    const bool enabled = m_config.value("translation/enabled", false).toBool();
+    Settings next{enabled && m_config.value("translation/selection", true).toBool(),
+                  enabled && m_config.value("translation/hover", false).toBool(),
+                  m_config.value("translation/provider", "bing").toString(),
+                  m_config.value("translation/sourceLanguage").toString(),
+                  m_config.value("translation/targetLanguage", "zh-en").toString(),
+                  aiSettings(false), aiSettings(true)};
+    if (next.selection != m_settings.selection || next.hover != m_settings.hover) {
+        if (next.selection || next.hover)
+            m_selectionMonitor.start(next.selection, next.hover);
+        else
+            m_selectionMonitor.stop();
+    }
+    const bool textChanged = next.textAi != m_settings.textAi;
+    if (textChanged) {
+        for (const QString &key : m_cache.keys())
+            if (key.startsWith(QStringLiteral("ai:")))
+                m_cache.remove(key);
+        if (m_wordbookAi && m_wordbookAi->isBusy()) {
+            m_wordbookAi.reset();
+            m_wordbookDialog->setExplanation(QStringLiteral("AI 设置已更改，请重新请求详解。"), true);
+        }
+    }
+    const bool aiChanged = m_ai && (m_imageRequest ? next.imageAi != m_settings.imageAi : textChanged);
+    if ((m_enabled && !enabled) || next.provider != m_settings.provider ||
+        next.source != m_settings.source || next.target != m_settings.target || aiChanged) {
+        cancel();
+        if (m_popup)
+            m_popup->hide();
+    }
+    m_enabled = enabled;
+    m_settings = std::move(next);
 }
 
 void TranslationController::bindPopup(ui::TranslationPopup *popup)
@@ -94,6 +115,8 @@ void TranslationController::bindPopup(ui::TranslationPopup *popup)
     });
     connect(popup, &ui::TranslationPopup::languageChanged, this,
             [this](const QString &source, const QString &target) {
+                m_settings.source = source;
+                m_settings.target = target;
                 m_config.setValue("translation/sourceLanguage", source);
                 m_config.setValue("translation/targetLanguage", target);
             });
@@ -141,6 +164,7 @@ void TranslationController::startTranslation(const QString &text, const QString 
 {
     cancel();
     m_stop = std::stop_source{};
+    m_settings.provider = provider;
     m_config.setValue("translation/provider", provider);
     if (text.isEmpty() && m_image.isNull())
     {
@@ -170,7 +194,7 @@ void TranslationController::startTranslation(const QString &text, const QString 
         requestAi({}, source, direction, {});
         return;
     }
-    QtConcurrent::run([image = m_image] { return core::OcrService::recognize(image); })
+    QtConcurrent::run([image = m_image] { return platform::OcrService::recognize(image); })
         .then(this, [this, id = m_request, source, direction, provider](const core::OcrResult &result) {
             if (id != m_request || !m_popup)
                 return;
@@ -190,9 +214,11 @@ void TranslationController::translateText(const QString &text, const QString &so
 {
     const auto request = m_request;
     const QString target = core::translationTarget(text, source, direction);
-    const auto model = m_config.value("translation/model").toString().trimmed();
-    const QString key = QString::fromUtf8(QJsonDocument(QJsonArray{provider, source, target, text, model})
-                                             .toJson(QJsonDocument::Compact));
+    // Provider and language are part of the key. AI credentials never enter cache keys.
+    QString key = QString::fromUtf8(QJsonDocument(QJsonArray{provider, source, target, text})
+                                        .toJson(QJsonDocument::Compact));
+    if (provider == "ai")
+        key.prepend(QStringLiteral("ai:"));
     if (const auto *cached = m_cache.object(key))
     {
         m_popup->setTranslation(cached->translatedText, cached->pronunciations, cached->definitions);
@@ -247,6 +273,8 @@ core::AiSettings TranslationController::aiSettings(bool image) const
 
 void TranslationController::explain(const QString &text, const QString &translation, bool fromWordbook)
 {
+    if (!fromWordbook)
+        m_imageRequest = false;
     auto &client = fromWordbook ? m_wordbookAi : m_ai;
     client = std::make_unique<core::AiClient>(aiSettings(false), QImage{});
     const auto finish = [this, fromWordbook](const QString &answer, bool failed) {
@@ -267,6 +295,7 @@ void TranslationController::requestAi(const QString &text, const QString &source
                                       const QString &cacheKey)
 {
     const bool image = !m_image.isNull();
+    m_imageRequest = image;
     m_ai = std::make_unique<core::AiClient>(aiSettings(image), m_image);
     const auto fail = [this, id = m_request](const QString &error) {
         if (id == m_request && m_popup)

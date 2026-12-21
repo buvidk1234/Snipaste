@@ -19,31 +19,72 @@ void PasteManager::forEachWindow(const std::function<void(PasteWindow *)> &actio
                 action(window.data());
 }
 
+void PasteManager::applyWindowSettings(PasteWindowSettings settings)
+{
+    settings.maxNetworkImageBytes = qBound<qint64>(0, settings.maxNetworkImageBytes, 1024LL * 1024 * 1024);
+    settings.maxSize = qBound(0, settings.maxSize, 100000);
+    settings.thumbnailSize = settings.thumbnailSize.expandedTo(QSize(1, 1)).boundedTo(QSize(4096, 4096));
+    settings.copyAsFileMode = static_cast<int>(copyAsFileModeFromInt(settings.copyAsFileMode));
+    settings.backgroundMode = settings.backgroundMode.trimmed();
+    if (settings.backgroundMode.isEmpty())
+        settings.backgroundMode = QStringLiteral("伪透明");
+    if (settings == m_windowSettings)
+        return;
+    const auto previous = m_windowSettings;
+    m_windowSettings = std::move(settings);
+    forEachWindow([&](PasteWindow *window) { syncWindow(window, &previous); });
+}
+
 void PasteManager::applyWindowSettings(PasteWindow *window)
 {
     window->setPasteManager(this);
-    window->setResizeEnabled(m_resizeEnabled);
-    window->setExchangeNavigationKeys(m_exchangeNavigationKeys);
-    window->setMaxNetworkImageBytes(m_maxNetworkImageBytes);
-    window->setMaxSize(m_maxSize);
-    window->setThumbnailSize(m_thumbnailSize);
-    window->setWheelCenter(m_wheelCenter);
-    window->setResetTransform(m_resetTransform);
-    window->setDisableDpiScaling(m_disableDpiScaling);
-    window->setHelpKeys(m_helpKeys);
-    window->setCloseConfirm(m_closeConfirm);
-    window->setDestroyConfirm(m_destroyConfirm);
-    window->setShadowEnabled(m_shadowEnabled);
-    window->setBackgroundMode(m_backgroundMode);
-    window->setSmoothScale(m_smoothScale);
-    window->setEscapeActions(m_escapeAction, m_shiftEscapeAction);
-    window->setMouseActions(m_mouseActions);
-    window->setVirtualDesktopPinned(m_virtualDesktopPinned);
+    syncWindow(window, nullptr);
     window->setActivateOnShow(m_activateNew);
-    window->setFlashTransparency(m_flashTransparency);
-    window->setKeepOnDrag(m_keepOnDrag);
     window->setWindowOpacity(m_defaultOpacity);
-    window->setCopyAsFileShortcutEnabled(m_copyAsFileMode != static_cast<int>(CopyAsFileMode::Disabled));
+}
+
+void PasteManager::syncWindow(PasteWindow *window, const PasteWindowSettings *previous)
+{
+    if (!previous || previous->resizeEnabled != m_windowSettings.resizeEnabled)
+        window->setResizeEnabled(m_windowSettings.resizeEnabled);
+    if (!previous || previous->exchangeNavigationKeys != m_windowSettings.exchangeNavigationKeys)
+        window->setExchangeNavigationKeys(m_windowSettings.exchangeNavigationKeys);
+    if (!previous || previous->maxNetworkImageBytes != m_windowSettings.maxNetworkImageBytes)
+        window->setMaxNetworkImageBytes(m_windowSettings.maxNetworkImageBytes);
+    if (!previous || previous->maxSize != m_windowSettings.maxSize)
+        window->setMaxSize(m_windowSettings.maxSize);
+    if (!previous || previous->thumbnailSize != m_windowSettings.thumbnailSize)
+        window->setThumbnailSize(m_windowSettings.thumbnailSize);
+    if (!previous || previous->wheelCenter != m_windowSettings.wheelCenter)
+        window->setWheelCenter(m_windowSettings.wheelCenter);
+    if (!previous || previous->resetTransform != m_windowSettings.resetTransform)
+        window->setResetTransform(m_windowSettings.resetTransform);
+    if (!previous || previous->disableDpiScaling != m_windowSettings.disableDpiScaling)
+        window->setDisableDpiScaling(m_windowSettings.disableDpiScaling);
+    if (!previous || previous->helpKeys != m_windowSettings.helpKeys)
+        window->setHelpKeys(m_windowSettings.helpKeys);
+    if (!previous || previous->closeConfirm != m_windowSettings.closeConfirm)
+        window->setCloseConfirm(m_windowSettings.closeConfirm);
+    if (!previous || previous->destroyConfirm != m_windowSettings.destroyConfirm)
+        window->setDestroyConfirm(m_windowSettings.destroyConfirm);
+    if (!previous || previous->shadowEnabled != m_windowSettings.shadowEnabled)
+        window->setShadowEnabled(m_windowSettings.shadowEnabled);
+    if (!previous || previous->backgroundMode != m_windowSettings.backgroundMode)
+        window->setBackgroundMode(m_windowSettings.backgroundMode);
+    if (!previous || previous->smoothScale != m_windowSettings.smoothScale)
+        window->setSmoothScale(m_windowSettings.smoothScale);
+    if (!previous || previous->escapeAction != m_windowSettings.escapeAction || previous->shiftEscapeAction != m_windowSettings.shiftEscapeAction)
+        window->setEscapeActions(m_windowSettings.escapeAction, m_windowSettings.shiftEscapeAction);
+    if (!previous || previous->mouseActions != m_windowSettings.mouseActions)
+        window->setMouseActions(m_windowSettings.mouseActions);
+    if (!previous || previous->virtualDesktopPinned != m_windowSettings.virtualDesktopPinned)
+        window->setVirtualDesktopPinned(m_windowSettings.virtualDesktopPinned);
+    if (!previous || previous->flashTransparency != m_windowSettings.flashTransparency)
+        window->setFlashTransparency(m_windowSettings.flashTransparency);
+    if (!previous || previous->keepOnDrag != m_windowSettings.keepOnDrag)
+        window->setKeepOnDrag(m_windowSettings.keepOnDrag);
+    if (!previous || previous->copyAsFileMode != m_windowSettings.copyAsFileMode)
+        window->setCopyAsFileShortcutEnabled(m_windowSettings.copyAsFileMode != static_cast<int>(CopyAsFileMode::Disabled));
 }
 
 namespace
@@ -214,26 +255,9 @@ void PasteManager::setDefaultOpacity(qreal opacity)
 
 void PasteManager::setShadowEnabled(bool enabled)
 {
-    m_shadowEnabled = enabled;
-    forEachWindow([&](PasteWindow *window) { window->setShadowEnabled(enabled); });
-}
-
-void PasteManager::setResizeEnabled(bool enabled)
-{
-    m_resizeEnabled = enabled;
-    forEachWindow([&](PasteWindow *window) { window->setResizeEnabled(enabled); });
-}
-
-void PasteManager::setExchangeNavigationKeys(bool enabled)
-{
-    m_exchangeNavigationKeys = enabled;
-    forEachWindow([&](PasteWindow *window) { window->setExchangeNavigationKeys(enabled); });
-}
-
-void PasteManager::setMaxNetworkImageBytes(qint64 bytes)
-{
-    m_maxNetworkImageBytes = qBound<qint64>(0, bytes, 1024LL * 1024 * 1024);
-    forEachWindow([&](PasteWindow *window) { window->setMaxNetworkImageBytes(m_maxNetworkImageBytes); });
+    auto next = m_windowSettings;
+    next.shadowEnabled = enabled;
+    applyWindowSettings(next);
 }
 
 void PasteManager::setMagneticAttachThreshold(int pixels)
@@ -241,92 +265,11 @@ void PasteManager::setMagneticAttachThreshold(int pixels)
     m_magneticAttachThreshold = qBound(0, pixels, 500);
 }
 
-void PasteManager::setMaxSize(int pixels)
-{
-    m_maxSize = qBound(0, pixels, 100000);
-    forEachWindow([&](PasteWindow *window) { window->setMaxSize(m_maxSize); });
-}
-
-void PasteManager::setThumbnailSize(const QSize &size)
-{
-    m_thumbnailSize = QSize(qBound(1, size.width(), 4096), qBound(1, size.height(), 4096));
-    forEachWindow([&](PasteWindow *window) { window->setThumbnailSize(m_thumbnailSize); });
-}
-
-void PasteManager::setWheelCenter(bool enabled)
-{
-    m_wheelCenter = enabled;
-    forEachWindow([&](PasteWindow *window) { window->setWheelCenter(enabled); });
-}
-
-void PasteManager::setResetTransform(bool enabled)
-{
-    m_resetTransform = enabled;
-    forEachWindow([&](PasteWindow *window) { window->setResetTransform(enabled); });
-}
-
-void PasteManager::setHelpKeys(bool enabled)
-{
-    m_helpKeys = enabled;
-    forEachWindow([&](PasteWindow *window) { window->setHelpKeys(enabled); });
-}
-
 void PasteManager::setDisableDpiScaling(bool enabled)
 {
-    m_disableDpiScaling = enabled;
-    forEachWindow([&](PasteWindow *window) { window->setDisableDpiScaling(enabled); });
-}
-
-void PasteManager::setCloseConfirm(bool enabled)
-{
-    m_closeConfirm = enabled;
-    forEachWindow([&](PasteWindow *window) { window->setCloseConfirm(enabled); });
-}
-
-void PasteManager::setDestroyConfirm(bool enabled)
-{
-    m_destroyConfirm = enabled;
-    forEachWindow([&](PasteWindow *window) { window->setDestroyConfirm(enabled); });
-}
-
-void PasteManager::setCopyAsFileMode(int mode)
-{
-    m_copyAsFileMode = static_cast<int>(copyAsFileModeFromInt(mode));
-    forEachWindow([&](PasteWindow *window) {
-        window->setCopyAsFileShortcutEnabled(m_copyAsFileMode != static_cast<int>(CopyAsFileMode::Disabled));
-    });
-}
-
-void PasteManager::setBackgroundMode(const QString &mode)
-{
-    m_backgroundMode = mode.trimmed().isEmpty() ? QStringLiteral("伪透明") : mode.trimmed();
-    forEachWindow([&](PasteWindow *window) { window->setBackgroundMode(m_backgroundMode); });
-}
-
-void PasteManager::setSmoothScale(bool enabled)
-{
-    m_smoothScale = enabled;
-    forEachWindow([&](PasteWindow *window) { window->setSmoothScale(enabled); });
-}
-
-void PasteManager::setEscapeActions(const QString &escapeAction, const QString &shiftEscapeAction)
-{
-    m_escapeAction = escapeAction;
-    m_shiftEscapeAction = shiftEscapeAction;
-    forEachWindow(
-        [&](PasteWindow *window) { window->setEscapeActions(m_escapeAction, m_shiftEscapeAction); });
-}
-
-void PasteManager::setMouseActions(const QStringList &actions)
-{
-    m_mouseActions = actions;
-    forEachWindow([&](PasteWindow *window) { window->setMouseActions(m_mouseActions); });
-}
-
-void PasteManager::setVirtualDesktopPinned(bool enabled)
-{
-    m_virtualDesktopPinned = enabled;
-    forEachWindow([&](PasteWindow *window) { window->setVirtualDesktopPinned(enabled); });
+    auto next = m_windowSettings;
+    next.disableDpiScaling = enabled;
+    applyWindowSettings(next);
 }
 
 void PasteManager::setHiddenForFileDialog(bool hidden)
@@ -371,8 +314,9 @@ void PasteManager::setActivateNew(bool enabled)
 
 void PasteManager::setFlashTransparency(bool enabled)
 {
-    m_flashTransparency = enabled;
-    forEachWindow([&](PasteWindow *window) { window->setFlashTransparency(enabled); });
+    auto next = m_windowSettings;
+    next.flashTransparency = enabled;
+    applyWindowSettings(next);
 }
 
 void PasteManager::setFlashGroupSwitch(bool enabled)
@@ -385,12 +329,6 @@ void PasteManager::setHideAllOnPasteKey(bool enabled)
     m_hideAllOnPasteKey = enabled;
 }
 
-void PasteManager::setKeepOnDrag(bool enabled)
-{
-    m_keepOnDrag = enabled;
-    forEachWindow([&](PasteWindow *window) { window->setKeepOnDrag(enabled); });
-}
-
 void PasteManager::connectWindow(PasteWindow *window)
 {
     QObject::connect(window, &QObject::destroyed, this, [this] { prune(); });
@@ -401,11 +339,11 @@ void PasteManager::connectWindow(PasteWindow *window)
     QObject::connect(window, &PasteWindow::copyRequested, this, [this](PasteWindow *source) {
         if (!source)
             return;
-        copyImageToClipboard(source->displayedImage(), m_copyAsFileMode, false, ClipboardImageSource::Paste);
+        copyImageToClipboard(source->displayedImage(), m_windowSettings.copyAsFileMode, false, ClipboardImageSource::Paste);
     });
     QObject::connect(window, &PasteWindow::copyAsFileRequested, this, [this](PasteWindow *source) {
         if (source)
-            copyImageToClipboard(source->displayedImage(), m_copyAsFileMode, true,
+            copyImageToClipboard(source->displayedImage(), m_windowSettings.copyAsFileMode, true,
                                  ClipboardImageSource::Paste);
     });
     QObject::connect(window, &PasteWindow::moveRequested, this,
@@ -577,7 +515,10 @@ PasteWindow *PasteManager::restoreClosedAt(qsizetype index)
 
 void PasteManager::setRestoreCount(int count)
 {
-    m_restoreCount = qBound(0, count, 99);
+    count = qBound(0, count, 99);
+    if (m_restoreCount == count)
+        return;
+    m_restoreCount = count;
     prune();
     trimClosed();
 }

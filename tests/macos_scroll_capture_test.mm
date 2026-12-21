@@ -4,6 +4,7 @@
 #include "ui/snip/scroll_capture_panel.h"
 #include "ui/snip/scroll_capture_preview.h"
 #include "ui/snip/snip_overlay.h"
+#include "ui/snip/scroll_capture_session.h"
 
 #include <QApplication>
 #include <QClipboard>
@@ -150,8 +151,10 @@ bool MacScrollCaptureTest::startWithoutCapturing(SnipOverlay &overlay)
     overlay.startScrollCapture();
     // The initial frame is queued. An invalid target makes that callback
     // stop before capture/activation; assertions below inject image results.
-    overlay.m_scrollWindow = 0;
-    return overlay.m_scrollCaptureActive;
+    if (!overlay.m_scroll)
+        return false;
+    overlay.m_scroll->window = 0;
+    return true;
 }
 
 void MacScrollCaptureTest::cancelCleansWindowsAndAllowsAnotherSession()
@@ -163,7 +166,7 @@ void MacScrollCaptureTest::cancelCleansWindowsAndAllowsAnotherSession()
 
     for (int session = 0; session < 2; ++session) {
         QVERIFY(startWithoutCapturing(*overlay));
-        QVERIFY(overlay->m_scrollCaptureActive);
+        QVERIFY(overlay->m_scroll);
         QVERIFY(!overlay->isVisible());
         QVERIFY(overlay->m_scrollPanel);
         QVERIFY(overlay->m_scrollPreview);
@@ -195,8 +198,7 @@ void MacScrollCaptureTest::cancelCleansWindowsAndAllowsAnotherSession()
         QVERIFY(cancel);
         cancel->click();
 
-        QVERIFY(!overlay->m_scrollCaptureActive);
-        QVERIFY(!overlay->m_scrollManualTimer);
+        QVERIFY(!overlay->m_scroll);
         QVERIFY(!overlay->m_scrollPanel);
         QVERIFY(!overlay->m_scrollPreview);
         QVERIFY(!overlay->m_scrollOverlay);
@@ -219,7 +221,7 @@ void MacScrollCaptureTest::focusLossKeepsScrollSessionAlive()
     QVERIFY(overlay);
     QSignalSpy closed(overlay.get(), &SnipOverlay::sessionClosed);
     QVERIFY(startWithoutCapturing(*overlay));
-    QVERIFY(overlay->m_scrollCaptureActive);
+    QVERIFY(overlay->m_scroll);
 
     // Activate the real overlay window before moving focus to the target.
     // The explicit change event also exercises the scrolling-session guard.
@@ -232,7 +234,7 @@ void MacScrollCaptureTest::focusLossKeepsScrollSessionAlive()
     QApplication::sendEvent(overlay.get(), &deactivate);
     QTest::qWait(20);
     QCOMPARE(closed.count(), 0);
-    QVERIFY(overlay->m_scrollCaptureActive);
+    QVERIFY(overlay->m_scroll);
     overlay->applyScrollCaptureWindowRegion();
     QVERIFY(!overlay->isVisible());
     QVERIFY(overlay->m_scrollPanel->isVisible());
@@ -250,12 +252,12 @@ void MacScrollCaptureTest::captureFailureKeepsControlsAndFinishCleansSession()
     QSignalSpy closed(overlay.get(), &SnipOverlay::sessionClosed);
     QSignalSpy captured(overlay.get(), &SnipOverlay::screenshotCaptured);
     QVERIFY(startWithoutCapturing(*overlay));
-    QVERIFY(overlay->m_scrollCaptureActive);
+    QVERIFY(overlay->m_scroll);
 
-    overlay->m_scrollCaptureBusy = true;
+    overlay->m_scroll->busy = true;
     overlay->m_scrollPanel->setBusy(true);
     overlay->completeScrollCaptureFrame({}, true);
-    QVERIFY(!overlay->m_scrollCaptureBusy);
+    QVERIFY(!overlay->m_scroll->busy);
     QVERIFY(overlay->m_scrollPanel->isVisible());
     QVERIFY(overlay->m_scrollPreview->isVisible());
     QVERIFY(overlay->m_scrollOverlay->isVisible());
@@ -271,7 +273,7 @@ void MacScrollCaptureTest::captureFailureKeepsControlsAndFinishCleansSession()
     QCOMPARE(qvariant_cast<QImage>(captured.first().first()), frame);
     QCOMPARE(QApplication::clipboard()->image().convertToFormat(QImage::Format_RGB32), frame);
     QCOMPARE(closed.count(), 1);
-    QVERIFY(!overlay->m_scrollCaptureActive);
+    QVERIFY(!overlay->m_scroll);
     QVERIFY(!overlay->m_scrollPanel);
     QVERIFY(!overlay->m_scrollPreview);
     QVERIFY(!overlay->m_scrollOverlay);
@@ -321,12 +323,12 @@ void MacScrollCaptureTest::nativeWindowFramesExcludeToolsAndStitchAfterScrolling
                                   target.size());
     captureElapsed.restart();
     overlay->startScrollCapture();
-    QVERIFY(overlay->m_scrollCaptureActive);
-    QVERIFY(overlay->m_scrollWindow);
-    QCOMPARE(overlay->m_scrollWindow, targetWindow);
+    QVERIFY(overlay->m_scroll);
+    QVERIFY(overlay->m_scroll->window);
+    QCOMPARE(overlay->m_scroll->window, targetWindow);
     overlay->captureScrollFrame();
-    QVERIFY(overlay->m_scrollCaptureBusy);
-    QVERIFY(!overlay->m_scrollSettleElapsed.isValid());
+    QVERIFY(overlay->m_scroll->busy);
+    QVERIFY(!overlay->m_scroll->settleElapsed.isValid());
 
     const QPoint panelPosition = overlay->m_scrollPanel->pos();
     // A zero-sized preview starts at (0, 0), which Cocoa clamps to the menu
@@ -337,9 +339,9 @@ void MacScrollCaptureTest::nativeWindowFramesExcludeToolsAndStitchAfterScrolling
     // pixels must still preserve the green marker beneath the preview.
     overlay->m_scrollPreview->move(target.pos() + QPoint(40, 40));
     overlay->m_scrollPanel->move(target.pos() + QPoint(0, 200));
-    QTRY_COMPARE_WITH_TIMEOUT(overlay->m_scrollStitcher.frameCount(), 1, 15000);
+    QTRY_COMPARE_WITH_TIMEOUT(overlay->m_scroll->stitcher.frameCount(), 1, 15000);
     qInfo() << "Native SCK first settled frame:" << captureElapsed.elapsed() << "ms";
-    const QImage first = overlay->m_scrollStitcher.image();
+    const QImage first = overlay->m_scroll->stitcher.image();
     if (!artifacts.isEmpty()) {
         QVERIFY(QDir().mkpath(artifacts));
         QVERIFY(first.save(QDir(artifacts).filePath(QStringLiteral("native-scroll-first.png"))));
@@ -389,7 +391,7 @@ void MacScrollCaptureTest::nativeWindowFramesExcludeToolsAndStitchAfterScrolling
         const QPoint toolbarPoint = overlay->m_scrollPanel->mapToGlobal(overlay->m_scrollPanel->rect().center());
         QCursor::setPos(toolbarPoint);
         QTRY_COMPARE_WITH_TIMEOUT(QCursor::pos(), toolbarPoint, 1000);
-        QVERIFY(platform::postMacScrollStep(overlay->m_scrollWindow,
+        QVERIFY(platform::postMacScrollStep(overlay->m_scroll->window,
                                             target.mapToGlobal(target.rect().center())));
         QTRY_VERIFY_WITH_TIMEOUT(target.scrollOffset() > 0, 2000);
         qInfo() << "Native scroll injection reached the test window.";
@@ -400,11 +402,11 @@ void MacScrollCaptureTest::nativeWindowFramesExcludeToolsAndStitchAfterScrolling
     // AppKit global monitors intentionally observe other applications. This
     // target belongs to the test process, so schedule its settled capture here.
     overlay->scheduleManualScrollCapture();
-    QTRY_COMPARE_WITH_TIMEOUT(overlay->m_scrollStitcher.frameCount(), 2, 12000);
+    QTRY_COMPARE_WITH_TIMEOUT(overlay->m_scroll->stitcher.frameCount(), 2, 12000);
     qInfo() << "Native SCK second settled frame:" << captureElapsed.elapsed() << "ms";
-    QCOMPARE(overlay->m_scrollStitcher.size(),
+    QCOMPARE(overlay->m_scroll->stitcher.size(),
              QSize(first.width(), first.height() + qRound(target.scrollOffset() * scale)));
-    QCOMPARE(overlay->m_scrollStitcher.image().copy(0, 0, first.width(), first.height()), first);
+    QCOMPARE(overlay->m_scroll->stitcher.image().copy(0, 0, first.width(), first.height()), first);
     overlay->cancelScrollCapture();
     overlay->close();
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);

@@ -2,17 +2,13 @@
 #include "ui/annotation/annotation_canvas.h"
 #include "ui/annotation/annotation_option_widgets.h"
 #include "ui/annotation/annotation_options.h"
-#include "ui/snip/capture_icons.h"
+#include "ui/annotation/annotation_toolbar.h"
 #include "ui/snip/snip_overlay.h"
 
-#include <QButtonGroup>
-#include <QColorDialog>
 #include <QComboBox>
 #include <QFrame>
 #include <QGraphicsDropShadowEffect>
 #include <QHBoxLayout>
-#include <QInputDialog>
-#include <QMenu>
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QStackedLayout>
@@ -30,32 +26,12 @@ void SnipOverlay::createToolbar()
     m_toolbar = new QFrame(this);
     m_toolbar->setObjectName(QStringLiteral("captureToolbar"));
     m_toolbar->setCursor(Qt::ArrowCursor);
-    m_toolbar->setStyleSheet(QStringLiteral(
-        "QFrame#captureToolbar { background: #ffffff; border: 1px solid #dfe6ef; border-radius: 14px; }"
-        "QFrame#captureActions { background: transparent; border: none; border-radius: 0; }"
-        "QFrame#captureOptions { background: transparent; border: none; border-radius: 0; }"
-        "QToolButton { color: #464c54; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 0; }"
-        "QFrame#captureOptions QToolButton { icon-size: 20px; border-radius: 6px; }"
-        "QToolButton:hover { background: #e9edf1; }"
-        "QToolButton:checked { color: #2167c7; background: #e6f0ff; border: 1px solid transparent; }"
-        "QToolButton:disabled { color: #aeb7c4; }"
-        "QToolButton::menu-indicator { image: none; width: 0; }"
-        "QToolTip { color: #2b3442; background: #ffffff; border: 1px solid #d4d9e1; padding: 4px 7px; font-size: 11px; }"
-        "QSlider { background: transparent; height: 24px; }"
-        "QSlider::groove:horizontal { height: 3px; background: #c4c9cf; border-radius: 1px; }"
-        "QSlider::sub-page:horizontal { background: #2889ed; border-radius: 1px; }"
-        "QSlider::add-page:horizontal { background: #c4c9cf; border-radius: 1px; }"
-        "QSlider::handle:horizontal { width: 10px; height: 10px; margin: -4px 0; border-radius: 5px; "
-        "background: #ffffff; border: 2px solid #2889ed; }"
-        "QSlider::handle:horizontal:hover { border: 2px solid #1874cd; }"
-        "QComboBox { border: 1px solid #c4c9cf; border-radius: 1px; padding: 1px 3px; font-size: 11px; "
-        "background: white; }"
-        "QComboBox::drop-down { width: 14px; border: none; }"));
     auto *stack = new QVBoxLayout(m_toolbar);
     stack->setContentsMargins(0, 0, 0, 0);
     stack->setSpacing(0);
     auto *actions = new QFrame(m_toolbar);
     actions->setObjectName(QStringLiteral("captureActions"));
+    AnnotationToolbar::styleFloatingFrame(m_toolbar, actions);
     auto *row = new QHBoxLayout(actions);
     // Keep the action row compact enough to fit every action at its fixed
     // button size. A larger layout spacing makes the last actions overflow
@@ -105,147 +81,17 @@ void SnipOverlay::createToolbar()
         row->addWidget(line);
         row->addSpacing(4);
     };
-    auto *toolGroup = new QButtonGroup(m_toolbar);
-    toolGroup->setObjectName(QStringLiteral("annotationTools"));
-    toolGroup->setExclusive(false);
-    const auto tool = [this, button, toolGroup](CaptureIcon icon, const QString &name,
-                                                AnnotationCanvas::Tool kind, int pageIndex) {
-        auto *b = button(icon, name, name);
-        b->setProperty("annotationTool", int(kind));
-        b->setProperty("pageIndex", pageIndex);
-        b->setCheckable(true);
-        toolGroup->addButton(b);
-        connect(b, &QToolButton::clicked, this, [this, b, toolGroup, kind, pageIndex](bool checked) {
-            if (!m_canvas)
-                return;
-            for (auto *other : toolGroup->buttons())
-            {
-                if (other != b)
-                {
-                    QSignalBlocker blocker(other);
-                    other->setChecked(false);
-                }
-            }
-            if (checked)
-            {
-                m_canvas->setAttribute(Qt::WA_TransparentForMouseEvents, false);
-                const auto toolKind = static_cast<AnnotationCanvas::Tool>(
-                    b->property("annotationTool").isValid() ? b->property("annotationTool").toInt()
-                                                            : int(kind));
-                m_annotationOptions->showPage(pageIndex);
-                m_canvas->setTool(toolKind);
-                refreshAnnotationCursor();
-                QTimer::singleShot(0, this, [this] { refreshAnnotationCursor(); });
-                m_annotationOptions->fitCurrentPage();
-                m_toolOptions->show();
-                m_toolbar->adjustSize();
-            }
-            else
-            {
-                m_canvas->setAttribute(Qt::WA_TransparentForMouseEvents, true);
-                m_toolOptions->hide();
-            }
-            updateToolbarGeometry();
-            setFocus();
-        });
-        return b;
-    };
-
-    auto *shapes = tool(CaptureIcon::Shapes, QStringLiteral("形状"), AnnotationCanvas::Tool::Rectangle, 0);
-    auto *lines = tool(CaptureIcon::Arrow, QStringLiteral("线条"), AnnotationCanvas::Tool::Arrow, 1);
-    const auto choices = [this](QToolButton *b, const QList<QPair<QString, AnnotationCanvas::Tool>> &items) {
-        auto *menu = new QMenu(b);
-        for (const auto &item : items)
-        {
-            auto *action = menu->addAction(item.first);
-            action->setObjectName(item.first);
-            connect(action, &QAction::triggered, this, [b, kind = item.second] {
-                b->setProperty("annotationTool", int(kind));
-                b->setChecked(false);
-                b->click();
-            });
+    m_annotationToolbar = new AnnotationToolbar(m_annotationOptions, button);
+    connect(m_annotationToolbar, &AnnotationToolbar::toolToggled, this, [this](bool enabled) {
+        m_canvas->setAttribute(Qt::WA_TransparentForMouseEvents, !enabled);
+        if (enabled) {
+            refreshAnnotationCursor();
+            QTimer::singleShot(0, this, [this] { refreshAnnotationCursor(); });
         }
-        b->setMenu(menu);
-        b->setContextMenuPolicy(Qt::CustomContextMenu);
-        connect(b, &QWidget::customContextMenuRequested, this,
-                [b, menu] { menu->popup(b->mapToGlobal(QPoint(0, b->height()))); });
-    };
-    choices(shapes, {{QStringLiteral("矩形"), AnnotationCanvas::Tool::Rectangle},
-                     {QStringLiteral("椭圆"), AnnotationCanvas::Tool::Ellipse},
-                     {QStringLiteral("圆角矩形"), AnnotationCanvas::Tool::RoundedRectangle}});
-    shapes->setToolTip(QStringLiteral("形状"));
-    choices(lines, {{QStringLiteral("直线"), AnnotationCanvas::Tool::Line},
-                    {QStringLiteral("箭头"), AnnotationCanvas::Tool::Arrow}});
-    auto *arrowStyles = lines->menu()->addMenu(QStringLiteral("箭头样式"));
-    const auto addArrowStyle = [this, arrowStyles](const QString &label, AnnotationCanvas::ArrowStyle style) {
-        auto *action = arrowStyles->addAction(label);
-        connect(action, &QAction::triggered, this, [this, style] {
-            if (m_canvas)
-                m_canvas->setArrowStyle(style);
-        });
-    };
-    addArrowStyle(QStringLiteral("末端箭头"), AnnotationCanvas::ArrowStyle::End);
-    addArrowStyle(QStringLiteral("起点箭头"), AnnotationCanvas::ArrowStyle::Start);
-    addArrowStyle(QStringLiteral("双向箭头"), AnnotationCanvas::ArrowStyle::Both);
-    addArrowStyle(QStringLiteral("空心末端"), AnnotationCanvas::ArrowStyle::HollowEnd);
-    addArrowStyle(QStringLiteral("空心双向"), AnnotationCanvas::ArrowStyle::HollowBoth);
-    lines->setToolTip(QStringLiteral("线条"));
-
-    tool(CaptureIcon::Pen, QStringLiteral("画笔"), AnnotationCanvas::Tool::Pen, 2);
-    tool(CaptureIcon::Marker, QStringLiteral("荧光笔"), AnnotationCanvas::Tool::Marker, 3);
-    tool(CaptureIcon::Mosaic, QStringLiteral("马赛克"), AnnotationCanvas::Tool::Mosaic, 4);
-    auto *textTool = tool(CaptureIcon::Text, QStringLiteral("文字"), AnnotationCanvas::Tool::Text, 5);
-    textTool->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(textTool, &QWidget::customContextMenuRequested, this, [this, textTool](const QPoint &position) {
-        QMenu menu;
-        QAction *disable = menu.addAction(QStringLiteral("无描边"));
-        QAction *colorAction = menu.addAction(QStringLiteral("描边颜色…"));
-        QAction *widthAction = menu.addAction(QStringLiteral("描边宽度…"));
-        QAction *chosen = menu.exec(textTool->mapToGlobal(position));
-        if (!m_canvas)
-            return;
-        if (chosen == disable)
-        {
-            m_canvas->setTextOutlineWidth(0.0);
-        }
-        else if (chosen == colorAction)
-        {
-            const QColor color =
-                QColorDialog::getColor(m_canvas->textOutlineColor(), this, QStringLiteral("文字描边颜色"),
-                                       QColorDialog::ShowAlphaChannel);
-            if (color.isValid())
-            {
-                m_canvas->setTextOutlineColor(color);
-                if (m_canvas->textOutlineWidth() <= 0.0)
-                    m_canvas->setTextOutlineWidth(1.0);
-            }
-        }
-        else if (chosen == widthAction)
-        {
-            bool ok = false;
-            const double width =
-                QInputDialog::getDouble(this, QStringLiteral("文字描边宽度"), QStringLiteral("宽度 (px):"),
-                                        m_canvas->textOutlineWidth(), 0.0, 16.0, 1, &ok);
-            if (ok)
-                m_canvas->setTextOutlineWidth(width);
-        }
+        updateToolbarGeometry();
+        setFocus();
     });
-    tool(CaptureIcon::Number, QStringLiteral("序号"), AnnotationCanvas::Tool::Number, 6);
-    tool(CaptureIcon::Magnifier, QStringLiteral("放大镜标注"), AnnotationCanvas::Tool::Magnifier, 7);
-    tool(CaptureIcon::Eraser, QStringLiteral("橡皮擦"), AnnotationCanvas::Tool::Eraser, 8);
-    for (auto *b : toolGroup->buttons())
-    {
-        const int number = b->property("pageIndex").toInt() + 1;
-        QString letter;
-        if (number == 3) letter = QStringLiteral("B");
-        if (number == 6) letter = QStringLiteral("T");
-        if (number == 7) letter = QStringLiteral("N");
-        if (number == 9) letter = QStringLiteral("E");
-        b->setProperty("toolKey", letter);
-        QString keys = snipaste::platform::primaryShortcutText(QString::number(number));
-        if (!letter.isEmpty()) keys += QStringLiteral(" / ") + letter;
-        b->setToolTip(QStringLiteral("%1 (%2)").arg(b->toolTip(), keys));
-    }
+    connect(m_annotationToolbar, &AnnotationToolbar::optionsChanged, this, &SnipOverlay::updateToolbarGeometry);
     separator();
     connect(button(CaptureIcon::Ocr, QStringLiteral("文字识别"), QStringLiteral("识别选区文字")),
             &QToolButton::clicked, this, &SnipOverlay::ocrSelection);
@@ -279,16 +125,7 @@ void SnipOverlay::createToolbar()
     auto *redo =
         button(CaptureIcon::Redo, QStringLiteral("重做"),
                QStringLiteral("重做 (%1)").arg(snipaste::platform::primaryShortcutText(QStringLiteral("Y"))));
-    undo->setEnabled(false);
-    redo->setEnabled(false);
-    connect(undo, &QToolButton::clicked, this, [this] {
-        if (m_canvas)
-            m_canvas->undo();
-    });
-    connect(redo, &QToolButton::clicked, this, [this] {
-        if (m_canvas)
-            m_canvas->redo();
-    });
+    m_annotationToolbar->bindHistory(undo, redo);
     separator();
     connect(button(CaptureIcon::Cancel, QStringLiteral("取消"), QStringLiteral("取消截图 (Esc)")),
             &QToolButton::clicked, this, &SnipOverlay::close);
@@ -376,10 +213,7 @@ void SnipOverlay::saveAnnotationPreferences()
     if (!m_canvas)
         return;
     auto preferences = m_canvas->toolPreferences();
-    QVariantMap groups;
-    for (auto *button : m_toolbar->findChild<QButtonGroup *>(QStringLiteral("annotationTools"))->buttons())
-        groups.insert(QString::number(button->property("pageIndex").toInt()), button->property("annotationTool"));
-    preferences.insert(QStringLiteral("groups"), groups);
+    preferences.insert(QStringLiteral("groups"), m_annotationToolbar->groups());
     if (preferences == m_annotationPreferences)
         return;
     m_annotationPreferences = preferences;
@@ -406,21 +240,12 @@ void SnipOverlay::confirmSelection()
                              historyOverride ? QSizeF(m_selection.size()) : QSizeF(size()),
                              historyOverride ? QRect() : m_selection);
     m_canvas->setBackgroundVisible(historyOverride);
-    // These bindings belong to the current selection. Child/editor bindings
-    // stay intact when the prepared canvas is reused.
-    disconnect(m_canvas, nullptr, this, nullptr);
     m_canvas->setAutoSelectOnCreation(m_autoSelectAnnotations);
     m_canvas->setRememberToolColors(m_rememberToolColors);
     m_canvas->setFreeSelect(m_freeSelect);
     m_canvas->setDisableEraserEditing(m_disableEraserEditing);
     m_canvas->setToolPreferences(m_annotationPreferences);
     const auto groups = m_annotationPreferences.value(QStringLiteral("groups")).toMap();
-    for (auto *button : m_toolbar->findChild<QButtonGroup *>(QStringLiteral("annotationTools"))->buttons())
-    {
-        const auto savedTool = groups.value(QString::number(button->property("pageIndex").toInt()));
-        if (savedTool.isValid())
-            button->setProperty("annotationTool", savedTool);
-    }
     if (m_defaultAnnotation == QStringLiteral("矩形"))
         m_canvas->setTool(AnnotationCanvas::Tool::Rectangle);
     else if (m_defaultAnnotation == QStringLiteral("箭头"))
@@ -440,35 +265,7 @@ void SnipOverlay::confirmSelection()
     }
     m_toolbar->raise();
     m_sizeToolbar->raise();
-    connect(m_canvas, &AnnotationCanvas::historyChanged, this, [this] {
-        m_toolbar->findChild<QToolButton *>(QStringLiteral("撤销"))->setEnabled(m_canvas->canUndo());
-        m_toolbar->findChild<QToolButton *>(QStringLiteral("重做"))->setEnabled(m_canvas->canRedo());
-    });
-    m_annotationOptions->setCanvas(m_canvas);
-    const auto rememberTool = [this] {
-        if (!m_canvas)
-            return;
-        for (auto *button : m_toolbar->findChild<QButtonGroup *>(QStringLiteral("annotationTools"))->buttons())
-            if (button->property("pageIndex").toInt() == m_toolOptionsStack->currentIndex())
-                button->setProperty("annotationTool", int(m_canvas->tool()));
-    };
-    connect(m_canvas, &AnnotationCanvas::annotationStyleChanged, this, rememberTool);
-    connect(m_canvas, &AnnotationCanvas::arrowStyleChanged, this, rememberTool);
-    connect(m_canvas, &AnnotationCanvas::selectionChanged, this, [this] {
-        if (auto *group = m_toolbar->findChild<QButtonGroup *>(QStringLiteral("annotationTools")))
-            for (auto *button : group->buttons())
-            {
-                const QSignalBlocker blocker(button);
-                const bool selected = button->property("pageIndex").toInt() == m_toolOptionsStack->currentIndex();
-                button->setChecked(selected);
-                if (selected)
-                    button->setProperty("annotationTool", int(m_canvas->tool()));
-            }
-        m_annotationOptions->fitCurrentPage();
-        m_toolOptions->show();
-        m_toolbar->adjustSize();
-        updateToolbarGeometry();
-    });
+    m_annotationToolbar->setCanvas(m_canvas, groups);
     m_selectionConfirmed = true;
     updateToolbarGeometry();
     update();
@@ -491,6 +288,7 @@ void SnipOverlay::resetSelection()
     m_externalDrawing = false;
     m_selection = {};
     m_selectionImageOverride = {};
+    m_annotationToolbar->setCanvas(nullptr);
     if (m_preparedCanvas)
     {
         m_preparedCanvas->hide();
@@ -501,7 +299,6 @@ void SnipOverlay::resetSelection()
     {
         delete m_canvas;
     }
-    m_annotationOptions->setCanvas(nullptr);
     m_canvas = nullptr;
     m_toolbar->hide();
     m_sizeToolbar->hide();
@@ -511,8 +308,6 @@ void SnipOverlay::resetSelection()
         QSignalBlocker blocker(b);
         b->setChecked(false);
     }
-    m_toolbar->findChild<QToolButton *>(QStringLiteral("撤销"))->setEnabled(false);
-    m_toolbar->findChild<QToolButton *>(QStringLiteral("重做"))->setEnabled(false);
     update();
 }
 

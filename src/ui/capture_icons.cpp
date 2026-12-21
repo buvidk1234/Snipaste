@@ -1,4 +1,4 @@
-#include "ui/snip/capture_icons.h"
+#include "ui/capture_icons.h"
 
 #include <QPainter>
 #include <QPainterPath>

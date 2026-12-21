@@ -3,7 +3,7 @@
 #include "ui/annotation/annotation_canvas.h"
 #include "ui/annotation/annotation_option_widgets.h"
 #include "ui/annotation/annotation_toolbar_icons.h"
-#include "ui/snip/capture_icons.h"
+#include "ui/capture_icons.h"
 
 #include <QButtonGroup>
 #include <QColorDialog>

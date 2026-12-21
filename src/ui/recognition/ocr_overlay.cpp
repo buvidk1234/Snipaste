@@ -1,3 +1,4 @@
+#include "platform/ocr_service.h"
 #include "ui/recognition/ocr_overlay.h"
 
 #include <QApplication>
@@ -85,7 +86,7 @@ void OcrOverlay::startRecognition(const QString &engine, const QString &language
     // QImage is implicitly shared. No GUI objects or clipboard access leave
     // the GUI thread; destroying this view disconnects a late completion.
     watcher->setFuture(QtConcurrent::run([image = m_image, engine, language] {
-        return core::OcrService::recognize(image, engine, language);
+        return platform::OcrService::recognize(image, engine, language);
     }));
 }
 

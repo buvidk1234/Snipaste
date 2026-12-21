@@ -61,17 +61,6 @@ QColor parseColorSpec(const QString &value, const QColor &fallback)
     return color.isValid() ? color : fallback;
 }
 
-void applyConfiguredProcessPriority(const snipaste::core::ConfigStore &config)
-{
-    const int configured = qBound(0,
-                                  config
-                                      .value(QStringLiteral("general/process_priority"),
-                                             config.value(QStringLiteral("process_priority"), 0))
-                                      .toInt(),
-                                  3);
-    snipaste::platform::setProcessPriority(configured);
-}
-
 void applyPasteSettings(const snipaste::core::ConfigStore &config, snipaste::ui::PasteManager &pasteManager)
 {
     const auto configuredPasteMouseActions = [&config] {
@@ -85,68 +74,74 @@ void applyPasteSettings(const snipaste::core::ConfigStore &config, snipaste::ui:
     pasteManager.setUseCapturePosition(
         config.value(QStringLiteral("paste/useCapturePosition"), true).toBool());
     pasteManager.setDefaultOpacity(configuredPasteOpacity(config));
-    pasteManager.setShadowEnabled(config.value(QStringLiteral("paste/shadow"), true).toBool());
-    pasteManager.setResizeEnabled(
-        !config.value(QStringLiteral("paste/disable_frame_resize"), false).toBool());
+    ui::PasteWindowSettings windows;
+    windows.shadowEnabled = config.value(QStringLiteral("paste/shadow"), true).toBool();
+    windows.resizeEnabled = !config.value(QStringLiteral("paste/disable_frame_resize"), false).toBool();
     pasteManager.setMagneticAttachThreshold(
         config
             .value(QStringLiteral("paste/magnetic_attach_threshold"),
                    config.value(QStringLiteral("magnetic_attach_threshold"), 50))
             .toInt());
-    pasteManager.setExchangeNavigationKeys(
-        config.value(QStringLiteral("hotkeys/exchange_wasd_and_arrow_keys"), false).toBool());
+    windows.exchangeNavigationKeys = config.value(QStringLiteral("hotkeys/exchange_wasd_and_arrow_keys"), false).toBool();
     const qreal maxDownloadMb =
         config
             .value(QStringLiteral("misc/auto_download_max_image_size_mb"),
                    config.value(QStringLiteral("auto_download_max_image_size_mb"), 20.0))
             .toDouble();
-    pasteManager.setMaxNetworkImageBytes(maxDownloadMb <= 0.0 ? 0
-                                                              : qRound64(maxDownloadMb * 1024.0 * 1024.0));
-    pasteManager.setMaxSize(config.value(QStringLiteral("paste/maxSize"), 12000).toInt());
-    pasteManager.setThumbnailSize(QSize(config.value(QStringLiteral("paste/thumbWidth"), 62).toInt(),
-                                        config.value(QStringLiteral("paste/thumbHeight"), 62).toInt()));
-    pasteManager.setWheelCenter(config.value(QStringLiteral("paste/wheelCenter"), false).toBool());
-    pasteManager.setResetTransform(config.value(QStringLiteral("paste/resetTransform"), true).toBool());
-    pasteManager.setHelpKeys(config.value(QStringLiteral("paste/helpKeys"), false).toBool());
-    pasteManager.setDisableDpiScaling(
-        config.value(QStringLiteral("general/disablePasteDpiScaling"), false).toBool());
-    pasteManager.setCloseConfirm(config.value(QStringLiteral("paste/closeConfirm"), true).toBool());
-    pasteManager.setDestroyConfirm(config.value(QStringLiteral("paste/destroyConfirm"), true).toBool());
-    pasteManager.setCopyAsFileMode(config.value(QStringLiteral("output/copyAsFileMode"), 1).toInt());
-    pasteManager.setBackgroundMode(
-        config.value(QStringLiteral("paste/backgroundMode"), QStringLiteral("伪透明")).toString());
-    pasteManager.setSmoothScale(config.value(QStringLiteral("paste/smoothScale"), true).toBool());
-    pasteManager.setVirtualDesktopPinned(
-        config.value(QStringLiteral("paste/virtualDesktop"), false).toBool());
+    windows.maxNetworkImageBytes = maxDownloadMb <= 0.0 ? 0 : qRound64(maxDownloadMb * 1024.0 * 1024.0);
+    windows.maxSize = config.value(QStringLiteral("paste/maxSize"), 12000).toInt();
+    windows.thumbnailSize = QSize(config.value(QStringLiteral("paste/thumbWidth"), 62).toInt(),
+                                  config.value(QStringLiteral("paste/thumbHeight"), 62).toInt());
+    windows.wheelCenter = config.value(QStringLiteral("paste/wheelCenter"), false).toBool();
+    windows.resetTransform = config.value(QStringLiteral("paste/resetTransform"), true).toBool();
+    windows.helpKeys = config.value(QStringLiteral("paste/helpKeys"), false).toBool();
+    windows.disableDpiScaling = config.value(QStringLiteral("general/disablePasteDpiScaling"), false).toBool();
+    windows.closeConfirm = config.value(QStringLiteral("paste/closeConfirm"), true).toBool();
+    windows.destroyConfirm = config.value(QStringLiteral("paste/destroyConfirm"), true).toBool();
+    windows.copyAsFileMode = config.value(QStringLiteral("output/copyAsFileMode"), 1).toInt();
+    windows.backgroundMode = config.value(QStringLiteral("paste/backgroundMode"), QStringLiteral("伪透明")).toString();
+    windows.smoothScale = config.value(QStringLiteral("paste/smoothScale"), true).toBool();
+    windows.virtualDesktopPinned = config.value(QStringLiteral("paste/virtualDesktop"), false).toBool();
     pasteManager.setFlashNew(config.value(QStringLiteral("paste/flashNew"), true).toBool());
     pasteManager.setActivateNew(config.value(QStringLiteral("paste/activateNew"), true).toBool());
-    pasteManager.setFlashTransparency(config.value(QStringLiteral("paste/flashTransparency"), true).toBool());
+    windows.flashTransparency = config.value(QStringLiteral("paste/flashTransparency"), true).toBool();
     pasteManager.setFlashGroupSwitch(config.value(QStringLiteral("paste/flashGroupSwitch"), true).toBool());
     pasteManager.setHideAllOnPasteKey(
         config.value(QStringLiteral("paste/hideAllOnPasteKey"), false).toBool());
-    pasteManager.setKeepOnDrag(config.value(QStringLiteral("paste/keepOnDrag"), false).toBool());
-    pasteManager.setEscapeActions(
-        config.value(QStringLiteral("paste/escapeAction"), QStringLiteral("关闭贴图")).toString(),
-        config.value(QStringLiteral("paste/shiftEscapeAction"), QStringLiteral("销毁贴图")).toString());
-    pasteManager.setMouseActions(configuredPasteMouseActions());
+    windows.keepOnDrag = config.value(QStringLiteral("paste/keepOnDrag"), false).toBool();
+    windows.escapeAction = config.value(QStringLiteral("paste/escapeAction"), QStringLiteral("关闭贴图")).toString();
+    windows.shiftEscapeAction = config.value(QStringLiteral("paste/shiftEscapeAction"), QStringLiteral("销毁贴图")).toString();
+    windows.mouseActions = configuredPasteMouseActions();
+    pasteManager.applyWindowSettings(std::move(windows));
 }
 
-void applyApplicationSettings(const core::ConfigStore &config)
+ApplicationSettings applyApplicationSettings(const core::ConfigStore &config, const ApplicationSettings *previous)
 {
-    snipaste::app::setLoggingLevel(config.value(QStringLiteral("general/logLevel"), 1).toInt());
-    snipaste::ui::setClipboardOutputOptions(
-        config.value(QStringLiteral("output/clipboardWindowsBitmap"), true).toBool(),
-        config.value(QStringLiteral("output/clipboardScreenshot"), true).toBool(),
-        config.value(QStringLiteral("output/clipboardPaste"), false).toBool());
-    snipaste::ui::applyApplicationAppearance(config);
-    applyConfiguredProcessPriority(config);
-    QApplication::setDoubleClickInterval(
-        qBound(100,
-               config
-                   .value(QStringLiteral("misc/double_tap_interval"),
-                          config.value(QStringLiteral("double_tap_interval"), 500))
-                   .toInt(),
-               2000));
+    const ApplicationSettings next{
+        config.value("interface/font").toString(),
+        config.value("interface/theme").toString() == QStringLiteral("深色"),
+        config.value("interface/followSystemColor", false).toBool()
+            ? QColor() : QColor(config.value("interface/accentColor", "#2889ed").toString()),
+        config.value("interface/trayIconMode", 0).toInt(),
+        config.value("interface/trayIconPath").toString().trimmed(),
+        config.value("general/logLevel", 1).toInt(),
+        config.value("output/clipboardWindowsBitmap", true).toBool(),
+        config.value("output/clipboardScreenshot", true).toBool(),
+        config.value("output/clipboardPaste", false).toBool(),
+        qBound(0, config.value("general/process_priority", config.value("process_priority", 0)).toInt(), 3),
+        qBound(100, config.value("misc/double_tap_interval", config.value("double_tap_interval", 500)).toInt(), 2000)};
+    if (!previous || previous->logLevel != next.logLevel)
+        setLoggingLevel(next.logLevel);
+    if (!previous || previous->clipboardBitmap != next.clipboardBitmap ||
+        previous->clipboardScreenshot != next.clipboardScreenshot || previous->clipboardPaste != next.clipboardPaste)
+        ui::setClipboardOutputOptions(next.clipboardBitmap, next.clipboardScreenshot, next.clipboardPaste);
+    if (!previous || previous->font != next.font || previous->dark != next.dark || previous->accent != next.accent)
+        ui::applyApplicationAppearance(config);
+    if (!previous || previous->priority != next.priority)
+        platform::setProcessPriority(next.priority);
+    if (!previous || previous->doubleClickInterval != next.doubleClickInterval)
+        QApplication::setDoubleClickInterval(next.doubleClickInterval);
+    return next;
 }
 
 } // namespace snipaste::app

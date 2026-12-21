@@ -1,4 +1,4 @@
-#include "core/recognition/ocr_service.h"
+#include "core/recognition/ocr_result.h"
 #include "core/translation/wordbook_repository.h"
 #include "ui/translation/translation_popup.h"
 #include "platform/windows/selection_monitor.h"

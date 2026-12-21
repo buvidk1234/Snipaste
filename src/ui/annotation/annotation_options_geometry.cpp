@@ -2,7 +2,7 @@
 #include "ui/annotation/annotation_option_widgets.h"
 #include "ui/annotation/annotation_options.h"
 #include "ui/annotation/annotation_toolbar_icons.h"
-#include "ui/snip/capture_icons.h"
+#include "ui/capture_icons.h"
 #include <QButtonGroup>
 #include <QHBoxLayout>
 #include <QListWidget>

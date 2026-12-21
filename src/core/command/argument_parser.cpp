@@ -86,7 +86,12 @@ QStringList normalizeMultiValueOptions(QStringList arguments)
 
 QStringList splitOutputSpec(const QString &spec)
 {
-    return spec.split(QChar(';'), Qt::SkipEmptyParts);
+    QStringList outputs = spec.split(QChar(';'), Qt::SkipEmptyParts);
+    for (auto &output : outputs)
+        output = output.trimmed();
+    outputs.removeAll(QString());
+    outputs.removeDuplicates();
+    return outputs;
 }
 
 QString expandOutputFilePattern(const QString &pattern, const QDateTime &dateTime)

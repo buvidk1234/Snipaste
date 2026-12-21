@@ -1,15 +1,15 @@
 #include "ui/snip/snip_overlay.h"
-#include "core/command/argument_parser.h"
+#include "ui/snip/scroll_capture_session.h"
+#include "ui/clipboard_output.h"
 #include "platform/keyboard.h"
 #include "platform/screen_capture.h"
 #include "platform/windows/capture_target.h"
 #include "ui/ai/ai_dialog.h"
 #include "ui/annotation/annotation_canvas.h"
+#include "ui/annotation/toolbar_layout.h"
+#include "ui/annotation/annotation_toolbar.h"
 #include "ui/annotation/annotation_options.h"
-#include "ui/clipboard_output.h"
 #include "ui/recognition/ocr_overlay.h"
-#include "ui/snip/scroll_capture_panel.h"
-#include "ui/snip/scroll_capture_preview.h"
 #include "ui/snip/capture_target_worker.h"
 
 #include <QApplication>
@@ -17,10 +17,8 @@
 #include <QClipboard>
 #include <QCoreApplication>
 #include <QCursor>
-#include <QDateTime>
 #include <QDir>
 #include <QEventLoop>
-#include <QFileDialog>
 #include <QFileInfo>
 #include <QFontMetrics>
 #include <QFrame>
@@ -36,10 +34,8 @@
 #include <QProcess>
 #include <QScreen>
 #include <QSignalBlocker>
-#include <QStandardPaths>
 #include <QTimer>
 #include <QToolButton>
-#include <QToolTip>
 #include <QVariantAnimation>
 #include <QWindow>
 #include <algorithm>
@@ -141,7 +137,7 @@ SnipOverlay::SnipOverlay(QScreen *screen, QWidget *parent, bool reusable)
 SnipOverlay::~SnipOverlay()
 {
     saveAnnotationPreferences();
-    if (m_scrollCaptureActive)
+    if (m_scroll)
         cleanupScrollCapture();
     if (m_targetWorker)
         m_targetWorker->stop();
@@ -173,6 +169,7 @@ void SnipOverlay::beginCapture(QScreen *screen, bool autoCopy, bool captureCurso
     m_captureActivated = false;
 #endif
     m_autoCopy = autoCopy;
+    m_clipboardOutputHandled = false;
     m_captureCursor = captureCursor;
     m_initialSelection = std::move(initialSelection);
     m_outputEmitted = false;
@@ -293,6 +290,14 @@ void SnipOverlay::resizeEvent(QResizeEvent *event)
         if (m_aiDialog)
             m_aiDialog->placeNear(m_selection, rect());
     }
+}
+
+void SnipOverlay::queueInitialCapture()
+{
+    QTimer::singleShot(0, this, [this, generation = m_sessionGeneration] {
+        if (m_captureActive && generation == m_sessionGeneration)
+            captureSelectionImmediately();
+    });
 }
 
 void SnipOverlay::captureSelectionImmediately()
@@ -720,7 +725,7 @@ void SnipOverlay::forwardCanvasMouseEvent(QMouseEvent *event)
 void SnipOverlay::paintEvent(QPaintEvent *event)
 {
     QPainter painter(this);
-    if (m_scrollCaptureActive && !m_selection.isEmpty())
+    if (m_scroll && !m_selection.isEmpty())
     {
         painter.drawImage(rect(), m_background);
         paintScrollCaptureOverlay(painter);
@@ -1055,7 +1060,7 @@ void SnipOverlay::keyPressEvent(QKeyEvent *event)
         QApplication::sendEvent(m_ocrOverlay, event);
         return;
     }
-    if (m_scrollCaptureActive)
+    if (m_scroll)
     {
         if (event->key() == Qt::Key_Escape)
         {
@@ -1311,14 +1316,14 @@ void SnipOverlay::changeEvent(QEvent *event)
         m_captureActivated = true;
         return;
     }
-    if (!m_captureActivated || !m_exitOnFocusLoss || m_scrollCaptureActive)
+    if (!m_captureActivated || !m_exitOnFocusLoss || m_scroll)
 #else
-    if (event->type() != QEvent::WindowDeactivate || !m_exitOnFocusLoss || m_scrollCaptureActive)
+    if (event->type() != QEvent::WindowDeactivate || !m_exitOnFocusLoss || m_scroll)
 #endif
         return;
     const auto generation = m_sessionGeneration;
     QTimer::singleShot(0, this, [this, generation] {
-        if (generation != m_sessionGeneration || !m_captureActive || m_scrollCaptureActive ||
+        if (generation != m_sessionGeneration || !m_captureActive || m_scroll ||
             !isVisible() ||
 #ifdef Q_OS_MACOS
             (windowHandle() && windowHandle()->isActive()) ||
@@ -1343,7 +1348,7 @@ void SnipOverlay::showEvent(QShowEvent *event)
     const auto generation = m_sessionGeneration;
     QTimer::singleShot(0, this, [this, generation] {
         if (generation != m_sessionGeneration || !m_captureActive ||
-            m_scrollCaptureActive || !isVisible())
+            m_scroll || !isVisible())
             return;
         raise();
         activateWindow();
@@ -1604,7 +1609,7 @@ void SnipOverlay::drawShortcutHints(QPainter &painter) const
 
 void SnipOverlay::closeEvent(QCloseEvent *event)
 {
-    if (m_scrollCaptureActive)
+    if (m_scroll)
     {
         cleanupScrollCapture();
     }
@@ -1667,8 +1672,8 @@ void SnipOverlay::releaseCaptureResources()
     delete layer;
     m_aiDialog = nullptr;
     clearOcrOverlay();
-    if (m_annotationOptions)
-        m_annotationOptions->setCanvas(nullptr);
+    if (m_annotationToolbar)
+        m_annotationToolbar->setCanvas(nullptr);
     // Release the canvas pixels first, including the converted render cache
     // and any shared references to the original full-screen image.
     if (m_preparedCanvas)
@@ -1696,16 +1701,6 @@ void SnipOverlay::releaseCaptureResources()
     m_backgroundProvider = {};
     m_singleScreenBackgroundProvider = {};
     m_targetHierarchy.clear();
-    m_scrollStitcher.clear();
-    m_scrollScreen = nullptr;
-    m_scrollGlobalSelection = {};
-    m_scrollCaptureCount = 0;
-    if (m_scrollPreview)
-    {
-        m_scrollPreview->hide();
-        m_scrollPreview->deleteLater();
-        m_scrollPreview = nullptr;
-    }
 }
 
 void SnipOverlay::updateToolbarGeometry()
@@ -1735,45 +1730,11 @@ void SnipOverlay::updateToolbarGeometry()
 
     updateSizeToolbar();
     m_toolbar->adjustSize();
-    constexpr int margin = 6;
-    const int tbWidth = m_toolbar->width();
-    const int tbHeight = m_toolbar->height();
-
-    // Center the toolbar over the selected region. Keeping this independent
-    // of the toolbar width makes narrow and wide selections feel consistent.
-    int x = m_selection.center().x() - (tbWidth + 1) / 2;
-    const int horizontalMargin = qMin(8, qMax(0, (width() - tbWidth) / 2));
-    x = qBound(horizontalMargin, x, qMax(horizontalMargin, width() - tbWidth - horizontalMargin));
-
-    // Keep the size controls next to the frame and stack the action row outside them.
-    const QRect sizeBar = m_sizeToolbar->geometry();
-    const int below = m_selection.bottom() + margin;
-    const int above = m_selection.top() - margin - tbHeight;
-    int y = sizeBar.top() > m_selection.bottom() ? sizeBar.bottom() + margin : below;
-    if (y + tbHeight > height())
-        y = sizeBar.bottom() < m_selection.top() ? sizeBar.top() - margin - tbHeight : above;
-    if (y < 0)
-    {
-        // If only one row fits, give the editing tools priority.
-        if (below + tbHeight <= height())
-            y = below;
-        else if (above >= 0)
-            y = above;
-        else
-        {
-            y = qMin(m_selection.top() + margin, qMax(0, height() - tbHeight));
-            if (m_selection.right() + margin + tbWidth <= width())
-                x = m_selection.right() + margin;
-            else if (m_selection.left() >= tbWidth + margin)
-                x = m_selection.left() - tbWidth - margin;
-        }
-        if (QRect(QPoint(x, y), m_toolbar->size()).intersects(sizeBar))
-        {
-            const int opposite = y < height() / 2 ? height() - sizeBar.height() - margin : margin;
-            m_sizeToolbar->move(sizeBar.x(), qMax(0, opposite));
-        }
-    }
-    m_toolbar->move(x, y);
+    const auto layout = calculateToolbarLayout(rect(), m_selection, m_toolbar->size(), 6, m_sizeToolbar->size());
+    m_sizeToolbar->move(layout.sizeBar.topLeft());
+    m_sizeToolbar->show();
+    m_sizeToolbar->raise();
+    m_toolbar->move(layout.actions.topLeft());
     m_toolbar->show();
     m_toolbar->raise();
 }
@@ -1904,197 +1865,6 @@ void SnipOverlay::drawCapturedCursor(const QScreen *screen)
     QPainter painter(&m_background);
     painter.drawPixmap(target - QPoint(qRound(hotSpot.x() * scaleX), qRound(hotSpot.y() * scaleY)),
                        scaledCursor);
-}
-
-void SnipOverlay::copySelection(bool closeAfter, bool copyAsFileShortcut)
-{
-    if (!m_selectionConfirmed && !m_dragging && m_selection.isEmpty())
-        m_selection = m_hoverSelection;
-    const QImage image = selectionImage();
-    if (image.isNull())
-        return;
-
-    emit selectionCaptured(globalSelection());
-    emit screenshotCaptured(image);
-    emit screenshotCapturedWithBackground(image, m_cleanBackground);
-    m_outputEmitted = true;
-    copyImageToClipboard(image, m_copyAsFileMode, copyAsFileShortcut);
-    playCaptureSound();
-    if (closeAfter)
-    {
-        close();
-    }
-}
-
-void SnipOverlay::saveSelection(bool closeAfter)
-{
-    const QImage image = selectionImage();
-    if (image.isNull())
-        return;
-
-    emit selectionCaptured(globalSelection());
-    emit screenshotCaptured(image);
-    emit screenshotCapturedWithBackground(image, m_cleanBackground);
-    m_outputEmitted = true;
-    QString defaultName = snipaste::core::expandOutputFilePattern(
-        m_outputFileNamePattern.trimmed().isEmpty() ? QStringLiteral("Snipaste_$yyyy-MM-dd_HH-mm-ss$.png")
-                                                    : m_outputFileNamePattern,
-        QDateTime::currentDateTime());
-    if (defaultName.trimmed().isEmpty())
-        defaultName = QStringLiteral("snipaste.png");
-    if (m_rememberExtension && !m_lastSavedExtension.isEmpty())
-    {
-        QFileInfo rememberedInfo(defaultName);
-        const QString baseName = rememberedInfo.completeBaseName();
-        if (!baseName.isEmpty())
-            defaultName =
-                rememberedInfo.path() == QStringLiteral(".")
-                    ? baseName + QChar('.') + m_lastSavedExtension
-                    : QDir(rememberedInfo.path()).filePath(baseName + QChar('.') + m_lastSavedExtension);
-    }
-    const bool hiddenForDialog = m_hideOnFileDialog && isVisible();
-    if (hiddenForDialog)
-        hide();
-    QString path = QFileDialog::getSaveFileName(
-        this, QStringLiteral("保存截图"), defaultName,
-        QStringLiteral("PNG 图片 (*.png);;JPEG 图片 (*.jpg *.jpeg);;所有文件 (*.*)"));
-    if (path.isEmpty())
-    {
-        if (hiddenForDialog)
-            show();
-        return;
-    }
-
-    // QFileDialog does not append a suffix when the user types a bare name
-    // and chooses the catch-all filter.  Keep the output deterministic and
-    // remember the extension only when that preference is enabled.
-    QFileInfo selectedInfo(path);
-    QString extension = selectedInfo.suffix().trimmed().toLower();
-    if (extension.isEmpty())
-    {
-        extension = m_rememberExtension && !m_lastSavedExtension.isEmpty() ? m_lastSavedExtension
-                                                                           : QStringLiteral("png");
-        path += QChar('.') + extension;
-    }
-    if (!image.save(path, nullptr, m_outputImageQuality))
-    {
-        if (hiddenForDialog)
-            show();
-        return;
-    }
-    if (m_rememberExtension)
-    {
-        m_lastSavedExtension = extension;
-        emit fileSaved(path);
-    }
-    if (closeAfter)
-        close();
-    else if (hiddenForDialog)
-        show();
-}
-
-void SnipOverlay::quickSaveSelection(bool closeAfter)
-{
-    const QImage image = selectionImage();
-    if (image.isNull())
-        return;
-    const QString directory = m_quickSaveDirectory.trimmed().isEmpty()
-                                  ? QStandardPaths::writableLocation(QStandardPaths::PicturesLocation)
-                                  : m_quickSaveDirectory;
-    if (!QDir().mkpath(directory))
-        return;
-    QString fileName = snipaste::core::expandOutputFilePattern(
-        m_outputFileNamePattern.trimmed().isEmpty() ? QStringLiteral("Snipaste_$yyyy-MM-dd_HH-mm-ss$.png")
-                                                    : m_outputFileNamePattern,
-        QDateTime::currentDateTime());
-    if (fileName.trimmed().isEmpty())
-        fileName = QStringLiteral("snipaste.png");
-    if (QFileInfo(fileName).suffix().trimmed().isEmpty())
-        fileName += QStringLiteral(".png");
-    const QString path =
-        QFileInfo(fileName).isAbsolute() ? QDir::cleanPath(fileName) : QDir(directory).filePath(fileName);
-    if (!image.save(path, nullptr, m_outputImageQuality))
-        return;
-    emit selectionCaptured(globalSelection());
-    emit screenshotCaptured(image);
-    emit screenshotCapturedWithBackground(image, m_cleanBackground);
-    m_outputEmitted = true;
-    if (m_captureSoundQuickSave)
-        playCaptureSound();
-    emit quickSaveCompleted(path);
-    if (m_quickSaveNotification)
-        QToolTip::showText(QCursor::pos(), QStringLiteral("已保存截图：%1").arg(path), nullptr, QRect(),
-                           3000);
-    if (closeAfter)
-        close();
-}
-
-void SnipOverlay::printSelection(bool closeAfter)
-{
-    const QImage image = selectionImage();
-    if (image.isNull())
-        return;
-    emit printRequested(image);
-    emit selectionCaptured(globalSelection());
-    emit screenshotCaptured(image);
-    emit screenshotCapturedWithBackground(image, m_cleanBackground);
-    m_outputEmitted = true;
-    if (closeAfter)
-        close();
-}
-
-bool SnipOverlay::pasteSelection(bool closeAfter)
-{
-    const QImage image = selectionImage();
-    if (image.isNull())
-        return false;
-
-    emit selectionCaptured(globalSelection());
-    emit screenshotCaptured(image);
-    emit screenshotCapturedWithBackground(image, m_cleanBackground);
-    m_outputEmitted = true;
-    emit pasteRequested(image);
-    if (closeAfter)
-        close();
-    return true;
-}
-
-void SnipOverlay::executeConfiguredAction(const QString &action, bool closeAfter)
-{
-    const QString normalized = action.trimmed();
-    if (normalized.isEmpty() || normalized == QStringLiteral("无"))
-        return;
-    if (normalized == QStringLiteral("复制到剪贴板"))
-        copySelection(closeAfter);
-    else if (normalized == QStringLiteral("贴到屏幕"))
-        pasteSelection(closeAfter);
-    else if (normalized == QStringLiteral("保存文件"))
-        saveSelection(closeAfter);
-}
-
-void SnipOverlay::annotateSelection()
-{
-    const QImage image = selectionImage();
-    if (image.isNull())
-        return;
-
-    emit selectionCaptured(globalSelection());
-    emit annotateRequested(image);
-    close();
-}
-
-void SnipOverlay::barcodeSelection()
-{
-    const QImage image = selectionImage();
-    if (image.isNull())
-        return;
-
-    emit selectionCaptured(globalSelection());
-    emit screenshotCaptured(image);
-    emit screenshotCapturedWithBackground(image, m_cleanBackground);
-    m_outputEmitted = true;
-    emit barcodeRequested(image);
-    close();
 }
 
 } // namespace snipaste::ui

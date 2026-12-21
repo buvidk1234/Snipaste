@@ -1,7 +1,7 @@
 #include "ui/wordbook/wordbook_dialog.h"
 
 #include "platform/speech.h"
-#include "ui/snip/capture_icons.h"
+#include "ui/capture_icons.h"
 #include "ui/translation/pronunciation_row.h"
 
 #include <QApplication>

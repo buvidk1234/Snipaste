@@ -168,7 +168,7 @@ void CoreUnitTest::expandsOutputPatterns()
     QCOMPARE(expandOutputFilePattern(QStringLiteral("shot_$yyyyMMdd$_$HHmmss$.png"), dateTime),
              QStringLiteral("shot_20261013_090507.png"));
     const QStringList expected{QStringLiteral("clipboard"), QStringLiteral("save"), QStringLiteral("pin")};
-    QCOMPARE(splitOutputSpec(QStringLiteral("clipboard;save;;pin")), expected);
+    QCOMPARE(splitOutputSpec(QStringLiteral("clipboard;save;;pin; pin ;  ")), expected);
 }
 
 void CoreUnitTest::persistsHistoryWithoutRenamingExistingFiles()

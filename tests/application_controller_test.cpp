@@ -11,6 +11,8 @@
 #include "ui/annotation/annotation_dialog.h"
 #include "ui/preferences/preferences_dialog.h"
 #include "ui/snip/snip_overlay.h"
+#include "ui/snip/scroll_capture_session.h"
+#include "ui/translation/translation_popup.h"
 
 #include <QApplication>
 #include <QAction>
@@ -25,6 +27,9 @@
 #include <QProcess>
 #include <QScreen>
 #include <QStandardPaths>
+#include <QSignalSpy>
+#include <QScopeGuard>
+#include <QThreadPool>
 #include <QSpinBox>
 #include <QTemporaryDir>
 #include <QTest>
@@ -74,6 +79,66 @@ class ApplicationControllerTest final : public QObject
         QCoreApplication::setOrganizationName(QStringLiteral("snipaste-tests"));
         QCoreApplication::setApplicationName(QStringLiteral("application-controller-tests"));
     }
+    void pasteSettingsPreserveExistingWindowOverrides()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        core::ConfigStore config(directory.filePath(QStringLiteral("config.ini")));
+        configureTest(config, directory.path());
+        config.setValue("paste/opacity", 0.8);
+        ui::PasteManager manager;
+        app::applyPasteSettings(config, manager);
+        QImage image(64, 64, QImage::Format_RGB32);
+        image.fill(Qt::white);
+        auto *first = manager.createPaste(image);
+        QVERIFY(first);
+        QVERIFY(qAbs(first->windowOpacity() - 0.8) < 0.01);
+        first->setShadowEnabled(false);
+        first->setWindowOpacity(0.5);
+        config.setValue("paste/opacity", 80);
+        app::applyPasteSettings(config, manager);
+        QVERIFY(!first->shadowEnabled());
+        config.setValue("paste/opacity", 65);
+        config.setValue("paste/helpKeys", true);
+        config.setValue("paste/closeConfirm", false);
+        app::applyPasteSettings(config, manager);
+        QVERIFY(!first->shadowEnabled());
+        QVERIFY(qAbs(first->windowOpacity() - 0.5) < 0.01);
+        auto *second = manager.createPaste(image);
+        QVERIFY(second && second->shadowEnabled());
+        QVERIFY(qAbs(second->windowOpacity() - 0.65) < 0.01);
+        config.setValue("paste/shadow", false);
+        app::applyPasteSettings(config, manager);
+        QVERIFY(!second->shadowEnabled());
+    }
+
+    void unrelatedPreferencesKeepScreenshotTranslationOpen()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        core::ConfigStore config(directory.filePath(QStringLiteral("config.ini")));
+        configureTest(config, directory.path());
+        config.setValue("translation/provider", "ai");
+        core::CommandRegistry commands;
+        app::TranslationController controller(config, commands);
+        controller.applySettings();
+        ui::SnipOverlay overlay(QGuiApplication::primaryScreen(), false, false, QRect(50, 50, 160, 80));
+        overlay.setExitOnFocusLoss(false);
+        overlay.show();
+        QImage image(160, 80, QImage::Format_RGB32);
+        image.fill(Qt::white);
+        controller.translateScreenshot(&overlay, image);
+        auto *popup = overlay.findChild<ui::TranslationPopup *>();
+        QVERIFY(popup && popup->isVisible());
+        config.setValue("output/clipboardScreenshot", false);
+        config.setValue("translation/targetLanguage", "zh-en");
+        controller.applySettings();
+        QVERIFY(popup->isVisible());
+        config.setValue("translation/provider", "bing");
+        controller.applySettings();
+        QVERIFY(!popup->isVisible());
+    }
+
     void startupAndForwardedCommandsShareBehavior()
     {
         QTemporaryDir directory;
@@ -354,6 +419,179 @@ class ApplicationControllerTest final : public QObject
     {
         runWithHiddenStartup(QStringLiteral("scrollEditorAllowsNextCapture"));
     }
+    void saveReportsOnlySuccessfulOutputs()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const bool nativeDisabled = QCoreApplication::testAttribute(Qt::AA_DontUseNativeDialogs);
+        QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+        const auto restore = qScopeGuard([nativeDisabled] {
+            QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs, nativeDisabled);
+        });
+        std::unique_ptr<ui::SnipOverlay> overlay(ui::SnipOverlay::createPrepared(QGuiApplication::primaryScreen()));
+        QSignalSpy completed(overlay.get(), &ui::SnipOverlay::screenshotCaptured);
+        QSignalSpy history(overlay.get(), &ui::SnipOverlay::screenshotCapturedWithBackground);
+        QSignalSpy unsaved(overlay.get(), &ui::SnipOverlay::unsavedScreenshotCaptured);
+        QSignalSpy quick(overlay.get(), &ui::SnipOverlay::quickSaveCompleted);
+        const auto begin = [&] {
+            overlay->beginCapture(QGuiApplication::primaryScreen(), false, false, QRect(40, 40, 120, 80));
+            overlay->setExitOnFocusLoss(false);
+            overlay->setIncludeUnsavedHistory(true);
+            overlay->setHideOnFileDialog(true);
+            overlay->setQuickSaveNotification(false);
+            overlay->show();
+        };
+        const auto choosePath = [&](const QString &path) {
+            QTimer::singleShot(10, overlay.get(), [path] {
+                auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+                QVERIFY(dialog);
+                if (path.isEmpty())
+                    dialog->reject();
+                else {
+                    dialog->selectFile(path);
+                    static_cast<QDialog *>(dialog)->accept();
+                }
+            });
+        };
+        const auto save = [&](const QString &path) {
+            choosePath(path);
+            overlay->saveSelection(false);
+            QVERIFY(overlay->isVisible());
+        };
+        begin();
+        save({});
+        QCOMPARE(completed.count(), 0);
+        QCOMPARE(history.count(), 0);
+        overlay->close();
+        QCOMPARE(unsaved.count(), 1);
+        begin();
+        save(directory.filePath("bad.unsupported"));
+        QCOMPARE(completed.count(), 0);
+        const QString good = directory.filePath("good.png");
+        save(good);
+        QVERIFY(!QImage(good).isNull());
+        QCOMPARE(completed.count(), 1);
+        QCOMPARE(history.count(), 1);
+        overlay->close();
+        QCOMPARE(unsaved.count(), 1);
+        begin();
+        overlay->setQuickSaveDirectory(good);
+        overlay->quickSaveSelection(false);
+        QCOMPARE(quick.count(), 0);
+        QCOMPARE(completed.count(), 1);
+        overlay->setQuickSaveDirectory(directory.path());
+        overlay->setOutputFileNamePattern("quick.png");
+        overlay->quickSaveSelection(false);
+        QCOMPARE(quick.count(), 1);
+        QCOMPARE(completed.count(), 2);
+        QCOMPARE(history.count(), 2);
+        overlay->close();
+        QCOMPARE(unsaved.count(), 1);
+
+        begin();
+        overlay->m_scroll = std::make_unique<ui::ScrollCaptureSession>();
+        QImage stitched(120, 420, QImage::Format_RGB32);
+        stitched.fill(Qt::darkCyan);
+        QVERIFY(overlay->m_scroll->stitcher.append(stitched));
+        for (const auto &path : {QString(), directory.filePath("bad.unsupported")}) {
+            choosePath(path);
+            overlay->saveScrollCapture();
+            QVERIFY(overlay->m_scroll);
+            QCOMPARE(overlay->m_scroll->stitcher.image(), stitched);
+            QCOMPARE(completed.count(), 2);
+        }
+        const auto scrollPath = directory.filePath("scroll.png");
+        choosePath(scrollPath);
+        overlay->saveScrollCapture();
+        QVERIFY(!overlay->m_scroll);
+        QCOMPARE(QImage(scrollPath), stitched);
+        QCOMPARE(completed.count(), 3);
+        QCOMPARE(history.count(), 3);
+        QCOMPARE(unsaved.count(), 1);
+    }
+
+    void queuedAutoCopyCannotCloseNextCapture()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        core::ConfigStore config(directory.filePath("config.ini"));
+        configureTest(config, directory.path());
+        config.setValue("capture/exitOnFocus", false);
+        ui::PasteManager pastes;
+        app::ScreenshotHistoryService history(config);
+        app::ScreenshotOutput output(config, pastes);
+        app::CaptureController capture(config, history, output, pastes);
+        const QRect selection(40, 70, 280, 200);
+        capture.start({.autoCopy = true, .selection = selection});
+        QVERIFY(capture.overlay());
+        capture.overlay()->close();
+        capture.start({.selection = selection});
+        QVERIFY(capture.overlay());
+        QSignalSpy copied(capture.overlay(), &ui::SnipOverlay::screenshotCaptured);
+        QCoreApplication::processEvents();
+        QCOMPARE(copied.count(), 0);
+        QVERIFY(capture.overlay() && capture.overlay()->isVisible());
+        capture.overlay()->close();
+    }
+
+    void scrollEditorRespectsNoAutoSave()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        core::ConfigStore config(directory.filePath("config.ini"));
+        configureTest(config, directory.path());
+        config.setValue("capture/autoSave", true);
+        config.setValue("capture/includeUnsaved", true);
+        config.setValue("output/autoSaveDirectory", directory.path());
+        config.setValue("output/fileNamePattern", "annotation.png");
+        ui::PasteManager pastes;
+        app::ScreenshotHistoryService history(config);
+        app::ScreenshotOutput output(config, pastes);
+        app::CaptureController capture(config, history, output, pastes);
+        for (bool suppress : {true, false}) {
+            capture.start({.selection = QRect(40, 70, 280, 200), .noAutoSave = suppress});
+            auto *overlay = capture.overlay();
+            QVERIFY(overlay);
+            QImage image(280, 600, QImage::Format_RGB32);
+            image.fill(suppress ? Qt::red : Qt::blue);
+            QTimer inspect;
+            connect(&inspect, &QTimer::timeout, &inspect, [] {
+                for (auto *widget : QApplication::topLevelWidgets())
+                    if (auto *dialog = qobject_cast<ui::AnnotationDialog *>(widget); dialog && dialog->isVisible())
+                        dialog->accept();
+            });
+            inspect.start(10);
+            overlay->m_scroll = std::make_unique<ui::ScrollCaptureSession>();
+            overlay->m_scroll->globalSelection = overlay->globalSelection();
+            QVERIFY(overlay->m_scroll->stitcher.append(image));
+            QSignalSpy unsaved(overlay, &ui::SnipOverlay::unsavedScreenshotCaptured);
+            overlay->editScrollCapture();
+            QCOMPARE(unsaved.count(), 0);
+            QVERIFY(QThreadPool::globalInstance()->waitForDone(5000));
+            QCOMPARE(QFile::exists(directory.filePath("annotation.png")), !suppress);
+        }
+    }
+
+    void cancelledScrollSessionDropsPendingFrames()
+    {
+        auto session = std::make_unique<ui::ScrollCaptureSession>();
+        session->busy = true;
+        session->scheduleManualFrame(-1);
+        QVERIFY(session->inputPending);
+        QCOMPARE(session->pendingDirection, -1);
+        QVERIFY(!session->manualTimer.isActive());
+        session->busy = false;
+        session->scheduleManualFrame(1);
+        QVERIFY(session->manualTimer.isActive());
+        bool called = false;
+        QTimer::singleShot(0, session.get(), [&] { called = true; });
+        session = std::make_unique<ui::ScrollCaptureSession>();
+        QCoreApplication::processEvents();
+        QVERIFY(!called);
+        QVERIFY(!session->manualTimer.isActive());
+        QVERIFY(!session->inputPending);
+    }
+
     void scrollEditorAllowsNextCapture()
     {
         QTemporaryDir directory;
@@ -372,9 +610,10 @@ class ApplicationControllerTest final : public QObject
         // Supply a stitched image without depending on a scrollable desktop window.
         QImage image(280, 1800, QImage::Format_RGB32);
         image.fill(Qt::green);
-        overlay->m_scrollGlobalSelection = request.selection;
-        overlay->m_scrollCaptureActive = true;
-        QVERIFY(overlay->m_scrollStitcher.append(image));
+        overlay->m_scroll = std::make_unique<ui::ScrollCaptureSession>();
+        QPointer<ui::ScrollCaptureSession> session(overlay->m_scroll.get());
+        overlay->m_scroll->globalSelection = request.selection;
+        QVERIFY(overlay->m_scroll->stitcher.append(image));
 
         bool exposed = false;
         bool correctImage = false;
@@ -392,6 +631,7 @@ class ApplicationControllerTest final : public QObject
         });
         inspect.start(0);
         overlay->editScrollCapture();
+        QVERIFY(!session);
         QVERIFY(exposed);
         QVERIFY(correctImage);
         QVERIFY(!capture.active());
@@ -605,6 +845,27 @@ class ApplicationControllerTest final : public QObject
         QVERIFY(targets.first().contains(point));
 #endif
     }
+    void outputTargetsReportIndependentResults()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        core::ConfigStore config(directory.filePath("config.ini"));
+        configureTest(config, directory.path());
+        config.setValue("output/saveDirectory", directory.path());
+        ui::PasteManager pastes;
+        app::ScreenshotOutput output(config, pastes);
+        QImage image(40, 40, QImage::Format_RGB32);
+        image.fill(Qt::red);
+        const auto before = pins().size();
+        const auto results = output.execute(image, "good.png;bad.unsupported;pin; pin ;no-auto-save");
+        QCOMPARE(results.size(), 3);
+        QCOMPARE(results.value("bad.unsupported"), ui::OutputResult::Failed);
+        QCOMPARE(results.value("good.png"), ui::OutputResult::Success);
+        QCOMPARE(results.value("pin"), ui::OutputResult::Success);
+        QVERIFY(QFile::exists(directory.filePath("good.png")));
+        QCOMPARE(pins().size(), before + 1);
+    }
+
     void fullScreenOutputRunsOnceWithoutExtraPin()
     {
 #ifdef Q_OS_MACOS

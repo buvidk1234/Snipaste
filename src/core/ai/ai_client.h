@@ -19,6 +19,7 @@ struct AiSettings
     QString baseUrl = QStringLiteral("https://api.openai.com/v1");
     QString model;
 
+    bool operator==(const AiSettings &) const = default;
     static AiSettings fromConfig(const ConfigStore &config);
 };
 

@@ -4,6 +4,7 @@
 #include "app/screenshot_history_service.h"
 #include "app/screenshot_output.h"
 #include "core/config/config_store.h"
+#include "core/command/argument_parser.h"
 #include "core/recognition/barcode_service.h"
 #include "platform/desktop_integration.h"
 #include "ui/annotation/annotation_dialog.h"
@@ -197,24 +198,22 @@ void CaptureController::start(const CaptureRequest &request)
                          if (m_config.value(QStringLiteral("capture/includeUnsaved"), false).toBool())
                              m_history.record(image, background, overlay->captureGeometry());
                      });
+    const auto targets = core::splitOutputSpec(outputSpec);
+    m_activeOverlay->setClipboardOutputHandled(targets.contains("clipboard") || targets.contains("ocr_clipboard"));
     if (!outputSpec.isEmpty())
     {
         QObject::connect(m_activeOverlay, &snipaste::ui::SnipOverlay::screenshotCaptured,
                          [this, outputSpec](const QImage &image) { m_output.execute(image, outputSpec); });
     }
-    if (pinAfterCapture)
+    if (!targets.contains("pin"))
     {
-        QObject::connect(m_activeOverlay, &snipaste::ui::SnipOverlay::screenshotCaptured, this,
-                         [this](const QImage &image) {
-                             m_output.showPaste(image, m_activeOverlay->pasteSourceImage(), m_activeOverlay->pasteAnnotations());
-                         });
+        const auto pinSignal = pinAfterCapture ? &ui::SnipOverlay::screenshotCaptured : &ui::SnipOverlay::pasteRequested;
+        QObject::connect(m_activeOverlay, pinSignal, this, [this](const QImage &image) {
+            m_output.showPaste(image, m_activeOverlay->pasteSourceImage(), m_activeOverlay->pasteAnnotations());
+        });
     }
-    QObject::connect(m_activeOverlay, &snipaste::ui::SnipOverlay::pasteRequested, this,
-                     [this](const QImage &image) {
-                         m_output.showPaste(image, m_activeOverlay->pasteSourceImage(), m_activeOverlay->pasteAnnotations());
-                     });
     QObject::connect(
-        m_activeOverlay, &snipaste::ui::SnipOverlay::annotateRequested, [this](const QImage &image) {
+        m_activeOverlay, &snipaste::ui::SnipOverlay::annotateRequested, [this, noAutoSave](const QImage &image) {
             const QRect captureRegion = m_lastSelection;
             // The scroll-capture panel is scheduled for deletion before this
             // signal is emitted. Keep the editor independent from that panel
@@ -230,8 +229,12 @@ void CaptureController::start(const CaptureRequest &request)
             if (dialog.exec() != QDialog::Accepted)
                 return;
             const QImage annotated = dialog.resultImage();
+            // The accepted edit replaces the original selection in this session's history.
+            if (m_activeOverlay)
+                m_activeOverlay->setIncludeUnsavedHistory(false);
             m_history.record(annotated);
-            m_output.autoSave(annotated);
+            if (!noAutoSave)
+                m_output.autoSave(annotated);
             m_pastes.rememberCapture(annotated, captureRegion);
             snipaste::ui::copyImageToClipboard(annotated, false,
                                                snipaste::ui::ClipboardImageSource::Screenshot);
@@ -260,10 +263,7 @@ void CaptureController::start(const CaptureRequest &request)
     });
     m_activeOverlay->show();
     if (autoCopy && !initialSelection.isEmpty())
-    {
-        auto *overlay = m_activeOverlay.data();
-        QTimer::singleShot(0, overlay, [overlay] { overlay->captureSelectionImmediately(); });
-    }
+        m_activeOverlay->queueInitialCapture();
 }
 void CaptureController::configureOverlay(bool superCaptureMode)
 {

@@ -14,8 +14,23 @@ QStringList configuredProcessList(const core::ConfigStore &config, const QString
                                   const QString &legacyKey = {});
 qreal configuredPasteOpacity(const core::ConfigStore &config);
 QColor parseColorSpec(const QString &value, const QColor &fallback = QColor(Qt::white));
-void applyConfiguredProcessPriority(const core::ConfigStore &config);
-void applyApplicationSettings(const core::ConfigStore &config);
+struct ApplicationSettings
+{
+    QString font;
+    bool dark;
+    QColor accent;
+    int iconMode;
+    QString iconPath;
+    int logLevel;
+    bool clipboardBitmap;
+    bool clipboardScreenshot;
+    bool clipboardPaste;
+    int priority;
+    int doubleClickInterval;
+};
+
+ApplicationSettings applyApplicationSettings(const core::ConfigStore &config,
+                                             const ApplicationSettings *previous = nullptr);
 void applyPasteSettings(const core::ConfigStore &config, ui::PasteManager &pasteManager);
 
 } // namespace snipaste::app

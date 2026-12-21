@@ -15,6 +15,33 @@ namespace snipaste::ui
 
 class PasteWindow;
 
+struct PasteWindowSettings
+{
+    bool resizeEnabled = true;
+    bool exchangeNavigationKeys = false;
+    qint64 maxNetworkImageBytes = 20LL * 1024 * 1024;
+    int maxSize = 12000;
+    QSize thumbnailSize = QSize(62, 62);
+    bool wheelCenter = false;
+    bool resetTransform = true;
+    bool disableDpiScaling = false;
+    bool helpKeys = false;
+    bool closeConfirm = true;
+    bool destroyConfirm = true;
+    bool shadowEnabled = true;
+    QString backgroundMode = QStringLiteral("伪透明");
+    bool smoothScale = true;
+    QString escapeAction = QStringLiteral("关闭贴图");
+    QString shiftEscapeAction = QStringLiteral("销毁贴图");
+    QStringList mouseActions;
+    bool virtualDesktopPinned = false;
+    bool flashTransparency = true;
+    bool keepOnDrag = false;
+    int copyAsFileMode = 2;
+
+    bool operator==(const PasteWindowSettings &) const = default;
+};
+
 class PasteManager final : public QObject
 {
     Q_OBJECT
@@ -27,34 +54,18 @@ class PasteManager final : public QObject
     PasteWindow *createPaste(const QImage &image);
     PasteWindow *pasteClipboard(const QImage &image);
     void rememberCapture(const QImage &image, const QRect &globalRegion);
+    void applyWindowSettings(PasteWindowSettings settings);
     void setUseCapturePosition(bool enabled);
     void setDefaultOpacity(qreal opacity);
     void setShadowEnabled(bool enabled);
-    void setResizeEnabled(bool enabled);
-    void setExchangeNavigationKeys(bool enabled);
-    void setMaxNetworkImageBytes(qint64 bytes);
-    void setMaxSize(int pixels);
-    void setThumbnailSize(const QSize &size);
-    void setWheelCenter(bool enabled);
-    void setResetTransform(bool enabled);
     void setDisableDpiScaling(bool enabled);
-    void setHelpKeys(bool enabled);
-    void setCloseConfirm(bool enabled);
-    void setDestroyConfirm(bool enabled);
     void setMagneticAttachThreshold(int pixels);
-    void setCopyAsFileMode(int mode);
-    void setBackgroundMode(const QString &mode);
-    void setSmoothScale(bool enabled);
-    void setEscapeActions(const QString &escapeAction, const QString &shiftEscapeAction);
-    void setMouseActions(const QStringList &actions);
-    void setVirtualDesktopPinned(bool enabled);
     void setHiddenForFileDialog(bool hidden);
     void setFlashNew(bool enabled);
     void setActivateNew(bool enabled);
     void setFlashTransparency(bool enabled);
     void setFlashGroupSwitch(bool enabled);
     void setHideAllOnPasteKey(bool enabled);
-    void setKeepOnDrag(bool enabled);
     PasteWindow *createPasteAtPosition(const QImage &image, const QPoint &globalPosition);
     void setRestoreCount(int count);
     void toggleAll();
@@ -100,6 +111,7 @@ class PasteManager final : public QObject
     };
 
     void applyWindowSettings(PasteWindow *window);
+    void syncWindow(PasteWindow *window, const PasteWindowSettings *previous);
     PasteWindow *createWindow(const QImage &image);
     void forEachWindow(const std::function<void(PasteWindow *)> &action);
     void prune();
@@ -127,37 +139,17 @@ class PasteManager final : public QObject
     qint64 m_captureImageKey = 0;
     QSize m_captureSize;
     bool m_captureAwaitingPaste = false;
+    PasteWindowSettings m_windowSettings;
     bool m_useCapturePosition = true;
     qreal m_defaultOpacity = 1.0;
-    bool m_shadowEnabled = true;
-    bool m_resizeEnabled = true;
-    bool m_exchangeNavigationKeys = false;
-    qint64 m_maxNetworkImageBytes = 20LL * 1024 * 1024;
-    int m_maxSize = 12000;
-    QSize m_thumbnailSize = QSize(62, 62);
-    bool m_wheelCenter = false;
-    bool m_resetTransform = true;
-    bool m_disableDpiScaling = false;
-    bool m_helpKeys = false;
-    bool m_closeConfirm = true;
-    bool m_destroyConfirm = true;
     int m_magneticAttachThreshold = 0;
-    int m_copyAsFileMode = 2;
-    QString m_backgroundMode = QStringLiteral("伪透明");
-    bool m_smoothScale = true;
-    QString m_escapeAction = QStringLiteral("关闭贴图");
-    QString m_shiftEscapeAction = QStringLiteral("销毁贴图");
-    QStringList m_mouseActions;
     int m_restoreCount = 1;
     bool m_soloMode = false;
-    bool m_virtualDesktopPinned = false;
     bool m_hiddenForFileDialog = false;
     bool m_flashNew = true;
     bool m_activateNew = true;
-    bool m_flashTransparency = true;
     bool m_flashGroupSwitch = true;
     bool m_hideAllOnPasteKey = false;
-    bool m_keepOnDrag = false;
     QList<QPointer<PasteWindow>> m_fileDialogVisible;
 };
 

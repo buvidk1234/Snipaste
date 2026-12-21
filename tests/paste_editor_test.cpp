@@ -7,7 +7,7 @@
 #include "ui/paste/paste_manager.h"
 #include "ui/paste/paste_window.h"
 #include "ui/snip/snip_overlay.h"
-#include "ui/snip/capture_icons.h"
+#include "ui/capture_icons.h"
 
 #include <QApplication>
 #include <QClipboard>

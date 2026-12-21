@@ -3,7 +3,7 @@
 #include "ui/paste/paste_window.h"
 
 #include "platform/keyboard.h"
-#include "core/recognition/ocr_service.h"
+#include "platform/ocr_service.h"
 #include "ui/annotation/annotation_canvas.h"
 #include "ui/annotation/annotation_toolbar_icons.h"
 
@@ -263,7 +263,7 @@ void PasteWindow::extractText()
                     result.error.isEmpty() ? QStringLiteral("没有识别到文字。") : result.error);
         });
         const QImage image = m_image;
-        watcher->setFuture(QtConcurrent::run([image] { return core::OcrService::recognize(image); }));
+        watcher->setFuture(QtConcurrent::run([image] { return platform::OcrService::recognize(image); }));
     }
 }
 

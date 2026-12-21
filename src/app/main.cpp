@@ -1,7 +1,6 @@
 #include "app/application_controller.h"
 #include "app/command_line.h"
 #include "app/logging.h"
-#include "app/runtime_settings.h"
 #include "core/command/argument_parser.h"
 #include "core/config/config_store.h"
 #include "platform/windows/single_instance.h"
@@ -104,7 +103,6 @@ int main(int argc, char *argv[])
     snipaste::core::ConfigStore config(configPath);
     config.load();
 
-    snipaste::app::applyApplicationSettings(config);
     snipaste::app::ApplicationController controller(app, config, instance);
     controller.start(QCoreApplication::arguments().mid(1));
     return app.exec();

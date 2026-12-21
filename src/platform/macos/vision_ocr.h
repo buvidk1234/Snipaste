@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/recognition/ocr_service.h"
+#include "core/recognition/ocr_result.h"
 
 #include <QImage>
 

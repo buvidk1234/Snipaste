@@ -13,6 +13,15 @@
 namespace snipaste::ui {
 using core::expandOutputFilePattern;
 
+OutputResult saveCaptureImage(const QImage &image, QString &path, int quality, const QString &fallbackExtension)
+{
+    if (path.isEmpty())
+        return OutputResult::Cancelled;
+    if (QFileInfo(path).suffix().trimmed().isEmpty())
+        path += QChar('.') + (fallbackExtension.isEmpty() ? QStringLiteral("png") : fallbackExtension);
+    return image.save(path, nullptr, quality) ? OutputResult::Success : OutputResult::Failed;
+}
+
 QImage addDropShadow(const QImage &source)
 {
     if (source.isNull())

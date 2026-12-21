@@ -28,7 +28,16 @@ class InputController final : public QObject
     void configureSuperCapture();
     void configureHotCorners();
     void sampleHotCorner();
-    void registerHotkey(const QString &key, const QString &command, int id, bool allowSimple = true);
+    struct HotkeyBinding
+    {
+        QString command;
+        int id;
+        unsigned int modifiers;
+        unsigned int key;
+        bool operator==(const HotkeyBinding &) const = default;
+    };
+    std::vector<HotkeyBinding> m_bindings;
+    void registerHotkey(const HotkeyBinding &binding);
     core::ConfigStore &m_config;
     core::CommandRegistry &m_commands;
     CaptureController &m_capture;

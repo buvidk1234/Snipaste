@@ -2,9 +2,8 @@
 #include "ui/annotation/annotation_canvas.h"
 #include "ui/annotation/annotation_options.h"
 #include "ui/clipboard_output.h"
-#include "ui/snip/capture_icons.h"
+#include "ui/annotation/annotation_toolbar.h"
 
-#include <QButtonGroup>
 #include <QFileDialog>
 #include <QFrame>
 #include <QHBoxLayout>
@@ -113,49 +112,14 @@ AnnotationDialog::AnnotationDialog(const QImage &image, QWidget *parent)
         if (m_canvas)
             m_canvas->refreshToolCursor();
     });
-    m_annotationOptions->setCanvas(m_canvas);
     toolbarStack->addWidget(m_annotationOptions, 0, Qt::AlignLeft);
 
-    auto *toolGroup = new QButtonGroup(actions);
-    toolGroup->setExclusive(true);
-    const auto addTool = [this, addButton, toolGroup](CaptureIcon icon, const QString &name,
-                                                      AnnotationCanvas::Tool tool, int page) {
-        auto *button = addButton(icon, name, name);
-        button->setCheckable(true);
-        toolGroup->addButton(button);
-        connect(button, &QToolButton::clicked, this, [this, button, tool, page] {
-            m_canvas->setTool(tool);
-            m_annotationOptions->showPage(page);
-            m_annotationOptions->setVisible(true);
-            button->setChecked(true);
-        });
-        return button;
-    };
-
-    auto *shapes = addTool(CaptureIcon::Shapes, QStringLiteral("形状"), AnnotationCanvas::Tool::Rectangle, 0);
-    addTool(CaptureIcon::Arrow, QStringLiteral("线条"), AnnotationCanvas::Tool::Arrow, 1);
-    addTool(CaptureIcon::Pen, QStringLiteral("画笔"), AnnotationCanvas::Tool::Pen, 2);
-    addTool(CaptureIcon::Marker, QStringLiteral("荧光笔"), AnnotationCanvas::Tool::Marker, 3);
-    addTool(CaptureIcon::Mosaic, QStringLiteral("马赛克"), AnnotationCanvas::Tool::Mosaic, 4);
-    addTool(CaptureIcon::Text, QStringLiteral("文字"), AnnotationCanvas::Tool::Text, 5);
-    addTool(CaptureIcon::Number, QStringLiteral("序号"), AnnotationCanvas::Tool::Number, 6);
-    addTool(CaptureIcon::Magnifier, QStringLiteral("放大镜标注"), AnnotationCanvas::Tool::Magnifier, 7);
-    addTool(CaptureIcon::Eraser, QStringLiteral("橡皮擦"), AnnotationCanvas::Tool::Eraser, 8);
-    shapes->setChecked(true);
-    m_annotationOptions->showPage(0);
-    m_annotationOptions->setVisible(true);
-
+    auto *tools = new AnnotationToolbar(m_annotationOptions, addButton, AnnotationToolbar::Mode::Exclusive);
     addSeparator();
     auto *undo = addButton(CaptureIcon::Undo, QStringLiteral("撤销"), QStringLiteral("撤销"));
     auto *redo = addButton(CaptureIcon::Redo, QStringLiteral("重做"), QStringLiteral("重做"));
-    undo->setEnabled(false);
-    redo->setEnabled(false);
-    connect(undo, &QToolButton::clicked, m_canvas, &AnnotationCanvas::undo);
-    connect(redo, &QToolButton::clicked, m_canvas, &AnnotationCanvas::redo);
-    connect(m_canvas, &AnnotationCanvas::historyChanged, this, [this, undo, redo] {
-        undo->setEnabled(m_canvas->canUndo());
-        redo->setEnabled(m_canvas->canRedo());
-    });
+    tools->bindHistory(undo, redo);
+    tools->setCanvas(m_canvas);
 
     addSeparator();
     auto *zoomOut = addButton(CaptureIcon::Magnifier, QStringLiteral("annotationZoomOut"), QStringLiteral("缩小"));

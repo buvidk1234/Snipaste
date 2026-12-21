@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/ai/ai_client.h"
 #include "core/translation/translation_provider.h"
 #include "platform/windows/selection_monitor.h"
 #include <QCache>
@@ -11,8 +12,6 @@
 
 namespace snipaste::core
 {
-class AiClient;
-struct AiSettings;
 class CommandRegistry;
 class ConfigStore;
 class WordbookRepository;
@@ -70,7 +69,17 @@ class TranslationController final : public QObject
     std::unique_ptr<core::AiClient> m_wordbookAi;
     QCache<QString, core::TranslationResult> m_cache{64};
     quint64 m_request = 0;
+    struct Settings {
+        bool selection = false;
+        bool hover = false;
+        QString provider;
+        QString source;
+        QString target;
+        core::AiSettings textAi;
+        core::AiSettings imageAi;
+    } m_settings;
     bool m_enabled = false;
+    bool m_imageRequest = false;
 };
 
 } // namespace snipaste::app

@@ -25,19 +25,16 @@ InputController::InputController(core::ConfigStore &config, core::CommandRegistr
             m_capture.start({.autoCopy = true, .selection = region, .pin = true, .superCapture = true});
         });
 }
-void InputController::registerHotkey(const QString &key, const QString &command, int id, bool allowSimple)
+void InputController::registerHotkey(const HotkeyBinding &binding)
 {
-    const auto spec = platform::parseHotkey(key);
-    if (!spec.valid || (!allowSimple && spec.simple) || !m_commands.contains(command))
-        return;
     auto hotkey = std::make_unique<platform::GlobalHotkey>();
-    if (!hotkey->registerKey(id, spec.modifiers, spec.key))
+    if (!hotkey->registerKey(binding.id, binding.modifiers, binding.key))
     {
-        qWarning() << "global hotkey unavailable" << command << key;
+        qWarning() << "global hotkey unavailable" << binding.command << binding.key;
         return;
     }
     hotkey->setEnabled(m_enabled);
-    QObject::connect(hotkey.get(), &platform::GlobalHotkey::triggered, this, [this, command](int) {
+    QObject::connect(hotkey.get(), &platform::GlobalHotkey::triggered, this, [this, command = binding.command](int) {
         if (m_enabled && !isHotkeyIgnored(m_config))
             m_commands.execute(command);
     });
@@ -45,7 +42,12 @@ void InputController::registerHotkey(const QString &key, const QString &command,
 }
 void InputController::applySettings()
 {
-    m_hotkeys.clear();
+    std::vector<HotkeyBinding> next;
+    const auto add = [&](const QString &key, const QString &command, int id, bool allowSimple = true) {
+        const auto spec = platform::parseHotkey(key);
+        if (spec.valid && (allowSimple || !spec.simple) && m_commands.contains(command))
+            next.push_back({command, id, spec.modifiers, spec.key});
+    };
     struct Binding
     {
         const char *key;
@@ -64,8 +66,8 @@ void InputController::applySettings()
         {"hotkeys/clickThrough", {}, "paste.toggleClickThrough", 7},
     };
     for (const auto &binding : bindings)
-        registerHotkey(m_config.value(QString::fromLatin1(binding.key), binding.fallback).toString(),
-                       QString::fromLatin1(binding.command), binding.id);
+        add(m_config.value(QString::fromLatin1(binding.key), binding.fallback).toString(),
+            QString::fromLatin1(binding.command), binding.id);
     const auto custom = configuredProcessList(m_config, QStringLiteral("hotkeys/commands"),
                                               QStringLiteral("hotkeys/customCommands"));
     const bool allowSimple = m_config
@@ -82,7 +84,13 @@ void InputController::applySettings()
         QString key = binding.mid(separator + 1).trimmed();
         if (!platform::parseHotkey(key).valid)
             std::swap(command, key);
-        registerHotkey(key, command, id++, allowSimple);
+        add(key, command, id++, allowSimple);
+    }
+    if (next != m_bindings) {
+        m_hotkeys.clear();
+        m_bindings = std::move(next);
+        for (const auto &binding : m_bindings)
+            registerHotkey(binding);
     }
     configureSuperCapture();
     configureHotCorners();
@@ -136,10 +144,13 @@ void InputController::configureSuperCapture()
 }
 void InputController::configureHotCorners()
 {
+    const int interval = qBound(10, m_config.value(QStringLiteral("control/cornerInterval"), 125).toInt(), 2000);
+    const bool enabled = m_config.value(QStringLiteral("control/cornerEnabled"), false).toBool();
+    if (m_cornerTimer.interval() == interval && m_cornerTimer.isActive() == enabled)
+        return;
     m_cornerState.reset();
-    m_cornerTimer.setInterval(
-        qBound(10, m_config.value(QStringLiteral("control/cornerInterval"), 125).toInt(), 2000));
-    if (m_config.value(QStringLiteral("control/cornerEnabled"), false).toBool())
+    m_cornerTimer.setInterval(interval);
+    if (enabled)
         m_cornerTimer.start();
     else
         m_cornerTimer.stop();

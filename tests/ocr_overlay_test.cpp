@@ -1,4 +1,4 @@
-#include "core/recognition/ocr_service.h"
+#include "platform/ocr_service.h"
 #include "core/recognition/ocr_image.h"
 #include "platform/keyboard.h"
 #include "ui/annotation/annotation_canvas.h"
@@ -99,7 +99,7 @@ void OcrOverlayTest::tesseractCoordinatesAndUtf8()
         "5\t1\t1\t1\t2\t1\t30\t100\t56\t24\t95\t中文\r\n"
         "5\t1\t1\t1\t2\t2\t86\t100\t56\t24\t96\t测试\r\n"
         "5\t1\t2\t1\t2\t1\t300\t100\t70\t24\t97\tOther\r\n").toUtf8();
-    const auto result = core::OcrService::parseTesseractTsv(tsv);
+    const auto result = core::parseTesseractTsv(tsv);
     QVERIFY(result.success);
     QCOMPARE(result.text, QStringLiteral("Hello world\n中文测试\nOther"));
     QCOMPARE(result.boxes.size(), 5);
@@ -114,7 +114,7 @@ void OcrOverlayTest::tesseractCoordinatesAndUtf8()
 
 void OcrOverlayTest::tesseractRejectsInvalidRows()
 {
-    const auto result = core::OcrService::parseTesseractTsv(
+    const auto result = core::parseTesseractTsv(
         "4\t1\t1\t1\t1\t1\t30\t40\t70\t24\t99\tNot-a-word\n"
         "5\t1\t1\t1\t1\t1\t30\t40\t0\t24\t99\tEmpty-box\n"
         "5\t1\t1\t1\t1\t1\tx\t40\t70\t24\t99\tBad-number\n"
@@ -355,7 +355,7 @@ void OcrOverlayTest::windowsSystemOcr()
     const auto restorePath = qScopeGuard([&] { qputenv("PATH", previousPath); });
     qputenv("PATH", QByteArray());
     auto future = QtConcurrent::run([image] {
-        return core::OcrService::recognize(image, {}, QStringLiteral("en"));
+        return platform::OcrService::recognize(image, {}, QStringLiteral("en"));
     });
     future.waitForFinished();
     const auto result = future.result();
@@ -426,7 +426,7 @@ void OcrOverlayTest::windowsPrintedText()
     const auto restorePath = qScopeGuard([&] { qputenv("PATH", previousPath); });
     qputenv("PATH", {});
     auto future = QtConcurrent::run([image] {
-        return core::OcrService::recognize(image, {}, QStringLiteral("zh"));
+        return platform::OcrService::recognize(image, {}, QStringLiteral("zh"));
     });
     future.waitForFinished();
     const auto result = future.result();
@@ -484,7 +484,7 @@ void OcrOverlayTest::windowsUnavailableLanguage()
     qputenv("PATH", {}); // Keep the missing native-language error observable.
     for (int attempt = 0; attempt < 4; ++attempt) {
         auto future = QtConcurrent::run([image] {
-            return core::OcrService::recognize(image, {}, QStringLiteral("zz-ZZ"));
+            return platform::OcrService::recognize(image, {}, QStringLiteral("zz-ZZ"));
         });
         future.waitForFinished();
         const auto result = future.result();

@@ -1,5 +1,7 @@
 #pragma once
+#include "ui/output/image_output.h"
 #include <QImage>
+#include <QMap>
 #include "core/annotation/annotation_document.h"
 #include <QObject>
 namespace snipaste::core
@@ -17,7 +19,8 @@ class ScreenshotOutput final : public QObject
   public:
     ScreenshotOutput(core::ConfigStore &config, ui::PasteManager &pastes, QObject *parent = nullptr);
     void autoSave(const QImage &image);
-    void execute(const QImage &image, const QString &spec);
+    using Results = QMap<QString, ui::OutputResult>;
+    Results execute(const QImage &image, const QString &spec);
     void showPaste(const QImage &image, const QImage &source = {}, const core::AnnotationDocument &annotations = {});
 
   private:

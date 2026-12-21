@@ -2,12 +2,6 @@
 
 #include "core/history/screenshot_history.h"
 #include "core/annotation/annotation_document.h"
-#include "core/scroll_stitcher.h"
-#include "core/scroll_capture_stability.h"
-#ifdef Q_OS_WIN
-#include "platform/windows/window_capture.h"
-#endif
-
 #include <QColor>
 #include <QElapsedTimer>
 #include <QImage>
@@ -37,10 +31,12 @@ namespace snipaste::ui
 
 class AnnotationCanvas;
 class AnnotationOptions;
+class AnnotationToolbar;
 class SnipBorderOverlay;
 class ScrollCaptureOverlay;
 class ScrollCapturePanel;
 class ScrollCapturePreview;
+struct ScrollCaptureSession;
 class OcrOverlay;
 class AiDialog;
 class TranslationPopup;
@@ -67,6 +63,7 @@ class SnipOverlay final : public QWidget
                       QRect initialSelection = {});
 
     void captureSelectionImmediately();
+    void queueInitialCapture();
     void startScrollCapture();
     void showAiDialog(AiDialog *dialog);
     void showTranslationPopup(TranslationPopup *popup);
@@ -132,6 +129,7 @@ class SnipOverlay final : public QWidget
     void setShowShareButton(bool enabled);
     // 0 = always copy images as files, 1 = only the copy-as-file shortcut,
     // 2 = copy image data.  These values match output/copyAsFileMode.
+    void setClipboardOutputHandled(bool handled) { m_clipboardOutputHandled = handled; }
     void setCopyAsFileMode(int mode) { m_copyAsFileMode = mode >= 0 && mode <= 2 ? mode : 2; }
     void setQuickSaveDirectory(const QString &directory) { m_quickSaveDirectory = directory; }
     // Output settings are supplied by the application when a capture session
@@ -208,6 +206,8 @@ class SnipOverlay final : public QWidget
     void confirmSelection();
     void resetSelection();
     void copySelection(bool closeAfter = true, bool copyAsFileShortcut = false);
+    QString outputFileName() const;
+    void completeOutput(const QImage &image, const QRect &selection, const QImage &background);
     void saveSelection(bool closeAfter = true);
     void quickSaveSelection(bool closeAfter = true);
     void printSelection(bool closeAfter = true);
@@ -224,7 +224,6 @@ class SnipOverlay final : public QWidget
     // outside Qt's event loop. Sample until the viewport has settled; new
     // input also invalidates an in-flight stability observation.
     Q_INVOKABLE void scheduleManualScrollCapture(int direction = 0);
-    void stopScrollInputMonitoring();
     void requestAutoScroll(bool enabled);
     void autoScrollStep();
     void finishScrollCapture();
@@ -238,7 +237,6 @@ class SnipOverlay final : public QWidget
     QImage captureScrollViewport() const;
     bool sendScrollStep() const;
     bool sendScrollStep(int wheelDelta) const;
-    void restoreScrollCaptureCursor();
     QRect globalSelection() const;
     void drawCapturedCursor(const QScreen *screen);
     void drawMagnifier(QPainter &painter) const;
@@ -334,6 +332,7 @@ class SnipOverlay final : public QWidget
     bool m_toolbarHidden = false;
     bool m_refreshing = false;
     bool m_autoCopy = false;
+    bool m_clipboardOutputHandled = false;
     int m_copyAsFileMode = 2;
     bool m_captureCursor = false;
     QRect m_initialSelection;
@@ -346,6 +345,7 @@ class SnipOverlay final : public QWidget
     QFrame *m_toolbar = nullptr;
     QFrame *m_toolOptions = nullptr;
     QStackedLayout *m_toolOptionsStack = nullptr;
+    AnnotationToolbar *m_annotationToolbar = nullptr;
     AnnotationOptions *m_annotationOptions = nullptr;
     QFrame *m_sizeToolbar = nullptr;
     QToolButton *m_sizeButton = nullptr;
@@ -443,28 +443,7 @@ class SnipOverlay final : public QWidget
 #ifdef Q_OS_MACOS
     QPointer<QWidget> m_scrollOverlay;
 #endif
-    snipaste::core::VerticalScrollStitcher m_scrollStitcher;
-    QPointer<QScreen> m_scrollScreen;
-    QRect m_scrollGlobalSelection;
-    quintptr m_scrollWindow = 0;
-#ifdef Q_OS_WIN
-    std::unique_ptr<snipaste::platform::WindowsGraphicsCapture> m_scrollWindowCapture;
-#endif
-    QPoint m_scrollOriginalCursor;
-    bool m_scrollCaptureActive = false;
-    bool m_scrollAutoRunning = false;
-    bool m_scrollCaptureBusy = false;
-    int m_scrollCaptureCount = 0;
-    int m_scrollUnchangedAttempts = 0;
-    int m_scrollMatchRetryCount = 0;
-    int m_scrollPendingDirection = 1;
-    int m_scrollFrameDirection = 1;
-    bool m_scrollInputPending = false;
-    bool m_scrollStreamAdded = false;
-    quint64 m_scrollCaptureGeneration = 0;
-    QElapsedTimer m_scrollSettleElapsed;
-    core::ScrollCaptureStability m_scrollStability;
-    QTimer *m_scrollManualTimer = nullptr;
+    std::unique_ptr<ScrollCaptureSession> m_scroll;
 };
 
 } // namespace snipaste::ui

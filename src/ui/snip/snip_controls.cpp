@@ -1,7 +1,7 @@
 #include "ui/snip/snip_overlay.h"
 #include "ui/clipboard_output.h"
 #include "platform/screen_capture.h"
-#include "ui/snip/capture_icons.h"
+#include "ui/capture_icons.h"
 #include "ui/snip/capture_support.h"
 #include "ui/annotation/annotation_canvas.h"
 #include "platform/keyboard.h"
@@ -234,11 +234,6 @@ void SnipOverlay::updateSizeToolbar()
         m_radiusStepperWidget->hide();
     }
     m_sizeToolbar->adjustSize();
-    const int x = qBound(0, m_selection.left(), qMax(0, width() - m_sizeToolbar->width()));
-    const int above = m_selection.top() - m_sizeToolbar->height() - 5;
-    const int y = above >= 0 ? above : qMin(height() - m_sizeToolbar->height(), m_selection.bottom() + 5);
-    m_sizeToolbar->move(x, qMax(0, y));
-    m_sizeToolbar->show(); m_sizeToolbar->raise();
 }
 
 void SnipOverlay::showSizeEditor()
@@ -698,9 +693,7 @@ void SnipOverlay::showOutputMenu(const QPoint &position, bool shareOnly)
             if (image.isNull()) return;
             if (!copyImageToClipboard(image, CopyAsFileMode::Always))
                 return;
-            emit selectionCaptured(globalSelection());
-            emit screenshotCaptured(image);
-            emit screenshotCapturedWithBackground(image, m_cleanBackground);
+            completeOutput(image, globalSelection(), m_cleanBackground);
             close();
         });
         if (m_copyAsFileMode != static_cast<int>(CopyAsFileMode::Disabled))
@@ -799,9 +792,7 @@ void SnipOverlay::showOutputMenu(const QPoint &position, bool shareOnly)
         if (image.isNull()) return;
         if (!copyImageToClipboard(image, CopyAsFileMode::Always))
             return;
-        emit selectionCaptured(globalSelection());
-        emit screenshotCaptured(image);
-        emit screenshotCapturedWithBackground(image, m_cleanBackground);
+        completeOutput(image, globalSelection(), m_cleanBackground);
         close();
     });
     auto *a3 = menu->addAction(QStringLiteral("保存图像…"), this, [this] { saveSelection(); });

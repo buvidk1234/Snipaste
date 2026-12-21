@@ -2,7 +2,7 @@
 #include "app/external_command.h"
 #include "core/command/argument_parser.h"
 #include "core/config/config_store.h"
-#include "core/recognition/ocr_service.h"
+#include "platform/ocr_service.h"
 #include "ui/clipboard_output.h"
 #include "ui/output/image_output.h"
 #include "ui/paste/paste_manager.h"
@@ -101,10 +101,12 @@ void ScreenshotOutput::showPaste(const QImage &image, const QImage &source, cons
         }
     });
 }
-void ScreenshotOutput::execute(const QImage &image, const QString &spec)
+ScreenshotOutput::Results ScreenshotOutput::execute(const QImage &image, const QString &spec)
 {
+    using ui::OutputResult;
+    Results results;
     if (image.isNull())
-        return;
+        return results;
     const QStringList outputs = splitOutputSpec(spec);
     const bool shadow = outputs.contains(QStringLiteral("shadow"));
     const bool noShadow = outputs.contains(QStringLiteral("no-shadow"));
@@ -119,19 +121,19 @@ void ScreenshotOutput::execute(const QImage &image, const QString &spec)
                                              .value(QStringLiteral("misc/software_metadata"),
                                                     m_config.value(QStringLiteral("software_metadata"), true))
                                              .toBool());
-    const auto runOutput = [&](const QString &output) {
+    const auto runOutput = [&](const QString &output) -> OutputResult {
         if (output == QStringLiteral("clipboard"))
         {
-            snipaste::ui::copyImageToClipboard(outputImage, false,
-                                               snipaste::ui::ClipboardImageSource::Screenshot);
+            return ui::copyImageToClipboard(outputImage, false, ui::ClipboardImageSource::Screenshot)
+                ? OutputResult::Success : OutputResult::Failed;
         }
         else if (output == QStringLiteral("pin"))
         {
-            m_pastes.createPaste(outputImage);
+            return m_pastes.createPaste(outputImage) ? OutputResult::Success : OutputResult::Failed;
         }
         else if (output == QStringLiteral("ocr_clipboard"))
         {
-            const auto result = snipaste::core::OcrService::recognize(
+            const auto result = snipaste::platform::OcrService::recognize(
                 outputImage,
                 m_config.value(QStringLiteral("output/ocrEngine"), QStringLiteral("系统自带")).toString(),
                 m_config.value(QStringLiteral("output/ocrLanguage"), QStringLiteral("系统默认")).toString());
@@ -142,6 +144,7 @@ void ScreenshotOutput::execute(const QImage &image, const QString &spec)
                     m_config.value(QStringLiteral("capture/soundFile"), QStringLiteral("sound/snip.wav"))
                         .toString());
             }
+            return result.success ? OutputResult::Success : OutputResult::Failed;
         }
         else if (output == QStringLiteral("quick-save"))
         {
@@ -160,10 +163,12 @@ void ScreenshotOutput::execute(const QImage &image, const QString &spec)
             if (QFileInfo(fileName).suffix().isEmpty())
                 fileName += QStringLiteral(".png");
             const QString savedPath = QDir(directory).filePath(fileName);
-            if (saveImage(outputImage, savedPath, imageQuality()) &&
-                m_config.value(QStringLiteral("output/quickSaveNotification"), true).toBool())
+            if (!saveImage(outputImage, savedPath, imageQuality()))
+                return OutputResult::Failed;
+            if (m_config.value(QStringLiteral("output/quickSaveNotification"), true).toBool())
                 QToolTip::showText(QCursor::pos(), QStringLiteral("已保存截图：%1").arg(savedPath), nullptr,
                                    QRect(), 3000);
+            return OutputResult::Success;
         }
         else if (output == QStringLiteral("file-dialog"))
         {
@@ -179,19 +184,14 @@ void ScreenshotOutput::execute(const QImage &image, const QString &spec)
                                             .toString(),
                                         QDateTime::currentDateTime()),
                 QStringLiteral("PNG 图片 (*.png);;JPEG 图片 (*.jpg *.jpeg);;所有文件 (*.*)"));
-            if (!path.isEmpty())
-            {
-                if (QFileInfo(path).suffix().isEmpty())
-                    path += QStringLiteral(".png");
-                saveImage(outputImage, path, imageQuality());
-            }
+            const auto result = ui::saveCaptureImage(outputImage, path, imageQuality());
             if (hideForDialog)
                 m_pastes.setHiddenForFileDialog(false);
+            return result;
         }
         else if (output == QStringLiteral("printer"))
         {
-            if (!printImage(outputImage))
-                qInfo() << "printer output cancelled or unavailable";
+            return printImage(outputImage) ? OutputResult::Success : OutputResult::Cancelled;
         }
         else if (output.startsWith(QStringLiteral("exec(")) && output.endsWith(QChar(')')))
         {
@@ -205,10 +205,11 @@ void ScreenshotOutput::execute(const QImage &image, const QString &spec)
                 command.replace(QStringLiteral("%file%"), QDir::toNativeSeparators(tempPath));
                 command.replace(QStringLiteral("%FILE%"), QDir::toNativeSeparators(tempPath));
 #ifdef Q_OS_WIN
-                QProcess::startDetached(QStringLiteral("cmd.exe"), {QStringLiteral("/c"), command});
+                const bool started = QProcess::startDetached(QStringLiteral("cmd.exe"), {QStringLiteral("/c"), command});
 #else
-                QProcess::startDetached(QStringLiteral("sh"), {QStringLiteral("-c"), command});
+                const bool started = QProcess::startDetached(QStringLiteral("sh"), {QStringLiteral("-c"), command});
 #endif
+                return started ? OutputResult::Success : OutputResult::Failed;
             }
         }
         else
@@ -218,11 +219,13 @@ void ScreenshotOutput::execute(const QImage &image, const QString &spec)
             {
                 QDir().mkpath(QFileInfo(path).absolutePath());
                 QString outputPath = path;
-                if (QFileInfo(outputPath).suffix().isEmpty())
-                    outputPath += QStringLiteral(".png");
-                saveImage(outputImage, outputPath, imageQuality());
+                return ui::saveCaptureImage(outputImage, outputPath, imageQuality());
             }
         }
+        return OutputResult::Failed;
+    };
+    const auto executeTarget = [&](const QString &target) {
+        results.insert(target, runOutput(target));
     };
     const auto isExec = [](const QString &value) {
         return value.startsWith(QStringLiteral("exec(")) && value.endsWith(QChar(')'));
@@ -235,21 +238,18 @@ void ScreenshotOutput::execute(const QImage &image, const QString &spec)
                value != QStringLiteral("no-auto-save") && value != QStringLiteral("shadow") &&
                value != QStringLiteral("no-shadow") && !isExec(value);
     };
-    for (const QString &raw : outputs)
-    {
-        const QString output = raw.trimmed();
+    for (const auto &output : outputs)
         if (isFile(output))
-            runOutput(output);
-    }
+            executeTarget(output);
     const QStringList orderedTokens = {QStringLiteral("file-dialog"), QStringLiteral("printer"),
                                        QStringLiteral("quick-save"),  QStringLiteral("clipboard"),
                                        QStringLiteral("pin"),         QStringLiteral("ocr_clipboard")};
-    for (const QString &token : orderedTokens)
-        for (const QString &raw : outputs)
-            if (raw.trimmed() == token)
-                runOutput(token);
-    for (const QString &raw : outputs)
-        if (isExec(raw.trimmed()))
-            runOutput(raw.trimmed());
+    for (const auto &token : orderedTokens)
+        if (outputs.contains(token))
+            executeTarget(token);
+    for (const auto &output : outputs)
+        if (isExec(output))
+            executeTarget(output);
+    return results;
 }
 } // namespace snipaste::app

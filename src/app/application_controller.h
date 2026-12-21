@@ -1,6 +1,7 @@
 #pragma once
 #include "app/capture_controller.h"
 #include "app/input_controller.h"
+#include "app/runtime_settings.h"
 #include "app/screenshot_history_service.h"
 #include "app/screenshot_output.h"
 #include "app/translation_controller.h"
@@ -46,6 +47,7 @@ class ApplicationController final : public QObject
     QApplication &m_app;
     core::ConfigStore &m_config;
     platform::SingleInstance &m_instance;
+    ApplicationSettings m_settings;
     core::CommandRegistry m_commands;
     ui::UpdateController m_updates;
     ui::PasteManager m_pastes;

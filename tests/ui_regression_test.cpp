@@ -1,6 +1,7 @@
 #include "core/config/config_store.h"
 #include "core/control/hot_corner_state.h"
 #include "ui/annotation/annotation_canvas.h"
+#include "ui/annotation/toolbar_layout.h"
 #include "ui/annotation/image_region.h"
 #include "ui/preferences/appearance_settings.h"
 #include "ui/preferences/preferences_dialog.h"
@@ -12,6 +13,7 @@
 #include "ui/snip/capture_target_worker.h"
 #include "ui/recognition/ocr_overlay.h"
 #include "ui/snip/scroll_capture_panel.h"
+#include "core/scroll_stitcher.h"
 #include "ui/snip/scroll_capture_preview.h"
 #include "ui/clipboard_output.h"
 #include "ui/tray/tray_controller.h"
@@ -108,6 +110,7 @@ private slots:
     void trayContextMenuMatchesReference();
     void hotCornerDwellState();
     void toolbarOnlyAfterSelection();
+    void toolbarLayoutOnSecondaryScreen();
     void toolbarAvoidsSelection();
     void shortcutHintsAvoidCursorAndSelection();
     void preparedOverlayReusesControlsAndReleasesPixels();
@@ -904,6 +907,26 @@ static ui::SnipOverlay *overlayForTest()
     return overlay;
 }
 
+void UiRegressionTest::toolbarLayoutOnSecondaryScreen()
+{
+    const QRect area(-1600, -300, 1600, 900);
+    const QSize actions(640, 112);
+    const QSize info(320, 36);
+    for (const auto &selection : {QRect(-1600, -300, 90, 900), QRect(-200, 320, 190, 280),
+                                  QRect(-1300, -300, 1000, 200), area}) {
+        const auto layout = ui::calculateToolbarLayout(area, selection, actions, 6, info);
+        QVERIFY(area.contains(layout.actions));
+        QVERIFY(area.contains(layout.sizeBar));
+        QVERIFY(!layout.actions.intersects(layout.sizeBar));
+        if (selection != area)
+            QVERIFY(!layout.actions.intersects(selection));
+    }
+    const auto paste = ui::calculateToolbarLayout(area, QRect(-180, 400, 220, 200), actions, 7);
+    QCOMPARE(paste.actions.right(), area.right());
+    QCOMPARE(paste.actions.bottom(), 392);
+    QVERIFY(paste.sizeBar.isEmpty());
+}
+
 void UiRegressionTest::toolbarAvoidsSelection()
 {
     const auto verify = [](QRect selection, bool above, bool expand) {
@@ -1638,6 +1661,22 @@ void UiRegressionTest::preparedOverlayReusesControlsAndReleasesPixels()
         QVERIFY(!preparedCanvas->canUndo());
         QVERIFY(!preparedCanvas->canRedo());
         QVERIFY(toolbar->isVisible());
+        const auto tools = toolbar->findChildren<QToolButton *>();
+        int pages = 0;
+        for (auto *tool : tools) {
+            if (!tool->property("pageIndex").isValid())
+                continue;
+            pages |= 1 << tool->property("pageIndex").toInt();
+            QVERIFY(!tool->isChecked());
+        }
+        QCOMPARE(pages, 0x1ff);
+        auto *pen = toolbar->findChild<QToolButton *>(QStringLiteral("画笔"));
+        QVERIFY(pen);
+        pen->click();
+        QCOMPARE(preparedCanvas->tool(), ui::AnnotationCanvas::Tool::Pen);
+        QVERIFY(!preparedCanvas->testAttribute(Qt::WA_TransparentForMouseEvents));
+        pen->click();
+        QVERIFY(preparedCanvas->testAttribute(Qt::WA_TransparentForMouseEvents));
         preparedCanvas->setTool(ui::AnnotationCanvas::Tool::Text);
         QTest::mouseClick(preparedCanvas, Qt::LeftButton, Qt::NoModifier, QPoint(70, 70));
         editor->setPlainText(QStringLiteral("pending text from old capture"));

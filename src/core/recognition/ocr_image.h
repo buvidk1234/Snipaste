@@ -1,7 +1,7 @@
 #pragma once
 
 #include <QImage>
-#include "core/recognition/ocr_service.h"
+#include "core/recognition/ocr_result.h"
 
 namespace snipaste::core::detail {
 

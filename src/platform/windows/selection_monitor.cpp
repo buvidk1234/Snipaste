@@ -8,7 +8,7 @@
 #include <QtConcurrent/QtConcurrentRun>
 
 #ifdef Q_OS_WIN
-#include "core/recognition/ocr_service.h"
+#include "platform/ocr_service.h"
 #include "platform/screen_capture.h"
 #include <optional>
 #include <windows.h>
@@ -101,7 +101,7 @@ QString readHoveredWord(HWND window, QPoint point)
     const QImage image = captureNativeRect(area);
     if (image.isNull())
         return {};
-    const auto result = core::OcrService::recognizeScreenText(
+    const auto result = OcrService::recognizeScreenText(
         image.scaled(image.size() * 2, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
     return result.textAt((point - area.topLeft()) * 2);
 }

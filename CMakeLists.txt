@@ -102,7 +102,7 @@ set(SNIPASTE_CORE_SOURCES
     src/core/history/screenshot_history_writer.cpp
     src/core/scroll_stitcher.cpp
     src/core/scroll_frame_matcher.cpp
-    src/core/recognition/ocr_service.cpp
+    src/core/recognition/ocr_result.cpp
     src/core/recognition/ocr_image.cpp
     src/core/recognition/barcode_service.cpp
     src/core/update/release_info.cpp
@@ -112,6 +112,7 @@ set(SNIPASTE_CORE_SOURCES
 )
 
 set(SNIPASTE_PLATFORM_SOURCES
+    src/platform/ocr_service.cpp
     src/platform/speech.cpp
     src/platform/startup_integration.cpp
     src/platform/desktop_integration.cpp
@@ -129,6 +130,8 @@ set(SNIPASTE_UI_SOURCES
     src/ui/annotation/annotation_options_brushes.cpp
     src/ui/annotation/annotation_options_effects.cpp
     src/ui/annotation/annotation_options_text.cpp
+    src/ui/annotation/annotation_toolbar.cpp
+    src/ui/annotation/toolbar_layout.cpp
     src/ui/annotation/annotation_options.cpp
     src/ui/annotation/annotation_options_sync.cpp
     src/ui/annotation/annotation_toolbar_icons.cpp
@@ -171,8 +174,9 @@ set(SNIPASTE_UI_SOURCES
     src/ui/preferences/preferences_translation.cpp
     src/ui/preferences/appearance_settings.cpp
     src/ui/snip/snip_overlay.cpp
+    src/ui/snip/snip_output.cpp
     src/ui/snip/capture_target_worker.cpp
-    src/ui/snip/capture_icons.cpp
+    src/ui/capture_icons.cpp
     src/ui/snip/snip_toolbar.cpp
     src/ui/snip/snip_controls.cpp
     src/ui/snip/snip_selection.cpp
@@ -191,7 +195,9 @@ set(SNIPASTE_UI_SOURCES
     src/ui/update/update_installer.cpp
 )
 
-if(APPLE)
+if(WIN32)
+    list(APPEND SNIPASTE_PLATFORM_SOURCES src/platform/windows/windows_ocr.cpp)
+elseif(APPLE)
     list(APPEND SNIPASTE_PLATFORM_SOURCES
         src/platform/macos/vision_ocr.mm
         src/platform/macos/system.mm
@@ -225,7 +231,7 @@ set(SNIPASTE_CORE_HEADERS
     src/core/scroll_stitcher.h
     src/core/scroll_frame_matcher.h
     src/core/scroll_capture_stability.h
-    src/core/recognition/ocr_service.h
+    src/core/recognition/ocr_result.h
     src/core/recognition/ocr_image.h
     src/core/recognition/barcode_service.h
     src/core/update/release_info.h
@@ -237,6 +243,7 @@ set(SNIPASTE_CORE_HEADERS
 )
 
 set(SNIPASTE_PLATFORM_HEADERS
+    src/platform/ocr_service.h
     src/platform/speech.h
     src/platform/startup_integration.h
     src/platform/desktop_integration.h
@@ -252,6 +259,9 @@ set(SNIPASTE_PLATFORM_HEADERS
 
 set(SNIPASTE_UI_HEADERS
     src/ui/ai/ai_dialog.h
+    src/ui/annotation/toolbar_layout.h
+    src/ui/annotation/annotation_toolbar.h
+    src/ui/annotation/annotation_tools.h
     src/ui/annotation/annotation_options.h
     src/ui/annotation/annotation_toolbar_icons.h
     src/ui/annotation/annotation_option_widgets.h
@@ -273,8 +283,9 @@ set(SNIPASTE_UI_HEADERS
     src/ui/snip/snip_overlay.h
     src/ui/snip/capture_target_worker.h
     src/ui/recognition/ocr_overlay.h
-    src/ui/snip/capture_icons.h
+    src/ui/capture_icons.h
     src/ui/snip/window_capture_overlay.h
+    src/ui/snip/scroll_capture_session.h
     src/ui/snip/scroll_capture_panel.h
     src/ui/snip/scroll_capture_preview.h
     src/ui/tray/tray_controller.h
@@ -290,7 +301,9 @@ set(SNIPASTE_UI_HEADERS
     src/ui/annotation/annotation_stroke_preview.h
 )
 
-if(APPLE)
+if(WIN32)
+    list(APPEND SNIPASTE_PLATFORM_HEADERS src/platform/windows/windows_ocr.h)
+elseif(APPLE)
     list(APPEND SNIPASTE_PLATFORM_HEADERS
         src/platform/macos/capture.h
         src/platform/macos/vision_ocr.h
@@ -345,8 +358,8 @@ qt_add_library(snipaste_platform STATIC
 )
 target_include_directories(snipaste_platform PUBLIC src)
 target_link_libraries(snipaste_platform PUBLIC Qt6::Core Qt6::Gui Qt6::Network Qt6::Concurrent)
+target_link_libraries(snipaste_platform PRIVATE snipaste_core)
 if(WIN32)
-    target_link_libraries(snipaste_platform PRIVATE snipaste_core)
     target_link_libraries(snipaste_platform PUBLIC
         user32 oleacc ole32 dwmapi uiautomationcore windowsapp d3d11 dxgi sapi)
 endif()
@@ -415,7 +428,7 @@ if(WIN32)
     if(SNIPASTE_CPPWINRT_DIRS)
         list(SORT SNIPASTE_CPPWINRT_DIRS)
         list(GET SNIPASTE_CPPWINRT_DIRS -1 SNIPASTE_CPPWINRT_DIR)
-        target_include_directories(snipaste_core SYSTEM PRIVATE "${SNIPASTE_CPPWINRT_DIR}")
+        target_include_directories(snipaste_platform SYSTEM PRIVATE "${SNIPASTE_CPPWINRT_DIR}")
     endif()
 endif()
 
