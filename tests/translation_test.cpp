@@ -1,9 +1,13 @@
+#include "app/translation_controller.h"
+#include "core/command/command_registry.h"
+#include "core/config/config_store.h"
 #include "core/recognition/ocr_result.h"
 #include "core/translation/wordbook_repository.h"
 #include "ui/translation/translation_popup.h"
 #include "platform/windows/selection_monitor.h"
 #include "ui/wordbook/wordbook_dialog.h"
 
+#include <QBackingStore>
 #include <QClipboard>
 #include <QComboBox>
 #include <QContextMenuEvent>
@@ -327,6 +331,50 @@ class TranslationTest : public QObject
         QCOMPARE(storedTranslation(dir.filePath("translation.sqlite3")), "高效的");
     }
 
+    void wordbookReleasesSurfaceOnClose()
+    {
+        QTemporaryDir dir;
+        core::WordbookRepository repo(dir.filePath("translation.sqlite3"));
+        ui::WordbookDialog book(repo);
+        book.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&book));
+        const QSize size = book.size();
+        QTRY_COMPARE(book.backingStore()->size(), size);
+        book.close();
+        QCOMPARE(book.backingStore()->size(), QSize(1, 1));
+        book.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&book));
+        QCOMPARE(book.size(), size);
+        QTRY_COMPARE(book.backingStore()->size(), size);
+    }
+
+    void popupReleasesOnlyItsOwnSurface()
+    {
+        QTemporaryDir dir;
+        core::WordbookRepository repo(dir.filePath("translation.sqlite3"));
+        ui::TranslationPopup popup(repo);
+        for (int i = 0; i < 2; ++i)
+        {
+            popup.showTranslation("test", "测试", "en", "zh", QPoint(100, 100));
+            for (auto *widget : QApplication::topLevelWidgets())
+                if (auto *button = qobject_cast<QToolButton *>(widget); button && button->toolTip() == "打开翻译")
+                    button->click();
+            QVERIFY(popup.cardVisible());
+            QVERIFY(QTest::qWaitForWindowExposed(&popup));
+            QTRY_COMPARE(popup.backingStore()->size(), popup.size());
+            popup.hide();
+            QCOMPARE(popup.backingStore()->size(), QSize(1, 1));
+        }
+
+        QWidget overlay;
+        ui::TranslationPopup embedded(repo, &overlay);
+        overlay.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&overlay));
+        embedded.showScreenshot(QRect(20, 20, 100, 50));
+        embedded.hide();
+        QCOMPARE(overlay.backingStore()->size(), overlay.size());
+    }
+
     void hiddenWordbookDefersReload()
     {
         QTemporaryDir dir;
@@ -480,6 +528,43 @@ class TranslationTest : public QObject
             QVERIFY(repo.upsert({{}, text, "示例"}));
             QCOMPARE(repo.entries().first().kind, "sentence");
         }
+    }
+
+    void imageSelectionDoesNotOfferTextTranslation()
+    {
+        QTemporaryDir dir;
+        core::ConfigStore config(dir.filePath("config.ini"));
+        config.setValue("translation/enabled", true);
+        config.setValue("translation/selection", false); // Inject selections without installing a global hook.
+        core::CommandRegistry commands;
+        app::TranslationController controller(config, commands);
+        controller.applySettings();
+        auto *monitor = controller.findChild<platform::SelectionMonitor *>();
+        QVERIFY(monitor);
+        const auto bubble = []() -> QToolButton * {
+            for (auto *widget : QApplication::topLevelWidgets())
+                if (auto *button = qobject_cast<QToolButton *>(widget);
+                    button && button->isVisible() && button->toolTip() == "打开翻译")
+                    return button;
+            return nullptr;
+        };
+        monitor->selectionCaptured(QStringLiteral("\uFFFC"), {100, 100}, false, {});
+        QVERIFY(!bubble());
+        monitor->selectionCaptured(QStringLiteral("\u200B\uFFFC \uFFFC\uFEFF"), {100, 100}, false, {});
+        QVERIFY(!bubble());
+        monitor->selectionCaptured(QStringLiteral("one\uFFFCtwo"), {100, 100}, false, {});
+        auto *button = bubble();
+        QVERIFY(button);
+        ui::TranslationPopup *popup = nullptr;
+        for (auto *widget : QApplication::topLevelWidgets())
+            if (auto *candidate = qobject_cast<ui::TranslationPopup *>(widget))
+                popup = candidate;
+        QVERIFY(popup);
+        disconnect(popup, nullptr, &controller, nullptr);
+        QSignalSpy requests(popup, &ui::TranslationPopup::translationRequested);
+        button->click();
+        QCOMPARE(requests.count(), 1);
+        QCOMPARE(requests.first().first().toString(), "one two");
     }
 
     void selectionCopyWaitsForBubbleAndUsesTheExactText()

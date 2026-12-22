@@ -84,7 +84,8 @@ QString clipboardText()
 {
     const auto data = GetClipboardData(CF_UNICODETEXT);
     if (!data)
-        return {};
+        // An image-only copy succeeded but has no translatable text. Null means a failed read.
+        return IsClipboardFormatAvailable(CF_DIB) ? QStringLiteral("") : QString();
     const auto *text = static_cast<const wchar_t *>(GlobalLock(data));
     if (!text)
         return {};

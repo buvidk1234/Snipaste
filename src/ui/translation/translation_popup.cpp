@@ -5,6 +5,7 @@
 
 #include <QAbstractTextDocumentLayout>
 #include <QApplication>
+#include <QBackingStore>
 #include <QClipboard>
 #include <QContextMenuEvent>
 #include <QEvent>
@@ -928,6 +929,10 @@ void TranslationPopup::hideEvent(QHideEvent *event)
     if (m_bubble)
         m_bubble->hide();
     QWidget::hideEvent(event);
+    // Screenshot translations share the capture overlay's backing store.
+    if (isWindow() && !isVisible())
+        if (auto *store = backingStore())
+            store->resize(QSize(1, 1));
     emit dismissed();
 }
 

@@ -295,10 +295,14 @@ void SelectionMonitor::handleButton(bool left, bool release, QPoint native, quin
     m_dragging = false;
     if (m_selection && (drag || m_doubleClick))
     {
+        // Sample before the delay. A double-click alone can be on empty window chrome.
+        CURSORINFO cursor{sizeof(cursor)};
+        const bool allowCopyFallback = drag || (GetCursorInfo(&cursor) && (cursor.flags & CURSOR_SHOWING) &&
+                                                cursor.hCursor == LoadCursorW(nullptr, IDC_IBEAM));
         const auto request = m_request;
-        QTimer::singleShot(35, this, [this, request, native] {
+        QTimer::singleShot(35, this, [this, request, native, allowCopyFallback] {
             if (request == m_request)
-                captureSelection(false, native);
+                captureSelection(false, native, allowCopyFallback);
         });
     }
 #else
@@ -309,7 +313,7 @@ void SelectionMonitor::handleButton(bool left, bool release, QPoint native, quin
 #endif
 }
 
-void SelectionMonitor::captureSelection(bool hover, QPoint native)
+void SelectionMonitor::captureSelection(bool hover, QPoint native, bool allowCopyFallback)
 {
 #ifdef Q_OS_WIN
     POINT point{native.x(), native.y()};
@@ -339,9 +343,10 @@ void SelectionMonitor::captureSelection(bool hover, QPoint native)
             CoUninitialize();
         }
         return result;
-    }).then(this, [this, request, hover, foreground, position](const std::pair<QString, SelectionTarget> &result) {
+    }).then(this, [this, request, hover, foreground, position, allowCopyFallback](
+                     const std::pair<QString, SelectionTarget> &result) {
         const auto &[text, target] = result;
-        if (request != m_request || !m_active || (text.isEmpty() && !target.window) ||
+        if (request != m_request || !m_active || (text.isEmpty() && (!allowCopyFallback || !target.window)) ||
             foreground != GetForegroundWindow() || (hover && QCursor::pos() != position))
             return;
         emit selectionCaptured(text, position, hover, target);
@@ -349,6 +354,7 @@ void SelectionMonitor::captureSelection(bool hover, QPoint native)
 #else
     Q_UNUSED(hover)
     Q_UNUSED(native)
+    Q_UNUSED(allowCopyFallback)
 #endif
 }
 

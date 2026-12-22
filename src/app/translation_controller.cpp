@@ -15,6 +15,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRegularExpression>
 #include <QtConcurrent/QtConcurrentRun>
 
 #ifdef Q_OS_WIN
@@ -23,6 +24,16 @@
 
 namespace snipaste::app
 {
+namespace
+{
+QString selectionText(QString text)
+{
+    // Rich text exposes embedded images as U+FFFC. Keep adjacent words separate.
+    text.replace(QChar::ObjectReplacementCharacter, u' ');
+    static const QRegularExpression visible(QStringLiteral(R"([^\p{Z}\p{Cc}\p{Cf}\p{M}])"));
+    return visible.match(text).hasMatch() ? text.trimmed() : QString();
+}
+} // namespace
 
 TranslationController::TranslationController(core::ConfigStore &config, core::CommandRegistry &commands,
                                              QObject *parent)
@@ -122,10 +133,11 @@ void TranslationController::bindPopup(ui::TranslationPopup *popup)
             });
 }
 
-void TranslationController::handleSelection(const QString &text, const QPoint &position, bool hover,
+void TranslationController::handleSelection(const QString &sourceText, const QPoint &position, bool hover,
                                              platform::SelectionTarget target)
 {
-    if (!m_enabled || (text.trimmed().isEmpty() && !target.window))
+    const auto text = selectionText(sourceText);
+    if (!m_enabled || (text.isEmpty() && (!sourceText.isEmpty() || !target.window)))
         return;
     if (m_popup && (m_popup->parentWidget() || m_popup->isPinned() || (hover && m_popup->cardVisible())))
         return;
@@ -174,13 +186,19 @@ void TranslationController::startTranslation(const QString &text, const QString 
         }).then(this, [this, id = m_request, source, direction, provider](const QString &selected) {
             if (id != m_request || !m_popup)
                 return;
-            if (selected.isEmpty())
+            if (selected.isNull())
             {
                 m_popup->setTranslationError("未能安全读取选区。请重新划选，或在上方粘贴原文。");
                 return;
             }
-            m_popup->setSourceText(selected);
-            translateText(selected, source, direction, provider);
+            const auto original = selectionText(selected);
+            if (original.isEmpty())
+            {
+                m_popup->hide();
+                return;
+            }
+            m_popup->setSourceText(original);
+            translateText(original, source, direction, provider);
         });
         return;
     }

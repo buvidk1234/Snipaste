@@ -39,7 +39,7 @@ class SelectionMonitor final : public QObject
                            SelectionTarget target);
 
   private:
-    void captureSelection(bool hover, QPoint native = {});
+    void captureSelection(bool hover, QPoint native = {}, bool allowCopyFallback = false);
     QTimer m_hoverTimer;
     QPoint m_lastPos;
     QPoint m_start;

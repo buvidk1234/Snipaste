@@ -5,6 +5,7 @@
 #include "ui/translation/pronunciation_row.h"
 
 #include <QApplication>
+#include <QBackingStore>
 #include <QClipboard>
 #include <QComboBox>
 #include <QDateTime>
@@ -323,6 +324,8 @@ WordbookDialog::WordbookDialog(core::WordbookRepository &repository, QWidget *pa
     connect(this, &QDialog::finished, this, [this] {
         closeDetail();
         m_savedScroll = m_list->verticalScrollBar()->value();
+        if (auto *store = backingStore())
+            store->resize(QSize(1, 1));
         if (!m_editing || !m_delete->isEnabled())
             m_releaseEntries.start();
     });

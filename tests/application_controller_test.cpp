@@ -20,6 +20,7 @@
 #include <QDialog>
 #include <QFile>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QElapsedTimer>
 #include <QInputDialog>
 #include <QMessageBox>
@@ -442,14 +443,18 @@ class ApplicationControllerTest final : public QObject
             overlay->show();
         };
         const auto choosePath = [&](const QString &path) {
-            QTimer::singleShot(10, overlay.get(), [path] {
+            // Give the dialog its path before it opens. Changing a focused file
+            // name with selectFile() can leave the previous suggestion in place.
+            overlay->setOutputFileNamePattern(path);
+            QTimer::singleShot(0, overlay.get(), [path] {
                 auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
                 QVERIFY(dialog);
                 if (path.isEmpty())
                     dialog->reject();
                 else {
-                    dialog->selectFile(path);
+                    const auto selected = dialog->selectedFiles().value(0);
                     static_cast<QDialog *>(dialog)->accept();
+                    QCOMPARE(QFileInfo(selected).fileName(), QFileInfo(path).fileName());
                 }
             });
         };
@@ -475,12 +480,12 @@ class ApplicationControllerTest final : public QObject
         overlay->close();
         QCOMPARE(unsaved.count(), 1);
         begin();
+        overlay->setOutputFileNamePattern("quick.png");
         overlay->setQuickSaveDirectory(good);
         overlay->quickSaveSelection(false);
         QCOMPARE(quick.count(), 0);
         QCOMPARE(completed.count(), 1);
         overlay->setQuickSaveDirectory(directory.path());
-        overlay->setOutputFileNamePattern("quick.png");
         overlay->quickSaveSelection(false);
         QCOMPARE(quick.count(), 1);
         QCOMPARE(completed.count(), 2);
