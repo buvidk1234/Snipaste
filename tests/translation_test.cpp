@@ -88,16 +88,16 @@ class TranslationTest : public QObject
         QVERIFY(reopened.entries().isEmpty());
     }
 
-    void dictionaryAfterSave()
+    void saveCompleteDictionaryEntry()
     {
         QTemporaryDir dir;
         const auto path = dir.filePath("translation.sqlite3");
-        core::TranslationResult result{true, "capture", "捕获", "en", "zh-Hans", {},
-                                       {{"美式", "/ˈkæptʃər/"}}, {{"v", "捕获，记录"}}};
+        core::WordbookEntry entry{{}, "capture", "捕获", "en", "zh-Hans"};
+        entry.pronunciations = {{"美式", "/ˈkæptʃər/"}};
+        entry.definitions = {{"v", "捕获，记录"}};
         {
             core::WordbookRepository repo(path);
-            QVERIFY(repo.upsert({{}, "capture", "捕获", "en", "zh-Hans"}));
-            QVERIFY(repo.completeDictionary(result));
+            QVERIFY(repo.upsert(entry));
         }
         core::WordbookRepository repo(path);
         const auto entries = repo.entries();
@@ -109,7 +109,6 @@ class TranslationTest : public QObject
         QCOMPARE(entries.first().pronunciations.size(), 1);
         QCOMPARE(entries.first().pronunciations.first().dialect, "美式");
         QVERIFY(repo.remove({entries.first().id}));
-        QVERIFY(repo.completeDictionary(result));
         QVERIFY(repo.entries().isEmpty());
         QVERIFY(repo.upsert({{}, "capture", "新译文", "en", "zh-Hans"}));
         QVERIFY(repo.restore(entries));
@@ -472,14 +471,36 @@ class TranslationTest : public QObject
         QCOMPARE(list->item(0)->text(), "This is a sentence.");
     }
 
-    void languagesAndLookupScope()
+    void languagesAndYoudaoDirection()
     {
         QCOMPARE(core::translationTarget("你好", {}, "zh-en"), "en");
         QCOMPARE(core::translationTarget("example", {}, "zh-en"), "zh-Hans");
         QCOMPARE(core::translationTarget("你好", {}, "ja"), "ja");
-        QVERIFY(core::needsDictionary({true, "look up", "查找", {}, "zh-Hans"}));
-        QVERIFY(!core::needsDictionary({true, "word", "単語", "en", "ja"}));
-        QVERIFY(!core::needsDictionary({true, "This text is a long sentence", "句子", {}, "zh-Hans"}));
+        const auto result = core::makeTranslationProvider("youdao")->translate("word", "en", "ja");
+        QVERIFY(!result.success && result.error.contains("中英互译"));
+    }
+
+    void youdaoReturnsOneCompleteResult()
+    {
+        const auto word = core::parseYoudaoResponse("{"
+            "\"simple\":{\"word\":[{\"ukphone\":\"uk\",\"usphone\":\"us\"}]},"
+            "\"ec\":{\"word\":[{\"trs\":[{\"tr\":[{\"l\":{\"i\":[\"adj. 更大的\"]}}]}]}]},"
+            "\"fanyi\":{\"type\":\"en2zh-CHS\",\"tran\":\"更大\"}"
+            "}", "zh-Hans");
+        QVERIFY(word.success);
+        QCOMPARE(word.translatedText, "adj. 更大的");
+        QCOMPARE(word.pronunciations.size(), 2);
+        QCOMPARE(word.definitions.size(), 1);
+        QCOMPARE(word.definitions.first().partOfSpeech, "adj");
+
+        const auto phrase = core::parseYoudaoResponse("{"
+            "\"ce\":{\"word\":[{\"trs\":[{\"tr\":[{\"l\":{\"i\":[{\"#text\":\"artificial\"},\" \",{\"#text\":\"intelligence\"}]}}]}]}]}"
+            "}", "en");
+        QCOMPARE(phrase.translatedText, "artificial intelligence");
+        const auto sentence = "{\"fanyi\":{\"type\":\"en2zh-CHS\",\"tran\":\"门开了。\"}}";
+        QCOMPARE(core::parseYoudaoResponse(sentence, "zh-Hans").translatedText, "门开了。");
+        QVERIFY(!core::parseYoudaoResponse(sentence, "en").success);
+        QVERIFY(!core::parseYoudaoResponse("{}", "zh-Hans").success);
     }
 
     void failedWriteDoesNotChangeEntries()
@@ -565,6 +586,7 @@ class TranslationTest : public QObject
         button->click();
         QCOMPARE(requests.count(), 1);
         QCOMPARE(requests.first().first().toString(), "one two");
+        QCOMPARE(requests.first().last().toString(), "youdao");
     }
 
     void selectionCopyWaitsForBubbleAndUsesTheExactText()
@@ -696,7 +718,7 @@ class TranslationTest : public QObject
         auto *original = popup.findChild<QTextEdit *>("translationOriginal");
         auto *result = popup.findChild<QTextEdit *>("translationResult");
         QVERIFY(provider && explain && original && result && detail);
-        QCOMPARE(provider->text(), "微软翻译");
+        QCOMPARE(provider->text(), "有道翻译");
         popup.setTranslation("已弃用", {{"英", "/ˈdeprəkeɪtɪd/"}, {"美", "/ˈdeprəkeɪtɪd/"}},
                              {{"adj", "已弃用的；不建议使用的"}});
         QVERIFY(original->property("word").toBool());
@@ -732,9 +754,17 @@ class TranslationTest : public QObject
         QVERIFY(detail->isVisible());
         QVERIFY(save("translation-expanded.png"));
         QSignalSpy requests(&popup, &ui::TranslationPopup::translationRequested);
-        provider->menu()->actions().last()->trigger();
-        QCOMPARE(requests.size(), 1);
-        QCOMPARE(requests.first().last().toString(), "ai");
+        const auto actions = provider->menu()->actions();
+        const QStringList engines{"google", "bing", "youdao", "ai"};
+        QCOMPARE(actions.size(), engines.size());
+        for (int i = 0; i < actions.size(); ++i)
+        {
+            actions[i]->trigger();
+            QCOMPARE(requests.size(), 1);
+            QCOMPARE(requests.takeFirst().last().toString(), engines[i]);
+            QCOMPARE(provider->text(), actions[i]->text());
+            QVERIFY(actions[i]->isChecked());
+        }
         QVERIFY(!detail->isVisible());
         QVERIFY(repo.entries().isEmpty());
     }

@@ -4,9 +4,14 @@
 #include <QString>
 #include <memory>
 #include <stop_token>
+#include <utility>
 
 namespace snipaste::core
 {
+
+inline constexpr char defaultTranslationProvider[] = "youdao";
+inline constexpr std::pair<const char *, const char *> translationProviders[] = {
+    {"google", "Google 翻译"}, {"bing", "微软翻译"}, {"youdao", "有道翻译"}, {"ai", "AI 翻译"}};
 
 struct TranslationPronunciation
 {
@@ -37,8 +42,7 @@ struct TranslationResult
 QString translationTarget(const QString &text, const QString &source, const QString &target);
 bool hasChineseDefinition(const QList<TranslationDefinition> &definitions);
 QString displayTranslation(const QString &translation, const QList<TranslationDefinition> &definitions);
-bool needsDictionary(const TranslationResult &result);
-void lookupEnglishDictionary(TranslationResult &result, std::stop_token token = {});
+TranslationResult parseYoudaoResponse(const QByteArray &body, const QString &targetLanguage);
 
 class TranslationProvider
 {

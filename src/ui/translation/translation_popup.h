@@ -96,7 +96,7 @@ class TranslationPopup final : public QWidget
     QToolButton *m_targetLanguageButton = nullptr;
     QToolButton *m_save = nullptr;
     QToolButton *m_retry = nullptr;
-    QString m_providerId = "bing";
+    QString m_providerId = core::defaultTranslationProvider;
     QToolButton *m_provider = nullptr;
     QToolButton *m_explain = nullptr;
     QTextEdit *m_explanation = nullptr;

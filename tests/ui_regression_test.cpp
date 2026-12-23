@@ -732,7 +732,12 @@ void UiRegressionTest::preferencesProfessionalReferencePages()
     QVERIFY(translation && hover && selection);
     auto *provider = tabs->currentWidget()->findChild<QComboBox *>("translationProvider");
     QVERIFY(provider);
-    QCOMPARE(provider->currentData().toString(), "bing");
+    QCOMPARE(provider->currentData().toString(), "youdao");
+    QCOMPARE(provider->count(), 4);
+    QCOMPARE(provider->itemText(0), "Google 翻译");
+    QCOMPARE(provider->itemText(1), "微软翻译");
+    QCOMPARE(provider->itemText(2), "有道翻译");
+    QCOMPARE(provider->itemText(3), "AI 翻译");
     QVERIFY(!translation->isChecked() && !hover->isChecked() && selection->isChecked());
     translation->setChecked(true);
     hover->setChecked(true);
@@ -747,6 +752,7 @@ void UiRegressionTest::preferencesProfessionalReferencePages()
     target->hidePopup();
     target->setCurrentIndex(target->findData("ko"));
     QCOMPARE(target->currentText(), QStringLiteral("한국어"));
+    provider->setCurrentIndex(provider->findData("google"));
     tabs->setCurrentIndex(7);
     QTest::qWait(20);
     QVERIFY(save(QStringLiteral("preferences-update.png")));
@@ -787,6 +793,7 @@ void UiRegressionTest::preferencesProfessionalReferencePages()
     QVERIFY(config.value("translation/enabled").toBool());
     QVERIFY(config.value("translation/hover").toBool());
     QVERIFY(!config.value("translation/selection").toBool());
+    QCOMPARE(config.value("translation/provider").toString(), "google");
     QCOMPARE(config.value("translation/targetLanguage").toString(), "ko");
     QVERIFY(!config.value(QStringLiteral("general/backup")).toBool());
     QVERIFY(!config.value(QStringLiteral("interface/font")).toString().isEmpty());

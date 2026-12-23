@@ -295,11 +295,12 @@ void TranslationPopup::createCard()
     auto *providers = new QMenu(m_provider);
     for (auto *button : {m_sourceLanguageButton, m_targetLanguageButton, m_provider})
         button->setProperty("dropdown", true);
-    providers->addAction("微软翻译")->setData("bing");
-    providers->addAction("Google 翻译")->setData("google");
-    providers->addAction("AI 翻译")->setData("ai");
-    for (auto *action : providers->actions())
+    for (const auto &[id, label] : core::translationProviders)
+    {
+        auto *action = providers->addAction(label);
+        action->setData(id);
         action->setCheckable(true);
+    }
     m_provider->setMenu(providers);
     setProvider(m_providerId);
     connect(providers, &QMenu::triggered, this, [this](QAction *action) {

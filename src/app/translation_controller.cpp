@@ -81,7 +81,7 @@ void TranslationController::applySettings()
     const bool enabled = m_config.value("translation/enabled", false).toBool();
     Settings next{enabled && m_config.value("translation/selection", true).toBool(),
                   enabled && m_config.value("translation/hover", false).toBool(),
-                  m_config.value("translation/provider", "bing").toString(),
+                  m_config.value("translation/provider", core::defaultTranslationProvider).toString(),
                   m_config.value("translation/sourceLanguage").toString(),
                   m_config.value("translation/targetLanguage", "zh-en").toString(),
                   aiSettings(false), aiSettings(true)};
@@ -150,7 +150,7 @@ void TranslationController::handleSelection(const QString &sourceText, const QPo
     }
     m_selectionTarget = target;
     m_popup = m_selectionPopup.get();
-    m_popup->setProvider(m_config.value("translation/provider", "bing").toString());
+    m_popup->setProvider(m_config.value("translation/provider", core::defaultTranslationProvider).toString());
     m_popup->showPending(text, m_config.value("translation/sourceLanguage").toString(),
                          m_config.value("translation/targetLanguage", "zh-en").toString(), position);
 }
@@ -165,7 +165,7 @@ void TranslationController::translateScreenshot(ui::SnipOverlay *overlay, const 
     m_image = image;
     m_popup = new ui::TranslationPopup(*m_wordbook, overlay);
     bindPopup(m_popup);
-    m_popup->setProvider(m_config.value("translation/provider", "bing").toString());
+    m_popup->setProvider(m_config.value("translation/provider", core::defaultTranslationProvider).toString());
     m_popup->showPending({}, m_config.value("translation/sourceLanguage").toString(),
                          m_config.value("translation/targetLanguage", "zh-en").toString(), {});
     overlay->showTranslationPopup(m_popup);
@@ -250,25 +250,8 @@ void TranslationController::translateText(const QString &text, const QString &so
             m_popup->setTranslationError(result.error);
             return;
         }
-        m_popup->setTranslation(result.translatedText);
-        if (!core::needsDictionary(result))
-        {
-            m_cache.insert(key, new core::TranslationResult(result));
-            return;
-        }
-        QtConcurrent::run([result, token = m_stop.get_token()]() mutable {
-            core::lookupEnglishDictionary(result, token);
-            return result;
-        }).then(this, [this, key, request](core::TranslationResult enriched) {
-            if (request != m_request || !m_popup)
-                return;
-            if (!m_wordbook->completeDictionary(enriched))
-                qWarning("Unable to update the wordbook dictionary entry");
-            if (core::hasChineseDefinition(enriched.definitions))
-                enriched.translatedText.clear();
-            m_cache.insert(key, new core::TranslationResult(enriched));
-            m_popup->setTranslation(enriched.translatedText, enriched.pronunciations, enriched.definitions);
-        });
+        m_popup->setTranslation(result.translatedText, result.pronunciations, result.definitions);
+        m_cache.insert(key, new core::TranslationResult(result));
     });
 }
 

@@ -33,7 +33,6 @@ class WordbookRepository final : public QObject
 
     bool readable() const { return m_readable; }
     bool upsert(WordbookEntry entry);
-    bool completeDictionary(const TranslationResult &result);
     bool remove(const QSet<QString> &ids);
     bool restore(const QVector<WordbookEntry> &deleted);
     QString findId(const WordbookEntry &entry) const;

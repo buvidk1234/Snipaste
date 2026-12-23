@@ -31,30 +31,9 @@ void waitForReply(QNetworkReply *reply, std::stop_token token)
         loop.exec();
 }
 
-bool lookupYoudaoDictionary(TranslationResult &result, std::stop_token token)
+void readEnglishEntry(const QJsonObject &document, TranslationResult &result)
 {
-    const QString word = result.sourceText.trimmed();
-    QUrl url(QStringLiteral("https://dict.youdao.com/jsonapi"));
-    QUrlQuery query;
-    query.addQueryItem(QStringLiteral("jsonversion"), QStringLiteral("2"));
-    query.addQueryItem(QStringLiteral("q"), word);
-    url.setQuery(query);
-    QNetworkRequest request(url);
-    request.setRawHeader("User-Agent", "Mozilla/5.0");
-    QNetworkAccessManager manager;
-    QNetworkReply *reply = manager.get(request);
-    waitForReply(reply, token);
-    if (reply->error() != QNetworkReply::NoError)
-    {
-        reply->deleteLater();
-        return false;
-    }
-    const QJsonDocument document = QJsonDocument::fromJson(reply->readAll());
-    reply->deleteLater();
-    if (!document.isObject())
-        return false;
-
-    const QJsonArray simpleWords = document.object().value(QStringLiteral("simple"))
+    const QJsonArray simpleWords = document.value(QStringLiteral("simple"))
                                        .toObject()
                                        .value(QStringLiteral("word"))
                                        .toArray();
@@ -69,7 +48,7 @@ bool lookupYoudaoDictionary(TranslationResult &result, std::stop_token token)
             result.pronunciations.append({QStringLiteral("美式"), QStringLiteral("/") + us + QStringLiteral("/")});
     }
 
-    const QJsonArray dictionaryWords = document.object().value(QStringLiteral("ec"))
+    const QJsonArray dictionaryWords = document.value(QStringLiteral("ec"))
                                            .toObject()
                                            .value(QStringLiteral("word"))
                                            .toArray();
@@ -111,7 +90,6 @@ bool lookupYoudaoDictionary(TranslationResult &result, std::stop_token token)
             }
         }
     }
-    return !result.pronunciations.isEmpty() || !result.definitions.isEmpty();
 }
 
 } // namespace
@@ -157,86 +135,126 @@ QString displayTranslation(const QString &translation, const QList<TranslationDe
     return lines.join('\n');
 }
 
-bool needsDictionary(const TranslationResult &result)
+TranslationResult parseYoudaoResponse(const QByteArray &body, const QString &targetLanguage)
 {
-    static const QRegularExpression term(
-        QStringLiteral(R"(^[A-Za-z]+(?:[-'’][A-Za-z]+)*(?:\s+[A-Za-z]+(?:[-'’][A-Za-z]+)*){0,3}$)"));
-    return result.success && result.targetLanguage == "zh-Hans" &&
-           (result.sourceLanguage.isEmpty() || result.sourceLanguage.startsWith("en")) &&
-           result.sourceText.size() <= 80 && term.match(result.sourceText.trimmed()).hasMatch();
+    TranslationResult result;
+    result.targetLanguage = targetLanguage;
+    const auto document = QJsonDocument::fromJson(body).object();
+    if (document.isEmpty())
+    {
+        result.error = QStringLiteral("有道翻译返回内容无效");
+        return result;
+    }
+
+    const bool toChinese = targetLanguage == "zh-Hans";
+    if (toChinese)
+    {
+        readEnglishEntry(document, result);
+        result.translatedText = displayTranslation({}, result.definitions);
+    }
+    else
+    {
+        // Chinese entries represent English phrases as linked words interleaved with spaces.
+        QStringList phrases;
+        for (const QJsonValue &word : document["ce"]["word"].toArray())
+            for (const QJsonValue &translation : word["trs"].toArray())
+                for (const QJsonValue &item : translation["tr"].toArray())
+                {
+                    QString phrase;
+                    for (const QJsonValue &part : item["l"]["i"].toArray())
+                        phrase += part.isString() ? part.toString() : part["#text"].toString();
+                    if (!phrase.trimmed().isEmpty())
+                        phrases.append(phrase.trimmed());
+                }
+        result.translatedText = phrases.join("; ");
+    }
+
+    const auto sentence = document["fanyi"].toObject();
+    if (result.translatedText.isEmpty() && sentence["type"] == (toChinese ? "en2zh-CHS" : "zh-CHS2en"))
+        result.translatedText = sentence["tran"].toString().trimmed();
+    if (result.translatedText.isEmpty() && document["meta"]["guessLanguage"] == (toChinese ? "eng" : "zh"))
+    {
+        // Only accept an exact web entry, never a spelling suggestion.
+        const auto entry = document["web_trans"]["web-translation"].toArray().at(0);
+        if (entry["@same"].toString() == "true")
+            result.translatedText = entry["trans"].toArray().at(0)["value"].toString().trimmed();
+    }
+    result.success = !result.translatedText.isEmpty();
+    if (!result.success)
+        result.error = QStringLiteral("有道未返回当前语言方向的译文，请检查语言或切换引擎。");
+    return result;
 }
 
-void lookupEnglishDictionary(TranslationResult &result, std::stop_token token)
+class YoudaoWebTranslationProvider final : public TranslationProvider
 {
-    const QString word = result.sourceText.trimmed();
-    if (!needsDictionary(result) || token.stop_requested() || lookupYoudaoDictionary(result, token) ||
-        token.stop_requested())
-        return;
-
-    const QString encodedWord = QString::fromUtf8(QUrl::toPercentEncoding(word.toLower()));
-    const QUrl url(QStringLiteral("https://api.dictionaryapi.dev/api/v2/entries/en/") + encodedWord);
-    QNetworkRequest request(url);
-    request.setRawHeader("User-Agent", "Mozilla/5.0");
-    QNetworkAccessManager manager;
-    QNetworkReply *reply = manager.get(request);
-    waitForReply(reply, token);
-    if (reply->error() != QNetworkReply::NoError)
+  public:
+    TranslationResult translate(const QString &sourceText, const QString &sourceLanguage,
+                                const QString &targetLanguage, std::stop_token token) override
     {
-        reply->deleteLater();
-        return;
-    }
-    const QJsonDocument document = QJsonDocument::fromJson(reply->readAll());
-    reply->deleteLater();
-    if (!document.isArray() || document.array().isEmpty())
-        return;
-
-    const QJsonObject entry = document.array().first().toObject();
-    const QJsonArray phonetics = entry.value(QStringLiteral("phonetics")).toArray();
-    for (const QJsonValue &value : phonetics)
-    {
-        const QJsonObject phonetic = value.toObject();
-        const QString text = phonetic.value(QStringLiteral("text")).toString().trimmed();
-        if (text.isEmpty())
-            continue;
-        const QString audio = phonetic.value(QStringLiteral("audio")).toString().toLower();
-        const QString dialect = audio.contains(QStringLiteral("-uk")) || audio.contains(QStringLiteral("/uk/"))
-                                    ? QStringLiteral("英式")
-                                : QStringLiteral("美式");
-        bool duplicate = false;
-        for (const auto &existing : result.pronunciations)
+        TranslationResult result;
+        result.sourceText = sourceText;
+        result.sourceLanguage = sourceLanguage;
+        result.targetLanguage = targetLanguage;
+        const bool toChinese = targetLanguage == "zh-Hans" && (sourceLanguage.isEmpty() || sourceLanguage == "en");
+        const bool toEnglish = targetLanguage == "en" && (sourceLanguage.isEmpty() || sourceLanguage.startsWith("zh"));
+        if (!toChinese && !toEnglish)
         {
-            if (existing.dialect == dialect && existing.text == text)
+            result.error = QStringLiteral("有道翻译目前仅支持中英互译，请更改语言或切换引擎。");
+            return result;
+        }
+
+        QNetworkAccessManager manager;
+        auto remaining = QStringView(sourceText).trimmed();
+        QStringList translations;
+        while (!remaining.isEmpty())
+        {
+            if (token.stop_requested())
+                return result;
+            // The web endpoint silently truncates long queries near 600 characters.
+            constexpr qsizetype limit = 500;
+            qsizetype length = remaining.size();
+            if (length > limit)
             {
-                duplicate = true;
-                break;
+                static const QRegularExpression boundary(QStringLiteral(R"([。！？.!?\n])"));
+                const auto prefix = remaining.left(limit);
+                length = prefix.lastIndexOf(boundary) + 1;
+                if (length < limit / 2)
+                    length = prefix.lastIndexOf(u' ') + 1;
+                if (length < limit / 2)
+                    length = limit - prefix.back().isHighSurrogate();
             }
+            const auto part = remaining.left(length).toString();
+            remaining = remaining.sliced(length).trimmed();
+            const auto url = QUrl::fromEncoded("https://dict.youdao.com/jsonapi_s?doctype=json&q=" +
+                                               QUrl::toPercentEncoding(part));
+            QNetworkRequest request(url);
+            request.setRawHeader("User-Agent", "Mozilla/5.0");
+            auto *reply = manager.get(request);
+            waitForReply(reply, token);
+            if (reply->error() != QNetworkReply::NoError)
+            {
+                result.error = reply->errorString();
+                return result;
+            }
+            auto parsed = parseYoudaoResponse(reply->readAll(), targetLanguage);
+            reply->deleteLater();
+            if (!parsed.success)
+            {
+                result.error = parsed.error;
+                return result;
+            }
+            if (translations.isEmpty() && remaining.isEmpty())
+            {
+                result.pronunciations = std::move(parsed.pronunciations);
+                result.definitions = std::move(parsed.definitions);
+            }
+            translations.append(parsed.translatedText);
         }
-        if (!duplicate)
-            result.pronunciations.append({dialect, text});
+        result.translatedText = translations.join(u'\n');
+        result.success = !result.translatedText.isEmpty();
+        return result;
     }
-    if (result.pronunciations.isEmpty())
-    {
-        const QString text = entry.value(QStringLiteral("phonetic")).toString().trimmed();
-        if (!text.isEmpty())
-            result.pronunciations.append({QStringLiteral("美式"), text});
-    }
-
-    const QJsonArray meanings = entry.value(QStringLiteral("meanings")).toArray();
-    for (const QJsonValue &meaningValue : meanings)
-    {
-        const QJsonObject meaning = meaningValue.toObject();
-        const QString partOfSpeech = meaning.value(QStringLiteral("partOfSpeech")).toString().trimmed();
-        const QJsonArray definitions = meaning.value(QStringLiteral("definitions")).toArray();
-        const int count = qMin(2, definitions.size());
-        for (int index = 0; index < count; ++index)
-        {
-            const QString definition =
-                definitions.at(index).toObject().value(QStringLiteral("definition")).toString().trimmed();
-            if (!definition.isEmpty() && !partOfSpeech.isEmpty())
-                result.definitions.append({partOfSpeech, definition});
-        }
-    }
-}
+};
 
 class AzureTranslationProvider final : public TranslationProvider
 {
@@ -345,7 +363,8 @@ class GoogleWebTranslationProvider final : public TranslationProvider
                                                      ? QStringLiteral("zh-CN")
                                                      : targetLanguage);
         query.addQueryItem(QStringLiteral("dt"), QStringLiteral("t"));
-        query.addQueryItem(QStringLiteral("q"), sourceText);
+        // Google decodes a literal '+' as a space, including in identifiers like C++.
+        query.addQueryItem(QStringLiteral("q"), QString::fromLatin1(QUrl::toPercentEncoding(sourceText)));
         url.setQuery(query);
         QNetworkRequest request(url);
         request.setRawHeader("User-Agent", "Mozilla/5.0");
@@ -395,7 +414,7 @@ class BingWebTranslationProvider final : public TranslationProvider
         QNetworkAccessManager manager;
         manager.setCookieJar(new QNetworkCookieJar(&manager));
         QNetworkRequest pageRequest(QUrl(QStringLiteral("https://www.bing.com/translator")));
-        pageRequest.setRawHeader("User-Agent", "Mozilla/5.0");
+        pageRequest.setRawHeader("User-Agent", "Snipaste");
         QNetworkReply *pageReply = manager.get(pageRequest);
         waitForReply(pageReply, token);
         if (pageReply->error() != QNetworkReply::NoError)
@@ -430,11 +449,13 @@ class BingWebTranslationProvider final : public TranslationProvider
         QNetworkRequest request(url);
         request.setHeader(QNetworkRequest::ContentTypeHeader,
                           QStringLiteral("application/x-www-form-urlencoded"));
-        request.setRawHeader("User-Agent", "Mozilla/5.0");
+        request.setRawHeader("User-Agent", "Snipaste");
         request.setRawHeader("Referer", pageUrl.toEncoded());
         const auto from = sourceLanguage.isEmpty() ? QString("auto-detect") : sourceLanguage;
+        // Bing decodes the text field a second time. Preserve literal '+' and '%XX' sequences.
+        const auto text = QString(sourceText).replace('%', "%25").replace('+', "%2B");
         const QByteArray form = "fromLang=" + QUrl::toPercentEncoding(from) +
-            "&text=" + QUrl::toPercentEncoding(sourceText) + "&to=" + QUrl::toPercentEncoding(targetLanguage) +
+            "&text=" + QUrl::toPercentEncoding(text) + "&to=" + QUrl::toPercentEncoding(targetLanguage) +
             "&key=" + QByteArray::number(values.at(0).toInteger()) +
             "&token=" + QUrl::toPercentEncoding(values.at(1).toString());
         QNetworkReply *reply = manager.post(request, form);
@@ -484,7 +505,9 @@ std::unique_ptr<TranslationProvider> makeTranslationProvider(const QString &prov
 {
     if (provider.compare("google", Qt::CaseInsensitive) == 0 || provider == "Google 翻译")
         return std::make_unique<GoogleWebTranslationProvider>();
-    return std::make_unique<BingWebTranslationProvider>();
+    if (provider.compare("bing", Qt::CaseInsensitive) == 0 || provider == "微软翻译")
+        return std::make_unique<BingWebTranslationProvider>();
+    return std::make_unique<YoudaoWebTranslationProvider>();
 }
 
 } // namespace snipaste::core

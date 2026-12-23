@@ -1,6 +1,7 @@
 #include "ui/preferences/preferences_dialog.h"
 
 #include "core/config/config_store.h"
+#include "core/translation/translation_provider.h"
 #include "ui/preferences/preference_widgets.h"
 
 #include <QApplication>
@@ -98,12 +99,10 @@ QWidget *PreferencesDialog::createTranslationPage(QWidget *parent)
     };
 
     auto *provider = new TranslationComboBox(group);
-    provider->addItem("微软翻译", "bing");
-    provider->addItem("Google 翻译", "google");
-    provider->addItem("AI 翻译", "ai");
-    const QString providerId = m_config.value("translation/provider", "bing").toString();
-    const int providerIndex = provider->findData(providerId);
-    provider->setCurrentIndex(providerIndex >= 0 ? providerIndex : 0);
+    for (const auto &[id, label] : core::translationProviders)
+        provider->addItem(label, id);
+    const int providerIndex = provider->findData(m_config.value("translation/provider"));
+    provider->setCurrentIndex(providerIndex >= 0 ? providerIndex : provider->findData(core::defaultTranslationProvider));
     provider->setObjectName(QStringLiteral("translationProvider"));
     form->addRow(QStringLiteral("翻译引擎"), provider);
 
@@ -132,7 +131,7 @@ QWidget *PreferencesDialog::createTranslationPage(QWidget *parent)
     form->addRow("AI 文本模型", model);
     groupLayout->addLayout(form);
     groupLayout->addWidget(makeHint("AI 翻译和详解共用「AI」的接口和密钥。AI 截图翻译会发送选区图片，使用默认视觉模型。", group));
-    groupLayout->addWidget(makeHint("微软和 Google 仅发送文字。英译中短词条还会查询有道词典，必要时查询 Dictionary API。", group));
+    groupLayout->addWidget(makeHint("微软、Google 和有道仅向所选引擎发送文字。有道支持中英互译，英文词条可显示音标和释义。", group));
     layout->addWidget(group);
     layout->addStretch();
 

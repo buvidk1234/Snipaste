@@ -165,33 +165,6 @@ bool WordbookRepository::upsert(WordbookEntry entry)
     return true;
 }
 
-bool WordbookRepository::completeDictionary(const TranslationResult &result)
-{
-    if (!m_readable || (result.definitions.isEmpty() && result.pronunciations.isEmpty()))
-        return true;
-    // The user can save (or remove) the translation while the dictionary request is in flight.
-    WordbookEntry entry;
-    entry.sourceText = result.sourceText;
-    entry.sourceLanguage = result.sourceLanguage;
-    entry.targetLanguage = result.targetLanguage;
-    entry.pronunciations = result.pronunciations;
-    entry.definitions = result.definitions;
-    QSqlQuery query(m_db);
-    query.prepare("UPDATE entries SET dictionary=?, kind=?, translation=?"
-                  " WHERE normalized=? AND translation=? AND dictionary=?");
-    query.addBindValue(dictionaryData(entry));
-    query.addBindValue(classify(entry));
-    query.addBindValue(hasChineseDefinition(entry.definitions) ? QStringLiteral("") : result.translatedText);
-    query.addBindValue(normalizedKey(entry));
-    query.addBindValue(result.translatedText);
-    query.addBindValue(dictionaryData({}));
-    if (!query.exec())
-        return false;
-    if (query.numRowsAffected())
-        emit changed();
-    return true;
-}
-
 bool WordbookRepository::remove(const QSet<QString> &ids)
 {
     if (!m_readable || !m_db.transaction())
