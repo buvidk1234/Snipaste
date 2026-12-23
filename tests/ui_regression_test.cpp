@@ -961,40 +961,55 @@ void UiRegressionTest::toolbarAvoidsSelection()
 void UiRegressionTest::shortcutHintsAvoidCursorAndSelection()
 {
     QPointer<ui::SnipOverlay> overlay = overlayForTest();
+    overlay->resize(800, 600);
     overlay->setDetectionOptions(false, false, true);
     overlay->setMagnifierOptions(false, false, {}, false, false, false, false, false, 9, false);
+    QVERIFY(QTest::qWaitForWindowExposed(overlay));
     const int h = overlay->height();
     const QPoint inside(100, h - 100);
     const QPoint outside(480, 110);
+    const auto moveCursor = [&](QPoint point) {
+        QMouseEvent move(QEvent::MouseMove, point, overlay->mapToGlobal(point),
+                         Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+        QApplication::sendEvent(overlay, &move);
+    };
+    // Include the pixels just outside the panel to catch leftover border strokes.
+    const QRect panel(0, h - 300, 350, 300);
     const QRect sample(20, h - 95, 148, 70);
-    const auto snapshot = [&] {
+    const auto snapshot = [&](QRect area) {
         QCoreApplication::sendPostedEvents(nullptr, QEvent::UpdateRequest);
         const auto *buffer = dynamic_cast<const QImage *>(overlay->backingStore()->paintDevice());
         const qreal scale = overlay->devicePixelRatioF();
-        return buffer ? buffer->copy(QTransform::fromScale(scale, scale).mapRect(sample))
-                      : overlay->grab(sample).toImage();
+        return buffer ? buffer->copy(QTransform::fromScale(scale, scale).mapRect(area))
+                      : overlay->grab(area).toImage();
     };
-    QTest::mouseMove(overlay, outside);
+    moveCursor(outside);
     overlay->repaint();
-    const auto visible = snapshot();
-    QTest::mouseMove(overlay, inside);
-    const auto hidden = snapshot();
-    QVERIFY(hidden != visible);
-    QTest::mouseMove(overlay, outside);
-    QCOMPARE(snapshot(), visible);
+    const auto visible = snapshot(panel);
+    moveCursor(inside);
+    const auto cleared = snapshot(panel);
+    QVERIFY(cleared != visible);
+    overlay->repaint();
+    QCOMPARE(cleared, snapshot(panel));
+    const auto hidden = snapshot(sample);
+    moveCursor(outside);
+    QCOMPARE(snapshot(panel), visible);
 
     // One pixel of the confirmed selection crosses the right edge of the hint panel.
     QTest::mousePress(overlay, Qt::LeftButton, Qt::NoModifier, QPoint(337, h - 260));
     QTest::mouseRelease(overlay, Qt::LeftButton, Qt::NoModifier, QPoint(640, h - 35));
-    QTest::mouseMove(overlay, outside);
-    QCOMPARE(snapshot(), hidden);
+    moveCursor(outside);
+    QCOMPARE(snapshot(sample), hidden);
     QTest::keyClick(overlay, Qt::Key_Right);
-    const auto confirmed = snapshot();
+    const auto confirmed = snapshot(sample);
     QVERIFY(confirmed != hidden);
-    QTest::mouseMove(overlay, inside);
-    QCOMPARE(snapshot(), hidden);
-    QTest::mouseMove(overlay, outside);
-    QCOMPARE(snapshot(), confirmed);
+    moveCursor(inside);
+    QCOMPARE(snapshot(sample), hidden);
+    const auto confirmedCleared = snapshot(panel);
+    overlay->repaint();
+    QCOMPARE(confirmedCleared, snapshot(panel));
+    moveCursor(outside);
+    QCOMPARE(snapshot(sample), confirmed);
     overlay->close();
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
 }

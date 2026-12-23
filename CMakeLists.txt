@@ -824,7 +824,7 @@ if(BUILD_TESTING)
             inlineTextInputAndCancel inlineTextOutput textEditorCleanupAndToolSwitch
             pasteRecoveryLimitAndDestruction pasteNewClipboardTakesPriority pastePersistence
             pastePersistenceReusesPixelsAndHandlesFailure annotationInvalidationReleasesPixels
-            historyDialogLoadsPreviewsAsynchronously
+            historyDialogLoadsPreviewsAsynchronously shortcutHintsAvoidCursorAndSelection
             proGroupedToolsAndStyles proSizeRefreshAndOutput proHistoryAndSelectionShortcuts
             historyRestoresPairedGeometryAndBackground legacyHistoryUsesNeutralPreview proLayoutAndAnnotations
             -o "${CMAKE_CURRENT_BINARY_DIR}/paste-test-results-${scale}.txt,txt")

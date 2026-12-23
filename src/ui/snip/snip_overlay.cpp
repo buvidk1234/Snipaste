@@ -1545,7 +1545,8 @@ void SnipOverlay::drawShortcutHints(QPainter &painter) const
     painter.save();
     painter.fillRect(panel, QColor(0, 0, 0, 175));
     painter.setPen(QColor(135, 145, 155));
-    painter.drawRect(panel.adjusted(0, 0, -1, -1));
+    // Keep both halves of the scaled pen inside the area repainted when the hints hide.
+    painter.drawRect(QRectF(panel).adjusted(0.5, 0.5, -0.5, -0.5));
     QFont font = painter.font();
     font.setPixelSize(13);
     painter.setFont(font);
