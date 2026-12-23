@@ -34,6 +34,7 @@ class CoreUnitTest final : public QObject
     void loadsLegacyHistoryWithoutInventingGeometry();
     void historyWriterCoalescesPendingImages();
     void configLookupCachePreservesCompatibility();
+    void firstLaunchIsRecordedOncePerConfig();
     void stitchesVerticalScrollFrames();
     void scrollStripsPreservePixelsAndSnapshots();
     void scrollStripsHandleLimitsAndNormalization();
@@ -385,6 +386,33 @@ void CoreUnitTest::configLookupCachePreservesCompatibility()
     QVERIFY(config.relocate(directory.filePath(QStringLiteral("next.ini"))));
     QCOMPARE(config.value(QStringLiteral("new/external")).toInt(), 43);
     QCOMPARE(config.value(QStringLiteral("unknown"), 44).toInt(), 44);
+}
+
+void CoreUnitTest::firstLaunchIsRecordedOncePerConfig()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString path = directory.filePath(QStringLiteral("config.ini"));
+    {
+        ConfigStore config(path);
+        QVERIFY(config.load());
+        QVERIFY(config.recordFirstLaunch());
+        QVERIFY(!config.recordFirstLaunch());
+    }
+    ConfigStore restarted(path);
+    QVERIFY(restarted.load());
+    QVERIFY(!restarted.recordFirstLaunch());
+
+    const QString legacyPath = directory.filePath(QStringLiteral("legacy.ini"));
+    {
+        ConfigStore legacy(legacyPath);
+        legacy.setValue(QStringLiteral("general/startup"), true);
+        QVERIFY(legacy.save());
+    }
+    ConfigStore atLogin(legacyPath);
+    QVERIFY(atLogin.load());
+    QVERIFY(!atLogin.recordFirstLaunch());
+    QVERIFY(!QFileInfo::exists(legacyPath + QStringLiteral(".bak")));
 }
 
 void CoreUnitTest::stitchesVerticalScrollFrames()

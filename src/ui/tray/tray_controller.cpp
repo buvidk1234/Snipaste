@@ -162,6 +162,9 @@ TrayController::~TrayController() = default;
 void TrayController::show()
 {
     m_tray->show();
+    if (!m_config.recordFirstLaunch())
+        return;
+
     if (!QSystemTrayIcon::isSystemTrayAvailable()) {
         m_tray->showMessage(QCoreApplication::applicationName(), QStringLiteral("系统托盘不可用"));
         return;

@@ -43,6 +43,16 @@ bool ConfigStore::save()
     return true;
 }
 
+bool ConfigStore::recordFirstLaunch()
+{
+    // Older versions showed the startup tip without recording it. Treat existing settings as a prior launch.
+    if (!m_settings->allKeys().isEmpty())
+        return false;
+
+    setValue(QStringLiteral("general/hasLaunched"), true);
+    return save();
+}
+
 bool ConfigStore::relocate(const QString &filePath)
 {
     const QString destination = QFileInfo(filePath).absoluteFilePath();

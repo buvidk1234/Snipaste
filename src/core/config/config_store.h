@@ -14,6 +14,7 @@ public:
 
     bool load();
     bool save();
+    bool recordFirstLaunch();
     bool relocate(const QString &filePath);
     QVariant value(const QString &key, const QVariant &fallback = {}) const;
     void setValue(const QString &key, const QVariant &value);
