@@ -3,6 +3,7 @@
 #include "core/config/config_store.h"
 #include "core/recognition/ocr_result.h"
 #include "core/translation/wordbook_repository.h"
+#include "ui/translation/translation_bubble.h"
 #include "ui/translation/translation_popup.h"
 #include "platform/windows/selection_monitor.h"
 #include "ui/wordbook/wordbook_dialog.h"
@@ -589,6 +590,123 @@ class TranslationTest : public QObject
         QCOMPARE(requests.first().last().toString(), "youdao");
     }
 
+    void selectionPopupIsReusedUntilBothTriggersAreDisabled()
+    {
+        QTemporaryDir dir;
+        core::ConfigStore config(dir.filePath("config.ini"));
+        core::CommandRegistry commands;
+        app::TranslationController controller(config, commands);
+        auto *monitor = controller.findChild<platform::SelectionMonitor *>();
+        QVERIFY(monitor);
+        const auto popup = []() -> ui::TranslationPopup * {
+            for (auto *widget : QApplication::topLevelWidgets())
+                if (auto *view = qobject_cast<ui::TranslationPopup *>(widget))
+                    return view;
+            return nullptr;
+        };
+        config.setValue("translation/enabled", true);
+        controller.applySettings();
+        monitor->stop(); // Inject selections directly without listening to desktop input.
+        QVERIFY(!popup());
+        monitor->selectionCaptured("first", {100, 100}, false, {});
+        QPointer<ui::TranslationPopup> first = popup();
+        QVERIFY(first);
+        QPointer<QToolButton> bubble;
+        for (auto *widget : QApplication::topLevelWidgets())
+            if (auto *button = qobject_cast<QToolButton *>(widget); button && button->toolTip() == "打开翻译")
+                bubble = button;
+        QVERIFY(bubble);
+        first->hide();
+        config.setValue("translation/selection", false);
+        config.setValue("translation/hover", true);
+        controller.applySettings();
+        monitor->stop();
+        monitor->selectionCaptured("second", {100, 100}, true, {});
+        QVERIFY(first && first->isVisible());
+        QVERIFY(bubble && bubble->isVisible());
+
+        config.setValue("translation/hover", false);
+        controller.applySettings();
+        QVERIFY(first.isNull());
+        QVERIFY(bubble.isNull());
+        config.setValue("translation/selection", true);
+        controller.applySettings();
+        monitor->stop();
+        QVERIFY(!popup());
+        monitor->selectionCaptured("third", {100, 100}, false, {});
+        QVERIFY(popup() && popup()->isVisible());
+        popup()->hide();
+        config.setValue("translation/enabled", false);
+        controller.applySettings();
+        QVERIFY(!popup());
+    }
+
+    void bubbleStyleDefaultsToDot()
+    {
+        QTemporaryDir dir;
+        core::ConfigStore config(dir.filePath("config.ini"));
+        QCOMPARE(ui::BubbleOptions::load(config).style, "dot");
+        config.setValue("translation/bubbleStyle", "sparkle");
+        QCOMPARE(ui::BubbleOptions::load(config).style, "dot");
+        for (const QString &style : {"snowflake", "ghost"})
+        {
+            config.setValue("translation/bubbleStyle", style);
+            QCOMPARE(ui::BubbleOptions::load(config).style, style);
+        }
+    }
+
+    void bubbleStylesKeepHitAreaAndRespondWithoutAnimation()
+    {
+        ui::TranslationBubble bubble;
+        bubble.move(100, 100);
+        QList<QImage> styles;
+        for (const QString &style : {"dot", "snowflake", "ghost"})
+        {
+            bubble.setOptions({style, 0, false, false});
+            bubble.show();
+            QCOMPARE(bubble.size(), QSize(24, 24));
+            const auto smallIcon = bubble.grab().toImage();
+            QVERIFY(!styles.contains(smallIcon));
+            styles.append(smallIcon);
+            bubble.dismiss();
+            QVERIFY(!bubble.isVisible());
+            bubble.setOptions({style, 2, false, false});
+            bubble.show();
+            QCOMPARE(bubble.size(), QSize(24, 24));
+            const auto largeIcon = bubble.grab().toImage();
+            QVERIFY(largeIcon != smallIcon);
+            bubble.startReading();
+            QVERIFY(bubble.grab().toImage() != largeIcon);
+            bubble.finishReading(true);
+            QCOMPARE(bubble.grab().toImage(), largeIcon);
+            bubble.startReading();
+            bubble.finishReading(false);
+            QVERIFY(bubble.isVisible());
+            QVERIFY(bubble.grab().toImage() != largeIcon);
+            bubble.dismiss();
+        }
+    }
+
+    void bubbleDimsAndCancelsAnUnfinishedExit()
+    {
+        ui::TranslationBubble bubble;
+        bubble.move(150, 150);
+        bubble.show();
+        QTest::qWait(250);
+        const auto ready = bubble.grab().toImage();
+        QTRY_VERIFY_WITH_TIMEOUT(bubble.grab().toImage() != ready, 2200);
+        QEnterEvent enter({12, 12}, {12, 12}, bubble.mapToGlobal(QPoint(12, 12)));
+        QApplication::sendEvent(&bubble, &enter);
+        QTest::qWait(220);
+        QVERIFY(bubble.grab().toImage() != ready);
+        bubble.dismiss();
+        bubble.hide();
+        bubble.show();
+        QTest::qWait(250);
+        QVERIFY(bubble.isVisible());
+        QCOMPARE(bubble.grab().toImage(), ready);
+    }
+
     void selectionCopyWaitsForBubbleAndUsesTheExactText()
     {
         QTemporaryDir dir;
@@ -616,6 +734,7 @@ class TranslationTest : public QObject
         QApplication::sendEvent(bubble, &enter);
         QTest::qWait(200);
         QVERIFY(requests.isEmpty()); // Only a click should retry an empty copy.
+        const QPoint selectionPosition = bubble->pos();
         bubble->click();
         QCOMPARE(requests.count(), 1);
         QVERIFY(requests.first().first().toString().isEmpty());
@@ -626,11 +745,18 @@ class TranslationTest : public QObject
         QCOMPARE(requests.count(), 1);
         popup.setSourceText("store");
         QVERIFY(popup.cardVisible());
-        QVERIFY(!bubble->isVisible());
+        QTest::qWait(200);
+        QVERIFY(bubble->isVisible());
+        QCOMPARE(bubble->pos(), selectionPosition);
+        QVERIFY(!popup.geometry().intersects(bubble->geometry()));
         auto *result = popup.findChild<QTextEdit *>("translationResult");
         QVERIFY(result);
         QCOMPARE(result->toPlainText(), "翻译中…");
         popup.setTranslation("存储");
+        QVERIFY(bubble->isVisible());
+        QCOMPARE(bubble->pos(), selectionPosition);
+        bubble->click();
+        QCOMPARE(requests.count(), 1);
         auto *original = popup.findChild<QTextEdit *>("translationOriginal");
         QVERIFY(original);
         QCOMPARE(original->toPlainText(), "store");
@@ -640,6 +766,8 @@ class TranslationTest : public QObject
         original->setPlainText("config_store.cpp");
         QTRY_COMPARE(requests.count(), 2);
         QCOMPARE(requests.last().first().toString(), "config_store.cpp");
+        popup.hide();
+        QTRY_VERIFY(!bubble->isVisible());
     }
 
     void invalidOrCancelledTargetsCannotCopy()
@@ -658,9 +786,12 @@ class TranslationTest : public QObject
         core::WordbookRepository repo(dir.filePath("translation.sqlite3"));
         ui::TranslationPopup popup(repo);
         popup.showTranslation("capture", "record", "en", "zh-Hans", {100, 100});
+        QToolButton *bubble = nullptr;
         for (auto *w : QApplication::topLevelWidgets())
             if (auto *b = qobject_cast<QToolButton *>(w); b && b->toolTip() == "打开翻译")
-                b->click();
+                bubble = b;
+        QVERIFY(bubble);
+        bubble->click();
         QVERIFY(popup.cardVisible());
         auto *pin = popup.findChild<QToolButton *>("translationPin");
         QVERIFY(pin);
@@ -669,10 +800,13 @@ class TranslationTest : public QObject
         const QPoint delta(18, 12);
         auto drag = [&](QWidget *widget, QPoint from) {
             const auto before = popup.pos();
+            const auto bubbleBefore = bubble->pos();
             QTest::mousePress(widget, Qt::LeftButton, {}, from);
             QTest::mouseMove(widget, from + delta);
             QTest::mouseRelease(widget, Qt::LeftButton, {}, from);
             QCOMPARE(popup.pos(), before + delta);
+            QVERIFY(bubble->isVisible());
+            QCOMPARE(bubble->pos(), bubbleBefore);
         };
         drag(header, {pin->x() - 12, header->height() / 2});
         popup.setTranslation("record", {}, {{"v", "record"}});

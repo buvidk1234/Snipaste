@@ -2,6 +2,7 @@
 
 #include "platform/speech.h"
 #include "ui/translation/pronunciation_row.h"
+#include "ui/translation/translation_bubble.h"
 
 #include <QAbstractTextDocumentLayout>
 #include <QApplication>
@@ -175,29 +176,12 @@ TranslationPopup::TranslationPopup(core::WordbookRepository &repository, QWidget
     setAttribute(Qt::WA_TranslucentBackground);
     setMouseTracking(true);
 
-    m_bubble = new QToolButton(nullptr);
-    m_bubble->setWindowFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint |
-                             Qt::NoDropShadowWindowHint);
-    m_bubble->setWindowFlag(Qt::WindowDoesNotAcceptFocus, true);
-    m_bubble->setAttribute(Qt::WA_ShowWithoutActivating);
-    m_bubble->setAttribute(Qt::WA_TranslucentBackground);
-    m_bubble->setFocusPolicy(Qt::NoFocus);
-    m_bubble->setFixedSize(24, 24);
-    m_bubble->setCursor(Qt::PointingHandCursor);
-    m_bubble->setToolTip(QStringLiteral("打开翻译"));
-    m_bubble->setStyleSheet(
-        QStringLiteral("QToolButton { border: none; background: transparent; padding: 0; }"));
-    QPixmap dot(24, 24);
-    dot.fill(Qt::transparent);
-    QPainter dotPainter(&dot);
-    dotPainter.setRenderHint(QPainter::Antialiasing);
-    dotPainter.setPen(Qt::NoPen);
-    dotPainter.setBrush(QColor(QStringLiteral("#ff4d4f")));
-    dotPainter.drawEllipse(QRectF(8, 8, 9, 9));
-    m_bubble->setIcon(QIcon(dot));
-    m_bubble->setIconSize(QSize(24, 24));
+    m_bubble = new TranslationBubble;
     m_bubble->installEventFilter(this);
-    connect(m_bubble, &QToolButton::clicked, this, [this] { openCard(); });
+    connect(m_bubble, &QToolButton::clicked, this, [this] {
+        if (isVisible() && !cardVisible())
+            openCard();
+    });
 
     m_editTimer = new QTimer(this);
     m_editTimer->setSingleShot(true);
@@ -495,12 +479,14 @@ void TranslationPopup::showPending(const QString &sourceText, const QString &sou
     m_pinned = false;
     m_sourceText = sourceText;
     m_pendingSelection = false;
+    m_bubble->setCursor(Qt::PointingHandCursor);
     m_bubble->setToolTip(sourceText.isEmpty() && !parentWidget() ? "复制所选文字并翻译" : "打开翻译");
     m_editTimer->stop();
     m_translationRequested = false;
     m_userResized = false;
     if (parentWidget())
         return;
+    m_bubble->hide(); // Stop an unfinished exit when another selection arrives immediately.
     if (m_card)
     {
         m_card->hide();
@@ -517,6 +503,11 @@ void TranslationPopup::showPending(const QString &sourceText, const QString &sou
             avoidSelectionToolbar(m_bubble);
     });
 #endif
+}
+
+void TranslationPopup::setBubbleOptions(const BubbleOptions &options)
+{
+    m_bubble->setOptions(options);
 }
 
 void TranslationPopup::setProvider(const QString &provider)
@@ -560,6 +551,7 @@ void TranslationPopup::setSourceText(const QString &text)
     if (m_pendingSelection)
     {
         m_pendingSelection = false;
+        m_bubble->finishReading(!text.isEmpty());
         if (text.isEmpty())
         {
             m_bubble->setToolTip("未读取到文字，点击重试");
@@ -692,12 +684,13 @@ void TranslationPopup::prepareCard()
 
 void TranslationPopup::openCard()
 {
-    // The copy fallback may return an image or no text. Keep the bubble until it succeeds.
+    // An image-only or empty copy must not open a card.
     if (m_pendingSelection)
         return;
     if (m_sourceText.isEmpty())
     {
         m_pendingSelection = true;
+        m_bubble->startReading();
         m_translationRequested = true;
         emit translationRequested({}, m_sourceLanguage, m_targetLanguage, m_providerId);
         return;
@@ -712,6 +705,8 @@ void TranslationPopup::openCard()
     m_programmaticResize = false;
     show();
     m_card->show();
+    m_bubble->setToolTip({});
+    m_bubble->setCursor(Qt::ArrowCursor);
     m_resizeHandle->show();
     m_resizeHandle->raise();
     fitCardToContent();
@@ -845,7 +840,11 @@ void TranslationPopup::reposition(const QPoint &screenPosition)
             if (leftCardX >= available.left())
                 cardRect.moveLeft(leftCardX);
             else
-                cardRect.moveLeft(qBound(available.left(), cardRect.left(), maxCardX));
+            {
+                // Neither side fits. Keep the selection marker clear of the card.
+                cardRect.moveLeft(qMax(available.left(), maxCardX));
+                cardRect.moveTop(bubbleRect.bottom() + 5);
+            }
         }
 
         if (cardRect.bottom() > available.bottom())
@@ -861,7 +860,6 @@ void TranslationPopup::reposition(const QPoint &screenPosition)
     m_repositioning = true;
     setGeometry(cardRect);
     m_card->setGeometry(0, 0, cardRect.width(), cardRect.height());
-    m_bubble->hide();
     if (m_resizeHandle->isVisible())
     {
         m_resizeHandle->move(m_card->geometry().right() - m_resizeHandle->width() + 1,
@@ -895,7 +893,7 @@ bool TranslationPopup::eventFilter(QObject *watched, QEvent *event)
     if (watched == m_bubble && event->type() == QEvent::Enter)
     {
         QTimer::singleShot(150, this, [this] {
-            if (m_bubble->isVisible() && m_bubble->underMouse() && !cardVisible() && !m_translationRequested)
+            if (isVisible() && m_bubble->underMouse() && !cardVisible() && !m_translationRequested)
                 openCard();
         });
         return false;
@@ -947,7 +945,7 @@ void TranslationPopup::hideEvent(QHideEvent *event)
     emit invalidated();
     m_editTimer->stop();
     if (m_bubble)
-        m_bubble->hide();
+        m_bubble->dismiss();
     QWidget::hideEvent(event);
     // Screenshot translations share the capture overlay's backing store.
     if (isWindow() && !isVisible())

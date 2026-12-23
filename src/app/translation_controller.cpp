@@ -7,6 +7,7 @@
 #include "core/config/config_store.h"
 #include "core/translation/wordbook_repository.h"
 #include "ui/translation/translation_popup.h"
+#include "ui/translation/translation_bubble.h"
 #include "ui/wordbook/wordbook_dialog.h"
 
 #include <QFileInfo>
@@ -88,8 +89,13 @@ void TranslationController::applySettings()
     if (next.selection != m_settings.selection || next.hover != m_settings.hover) {
         if (next.selection || next.hover)
             m_selectionMonitor.start(next.selection, next.hover);
-        else
+        else {
             m_selectionMonitor.stop();
+            if (m_selectionPopup) {
+                m_selectionPopup->hide(); // Cancel any pending selection request before destruction.
+                m_selectionPopup.reset();
+            }
+        }
     }
     const bool textChanged = next.textAi != m_settings.textAi;
     if (textChanged) {
@@ -150,6 +156,7 @@ void TranslationController::handleSelection(const QString &sourceText, const QPo
     }
     m_selectionTarget = target;
     m_popup = m_selectionPopup.get();
+    m_popup->setBubbleOptions(ui::BubbleOptions::load(m_config));
     m_popup->setProvider(m_config.value("translation/provider", core::defaultTranslationProvider).toString());
     m_popup->showPending(text, m_config.value("translation/sourceLanguage").toString(),
                          m_config.value("translation/targetLanguage", "zh-en").toString(), position);

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.28)
 
 project(snipaste
-    VERSION 0.1.10
+    VERSION 0.1.11
     DESCRIPTION "Open source screenshot, pin and annotation tool"
     LANGUAGES CXX
 )
@@ -189,6 +189,7 @@ set(SNIPASTE_UI_SOURCES
     src/ui/snip/snip_scroll_capture.cpp
     src/ui/tray/tray_controller.cpp
     src/ui/translation/pronunciation_row.cpp
+    src/ui/translation/translation_bubble.cpp
     src/ui/translation/translation_popup.cpp
     src/ui/wordbook/wordbook_dialog.cpp
     src/ui/update/update_controller.cpp
@@ -292,6 +293,7 @@ set(SNIPASTE_UI_HEADERS
     src/ui/update/update_controller.h
     src/ui/update/update_installer.h
     src/ui/translation/pronunciation_row.h
+    src/ui/translation/translation_bubble.h
     src/ui/translation/translation_popup.h
     src/ui/wordbook/wordbook_dialog.h
     src/ui/annotation/annotation_canvas.h

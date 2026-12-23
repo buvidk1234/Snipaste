@@ -22,6 +22,8 @@ namespace snipaste::ui
 {
 
 class PronunciationRow;
+class TranslationBubble;
+struct BubbleOptions;
 
 class TranslationPopup final : public QWidget
 {
@@ -39,6 +41,7 @@ class TranslationPopup final : public QWidget
                         const QList<core::TranslationPronunciation> &pronunciations = {},
                         const QList<core::TranslationDefinition> &definitions = {});
     void setProvider(const QString &provider);
+    void setBubbleOptions(const BubbleOptions &options);
     void showScreenshot(const QRect &selection);
     void setSourceText(const QString &text);
     void setExplanation(const QString &text, bool failed = false);
@@ -81,7 +84,7 @@ class TranslationPopup final : public QWidget
     QString m_translatedText;
     QString m_sourceLanguage;
     QString m_targetLanguage;
-    QToolButton *m_bubble = nullptr;
+    TranslationBubble *m_bubble = nullptr;
     QWidget *m_card = nullptr;
     QWidget *m_header = nullptr;
     QSizeGrip *m_resizeHandle = nullptr;

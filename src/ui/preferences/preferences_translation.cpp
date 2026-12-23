@@ -3,8 +3,10 @@
 #include "core/config/config_store.h"
 #include "core/translation/translation_provider.h"
 #include "ui/preferences/preference_widgets.h"
+#include "ui/translation/translation_bubble.h"
 
 #include <QApplication>
+#include <QButtonGroup>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QFormLayout>
@@ -71,7 +73,7 @@ QWidget *PreferencesDialog::createTranslationPage(QWidget *parent)
     hover->setChecked(m_config.value("translation/hover", false).toBool());
     groupLayout->addWidget(selection);
     groupLayout->addWidget(hover);
-    groupLayout->addWidget(makeHint("无法直接读取选区时，移到红点上或点击红点才模拟复制。悬停取词可使用本地 OCR。", group));
+    groupLayout->addWidget(makeHint("无法直接读取选区时，悬停或点击浮标才模拟复制。悬停取词可使用本地 OCR。", group));
 
     auto *form = new QFormLayout;
     form->setContentsMargins(0, 4, 0, 0);
@@ -130,9 +132,60 @@ QWidget *PreferencesDialog::createTranslationPage(QWidget *parent)
     model->setPlaceholderText("跟随 AI 默认模型");
     form->addRow("AI 文本模型", model);
     groupLayout->addLayout(form);
-    groupLayout->addWidget(makeHint("AI 翻译和详解共用「AI」的接口和密钥。AI 截图翻译会发送选区图片，使用默认视觉模型。", group));
-    groupLayout->addWidget(makeHint("微软、Google 和有道仅向所选引擎发送文字。有道支持中英互译，英文词条可显示音标和释义。", group));
+    groupLayout->addWidget(makeHint("AI 翻译和详解沿用 AI 设置。AI 截图翻译会将选区图片发给默认视觉模型。", group));
+    groupLayout->addWidget(makeHint("微软、Google 和有道只接收文字。有道支持中英互译、音标和释义。", group));
     layout->addWidget(group);
+
+    auto *appearance = new QGroupBox("取词浮标", page);
+    auto *options = new QVBoxLayout(appearance);
+    auto *samples = new QHBoxLayout;
+    auto *styles = new QButtonGroup(appearance);
+    auto *size = new TranslationComboBox(appearance);
+    size->setObjectName("bubbleSize");
+    size->addItems({"小", "中", "大"});
+    auto *animated = new QCheckBox("交互动画", appearance);
+    animated->setObjectName("bubbleAnimated");
+    auto *fade = new QCheckBox("闲置时淡化", appearance);
+    fade->setObjectName("bubbleFade");
+    const auto current = BubbleOptions::load(m_config);
+    size->setCurrentIndex(current.size);
+    animated->setChecked(current.animated);
+    fade->setChecked(current.fade);
+    const std::pair<QString, QString> choices[] = {
+        {"dot", "经典红点"}, {"snowflake", "冰晶雪花"}, {"ghost", "小幽灵"}};
+    for (const auto &[id, label] : choices)
+    {
+        auto *sample = new TranslationBubble(appearance);
+        sample->setObjectName("bubble-" + id);
+        sample->setProperty("bubbleStyle", id);
+        sample->setText(label);
+        styles->addButton(sample);
+        sample->setChecked(id == current.style);
+        samples->addWidget(sample);
+        const auto preview = [sample, id, size, animated, fade] {
+            sample->setOptions({id, size->currentIndex(), animated->isChecked(), fade->isChecked()});
+        };
+        preview();
+        connect(size, &QComboBox::currentIndexChanged, sample, preview);
+        connect(animated, &QCheckBox::toggled, sample, preview);
+        connect(fade, &QCheckBox::toggled, sample, preview);
+    }
+    auto *controls = new QHBoxLayout;
+    controls->addWidget(new QLabel("大小", appearance));
+    controls->addWidget(size);
+    controls->addStretch();
+    controls->addWidget(animated);
+    controls->addSpacing(12);
+    controls->addWidget(fade);
+    options->addLayout(samples);
+    options->addLayout(controls);
+    layout->addWidget(appearance);
+    m_pageSavers.append([this, styles, size, animated, fade] {
+        m_config.setValue("translation/bubbleStyle", styles->checkedButton()->property("bubbleStyle"));
+        m_config.setValue("translation/bubbleSize", size->currentIndex());
+        m_config.setValue("translation/bubbleAnimated", animated->isChecked());
+        m_config.setValue("translation/bubbleFade", fade->isChecked());
+    });
     layout->addStretch();
 
     m_pageSavers.append([this, enabled, selection, hover, provider, source, target, model] {
