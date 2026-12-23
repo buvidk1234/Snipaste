@@ -583,11 +583,31 @@ class TranslationTest : public QObject
                 button && button->isVisible() && button->toolTip() == "复制所选文字并翻译")
                 bubble = button;
         QVERIFY(bubble);
+        QEnterEvent enter({12, 12}, {12, 12}, bubble->mapToGlobal(QPoint(12, 12)));
+        QApplication::sendEvent(bubble, &enter);
+        QTRY_COMPARE(requests.count(), 1);
+        QVERIFY(!popup.cardVisible());
+        popup.setSourceText(QStringLiteral(""));
+        QVERIFY(bubble->isVisible());
+        QVERIFY(!popup.cardVisible());
+        requests.clear();
+        QApplication::sendEvent(bubble, &enter);
+        QTest::qWait(200);
+        QVERIFY(requests.isEmpty()); // Only a click should retry an empty copy.
         bubble->click();
         QCOMPARE(requests.count(), 1);
         QVERIFY(requests.first().first().toString().isEmpty());
         QCOMPARE(requests.first().last().toString(), "google");
+        QVERIFY(bubble->isVisible());
+        QVERIFY(!popup.cardVisible());
+        bubble->click();
+        QCOMPARE(requests.count(), 1);
         popup.setSourceText("store");
+        QVERIFY(popup.cardVisible());
+        QVERIFY(!bubble->isVisible());
+        auto *result = popup.findChild<QTextEdit *>("translationResult");
+        QVERIFY(result);
+        QCOMPARE(result->toPlainText(), "翻译中…");
         popup.setTranslation("存储");
         auto *original = popup.findChild<QTextEdit *>("translationOriginal");
         QVERIFY(original);

@@ -20,6 +20,26 @@ bool shortcutBusy()
     return false;
 }
 
+bool conflictingInput(DWORD sent)
+{
+    LASTINPUTINFO last{sizeof(last)};
+    if (!GetLastInputInfo(&last) || shortcutBusy())
+        return true;
+    if (LONG(last.dwTime - sent) <= 0)
+        return false;
+
+    // Hovering over the bubble can produce more mouse movement during Ctrl+C.
+    // Only accept a matching Windows move event, never a time-based grace period.
+    POINT cursor{};
+    if (!GetCursorPos(&cursor) || (GetAsyncKeyState(VK_LBUTTON) & 0x8000) ||
+        (GetAsyncKeyState(VK_RBUTTON) & 0x8000))
+        return true;
+    MOUSEMOVEPOINT point{cursor.x & 0xffff, cursor.y & 0xffff};
+    MOUSEMOVEPOINT move{};
+    return GetMouseMovePointsEx(sizeof(point), &point, &move, 1, GMMP_USE_DISPLAY_POINTS) != 1 ||
+           move.time != last.dwTime;
+}
+
 // Keep only formats that can be restored independently of the original owner.
 // If any format cannot be backed up safely, do not send a copy shortcut.
 struct ClipboardSnapshot
@@ -34,11 +54,26 @@ struct ClipboardSnapshot
                 GlobalFree(data);
     }
 
-    bool save(HWND owner)
+    bool save(HWND owner, std::stop_token token)
     {
-        if (!OpenClipboard(owner))
-            return false;
+        // Let the pointer settle before sending Ctrl+C.
+        const DWORD started = GetTickCount();
+        const DWORD initialSequence = GetClipboardSequenceNumber();
+        for (;;)
+        {
+            LASTINPUTINFO last{sizeof(last)};
+            if (token.stop_requested() || !GetLastInputInfo(&last))
+                return false;
+            const DWORD now = GetTickCount();
+            if (now - started >= 600)
+                return false;
+            if (LONG(now - last.dwTime) >= 80 && OpenClipboard(owner))
+                break;
+            Sleep(5);
+        }
         const auto close = qScopeGuard([] { CloseClipboard(); });
+        if (GetClipboardSequenceNumber() != initialSequence)
+            return false;
         SIZE_T remaining = 32 * 1024 * 1024;
         UINT format = 0;
         for (;;)
@@ -80,12 +115,8 @@ struct ClipboardSnapshot
     }
 };
 
-QString clipboardText()
+QString clipboardText(HANDLE data)
 {
-    const auto data = GetClipboardData(CF_UNICODETEXT);
-    if (!data)
-        // An image-only copy succeeded but has no translatable text. Null means a failed read.
-        return IsClipboardFormatAvailable(CF_DIB) ? QStringLiteral("") : QString();
     const auto *text = static_cast<const wchar_t *>(GlobalLock(data));
     if (!text)
         return {};
@@ -119,30 +150,39 @@ QString SelectionTarget::copyText(quintptr clipboardOwner, std::stop_token token
 
     const auto owner = reinterpret_cast<HWND>(clipboardOwner);
     ClipboardSnapshot before;
-    if (!before.save(owner) || token.stop_requested() || foreground() != *this || shortcutBusy() ||
+    if (!before.save(owner, token) || token.stop_requested() || foreground() != *this || shortcutBusy() ||
         GetClipboardSequenceNumber() != before.sequence)
         return {};
 
     // Submit the whole chord in one batch. Never install a keyboard hook or block user input.
     INPUT keys[4]{};
-    const DWORD sent = GetTickCount();
     for (int i = 0; i < 4; ++i)
     {
         keys[i].type = INPUT_KEYBOARD;
         keys[i].ki.wVk = i == 0 || i == 3 ? VK_CONTROL : 'C';
+        keys[i].ki.wScan = WORD(MapVirtualKeyW(keys[i].ki.wVk, MAPVK_VK_TO_VSC));
         keys[i].ki.dwFlags = i >= 2 ? KEYEVENTF_KEYUP : 0;
-        keys[i].ki.time = sent;
     }
     if (SendInput(4, keys, sizeof(INPUT)) != 4)
         return {};
+    // Dispatch can span a clock tick. The final key-up belongs to our chord,
+    // so only input newer than the completed SendInput call can supersede it.
+    const DWORD sent = GetTickCount();
 
     // Once sent, finish the clipboard transaction even if the popup closes.
-    while (GetTickCount() - sent < 350)
+    constexpr DWORD timeout = 1000;
+    DWORD elapsed = 0;
+    while (elapsed < timeout)
     {
-        Sleep(5);
+        Sleep(elapsed < 100 ? 5 : 20);
+        elapsed = GetTickCount() - sent;
         const DWORD sequence = GetClipboardSequenceNumber();
         if (sequence == before.sequence || !OpenClipboard(owner))
+        {
+            if (conflictingInput(sent))
+                return {};
             continue;
+        }
         const auto close = qScopeGuard([] { CloseClipboard(); });
         // Some editors use OpenClipboard(nullptr), so the owner can be null.
         // A known foreign writer always wins, even if the window did not change.
@@ -153,15 +193,25 @@ QString SelectionTarget::copyText(quintptr clipboardOwner, std::stop_token token
             if (writer != process)
                 return {};
         }
-        if (foreground() != *this || sequence != GetClipboardSequenceNumber())
+        if (foreground() != *this)
             return {};
-        const auto text = clipboardText();
+        if (sequence != GetClipboardSequenceNumber())
+            continue;
+        const auto data = GetClipboardData(CF_UNICODETEXT);
+        QString text;
+        if (data)
+            text = clipboardText(data);
+        else if (IsClipboardFormatAvailable(CF_DIB))
+            text = QStringLiteral(""); // An image-only copy succeeded but has no text.
+
         // Check and restore while holding the same clipboard lock. A manual
         // copy in the meantime, even from the same application, takes priority.
-        LASTINPUTINFO last{sizeof(last)};
-        if (!GetLastInputInfo(&last) || LONG(last.dwTime - sent) > 0 || shortcutBusy() ||
-            sequence != GetClipboardSequenceNumber())
+        if (conflictingInput(sent) || sequence != GetClipboardSequenceNumber())
             return {};
+        // An editor may clear the clipboard and publish text in separate steps.
+        // Release the lock between reads and never send a second Ctrl+C.
+        if (!data && text.isNull() && elapsed < timeout)
+            continue;
         before.restore();
         return text;
     }

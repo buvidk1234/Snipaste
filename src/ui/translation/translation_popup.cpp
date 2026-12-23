@@ -451,7 +451,6 @@ void TranslationPopup::createCard()
             return;
         emit invalidated();
         m_fromImage = false;
-        m_pendingSelection = false;
         emit sourceEdited();
         m_sourceText = m_original->toPlainText().trimmed();
         resetResult();
@@ -494,8 +493,8 @@ void TranslationPopup::showPending(const QString &sourceText, const QString &sou
     m_screenPosition = screenPosition;
     m_pinned = false;
     m_sourceText = sourceText;
-    m_pendingSelection = sourceText.isEmpty() && !parentWidget();
-    m_bubble->setToolTip(m_pendingSelection ? "复制所选文字并翻译" : "打开翻译");
+    m_pendingSelection = false;
+    m_bubble->setToolTip(sourceText.isEmpty() && !parentWidget() ? "复制所选文字并翻译" : "打开翻译");
     m_editTimer->stop();
     m_translationRequested = false;
     m_userResized = false;
@@ -556,8 +555,20 @@ void TranslationPopup::showScreenshot(const QRect &selection)
 
 void TranslationPopup::setSourceText(const QString &text)
 {
-    m_pendingSelection = false;
     m_sourceText = text;
+    if (m_pendingSelection)
+    {
+        m_pendingSelection = false;
+        if (text.isEmpty())
+        {
+            m_bubble->setToolTip("未读取到文字，点击重试");
+            return;
+        }
+        prepareCard();
+        resetResult();
+        openCard();
+        return;
+    }
     m_updatingInput = true;
     m_original->setPlainText(text);
     m_updatingInput = false;
@@ -633,10 +644,8 @@ void TranslationPopup::request()
 {
     m_editTimer->stop();
     resetResult();
-    if (m_sourceText.isEmpty() && !m_fromImage && !m_pendingSelection)
+    if (m_sourceText.isEmpty() && !m_fromImage)
         return;
-    if (m_pendingSelection)
-        m_result->setPlainText("正在读取选区…");
     if (m_fromImage)
         m_result->setPlainText("正在翻译截图…");
     m_translationRequested = true;
@@ -682,6 +691,16 @@ void TranslationPopup::prepareCard()
 
 void TranslationPopup::openCard()
 {
+    // The copy fallback may return an image or no text. Keep the bubble until it succeeds.
+    if (m_pendingSelection)
+        return;
+    if (m_sourceText.isEmpty())
+    {
+        m_pendingSelection = true;
+        m_translationRequested = true;
+        emit translationRequested({}, m_sourceLanguage, m_targetLanguage, m_providerId);
+        return;
+    }
     if (!m_translationRequested && m_translatedText.isEmpty())
     {
         prepareCard();
@@ -875,7 +894,7 @@ bool TranslationPopup::eventFilter(QObject *watched, QEvent *event)
     if (watched == m_bubble && event->type() == QEvent::Enter)
     {
         QTimer::singleShot(150, this, [this] {
-            if (m_bubble->isVisible() && m_bubble->underMouse() && !cardVisible())
+            if (m_bubble->isVisible() && m_bubble->underMouse() && !cardVisible() && !m_translationRequested)
                 openCard();
         });
         return false;

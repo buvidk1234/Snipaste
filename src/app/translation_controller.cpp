@@ -186,18 +186,10 @@ void TranslationController::startTranslation(const QString &text, const QString 
         }).then(this, [this, id = m_request, source, direction, provider](const QString &selected) {
             if (id != m_request || !m_popup)
                 return;
-            if (selected.isNull())
-            {
-                m_popup->setTranslationError("未能安全读取选区。请重新划选，或在上方粘贴原文。");
-                return;
-            }
             const auto original = selectionText(selected);
-            if (original.isEmpty())
-            {
-                m_popup->hide();
-                return;
-            }
             m_popup->setSourceText(original);
+            if (original.isEmpty())
+                return;
             translateText(original, source, direction, provider);
         });
         return;
