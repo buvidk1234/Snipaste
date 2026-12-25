@@ -1,8 +1,10 @@
 #include "platform/macos/system.h"
+#include "ui/paste/paste_window.h"
 #include "ui/snip/snip_overlay.h"
 
 #include <QApplication>
 #include <QFile>
+#include <QFrame>
 #include <QProcess>
 #include <QScreen>
 #include <QSignalSpy>
@@ -60,6 +62,8 @@ class MacCaptureActivationTest final : public QObject
 private slots:
     void initTestCase();
     void backgroundCaptureActivatesOnceAndClosesOnLaterFocusLoss();
+    void screenEdgeSelectionKeepsToolbarsInReach();
+    void pasteHasNoNativeShadow();
     void cleanupTestCase();
 
 private:
@@ -135,6 +139,39 @@ void MacCaptureActivationTest::backgroundCaptureActivatesOnceAndClosesOnLaterFoc
         QTRY_COMPARE_WITH_TIMEOUT(closed.count(), 1, 3000);
         QVERIFY(!overlay->isVisible());
     }
+}
+
+void MacCaptureActivationTest::screenEdgeSelectionKeepsToolbarsInReach()
+{
+    auto *screen = QGuiApplication::primaryScreen();
+    std::unique_ptr<snipaste::ui::SnipOverlay> overlay(snipaste::ui::SnipOverlay::createPrepared(screen));
+    const QRect selection(QPoint(), screen->size());
+    overlay->beginCapture(screen, false, false, selection);
+    overlay->show();
+
+    NSView *view = (__bridge NSView *)(void *)overlay->winId();
+    QTRY_VERIFY_WITH_TIMEOUT(view.window.visible && view.window.level > NSStatusWindowLevel, 3000);
+    QCOMPARE(overlay->geometry(), screen->geometry());
+    const QRect available = screen->availableGeometry().translated(-screen->geometry().topLeft());
+    for (const auto *name : {"captureToolbar", "captureSizeToolbar"}) {
+        auto *bar = overlay->findChild<QFrame *>(QString::fromLatin1(name));
+        QVERIFY(bar && bar->isVisible());
+        QVERIFY(available.contains(bar->geometry()));
+    }
+    overlay->close();
+}
+
+void MacCaptureActivationTest::pasteHasNoNativeShadow()
+{
+    QImage image(160, 120, QImage::Format_RGB32);
+    image.fill(Qt::blue);
+    snipaste::ui::PasteWindow pin(image);
+    pin.setShadowEnabled(false);
+    pin.showAtCursor();
+
+    NSView *view = (__bridge NSView *)(void *)pin.winId();
+    QTRY_VERIFY_WITH_TIMEOUT(view.window.visible, 3000);
+    QVERIFY(!view.window.hasShadow);
 }
 
 void MacCaptureActivationTest::cleanupTestCase()

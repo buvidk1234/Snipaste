@@ -71,7 +71,8 @@ QWidget *PreferencesDialog::createPastePage(QWidget *parent)
     shadowLayout->setContentsMargins(0, 0, 0, 0);
     controls->pasteShadowCheck = new QCheckBox(QStringLiteral("窗口阴影"), shadowRow);
     controls->pasteShadowCheck->setObjectName(QStringLiteral("pasteShadowCheck"));
-    controls->pasteShadowCheck->setChecked(m_config.value(QStringLiteral("paste/shadow"), true).toBool());
+    controls->pasteShadowCheck->setChecked(
+        m_config.value(QStringLiteral("paste/shadow"), core::defaultPasteShadowEnabled).toBool());
     shadowLayout->addWidget(controls->pasteShadowCheck);
     auto *shadowColor = makeColorButton(QColor(QStringLiteral("#808080")), shadowRow);
     shadowColor->setObjectName(QStringLiteral("pasteShadowColor"));

@@ -16,6 +16,7 @@
 
 #include <QApplication>
 #include <QAction>
+#include <QCheckBox>
 #include <QColorDialog>
 #include <QDialog>
 #include <QFile>
@@ -86,6 +87,12 @@ class ApplicationControllerTest final : public QObject
         QVERIFY(directory.isValid());
         core::ConfigStore config(directory.filePath(QStringLiteral("config.ini")));
         configureTest(config, directory.path());
+        ui::PreferencesDialog preferences(config);
+        const auto *shadowCheck = preferences.findChild<QCheckBox *>(QStringLiteral("pasteShadowCheck"));
+        QVERIFY(shadowCheck);
+        QCOMPARE(shadowCheck->isChecked(), core::defaultPasteShadowEnabled);
+
+        config.setValue("paste/shadow", true);
         config.setValue("paste/opacity", 0.8);
         ui::PasteManager manager;
         app::applyPasteSettings(config, manager);

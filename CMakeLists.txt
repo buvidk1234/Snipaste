@@ -591,6 +591,8 @@ else()
     if(NOT architectures STREQUAL "arm64")
         message(FATAL_ERROR "macOS packages require an arm64-only build; reconfigure with the macos-release preset")
     endif()
+    # Snipaste uses SQLite. Qt's Mimer driver requires the separately installed Mimer client.
+    file(REMOVE "${app}/Contents/PlugIns/sqldrivers/libqsqlmimer.dylib")
     execute_process(COMMAND codesign --force --deep --sign - "${app}"
         COMMAND_ERROR_IS_FATAL ANY)
     execute_process(COMMAND codesign --verify --deep --strict "${app}"

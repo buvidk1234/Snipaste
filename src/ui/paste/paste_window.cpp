@@ -21,7 +21,11 @@ class PasteShadowWindow final : public QWidget
 {
   public:
     explicit PasteShadowWindow(QWidget *owner)
+#ifdef Q_OS_MACOS
+        : QWidget(owner, Qt::Window | Qt::FramelessWindowHint |
+#else
         : QWidget(owner, Qt::Tool | Qt::FramelessWindowHint |
+#endif
             Qt::WindowTransparentForInput | Qt::WindowDoesNotAcceptFocus)
     {
         setObjectName(QStringLiteral("pasteShadow"));
@@ -60,7 +64,16 @@ PasteWindow::PasteWindow(QImage image, QWidget *parent) : QWidget(parent)
     setAttribute(Qt::WA_DeleteOnClose);
     setAttribute(Qt::WA_QuitOnClose, false);
     setAttribute(Qt::WA_TranslucentBackground, true);
+#ifdef Q_OS_MACOS
+    // Qt::Tool panels are hidden by Cocoa when the tray application loses
+    // focus. A plain top-level window keeps a pinned image visible while the
+    // user works in another application.
+    // The paste settings control shadows independently of the Cocoa window.
+    setWindowFlags(Qt::Window | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint |
+                   Qt::NoDropShadowWindowHint);
+#else
     setWindowFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint);
+#endif
     setFocusPolicy(Qt::StrongFocus);
     setCursor(Qt::ArrowCursor);
     setMouseTracking(true);
