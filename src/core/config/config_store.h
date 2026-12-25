@@ -7,6 +7,12 @@
 
 namespace snipaste::core {
 
+#ifdef Q_OS_MACOS
+inline constexpr bool defaultPasteShadowEnabled = false;
+#else
+inline constexpr bool defaultPasteShadowEnabled = true;
+#endif
+
 class ConfigStore final
 {
 public:

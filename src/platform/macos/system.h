@@ -25,6 +25,9 @@ bool postMacPasteShortcut();
 // native-id argument is the WId returned by QWidget::winId().
 bool setMacWindowCollectionBehavior(quintptr nativeId, bool enabled);
 
+// Let region selection receive mouse events over the Dock and menu bar.
+void raiseMacCaptureOverlay(quintptr nativeId);
+
 // Notify scheduleManualScrollCapture() after wheel input or a scrollbar drag
 // inside the selected global logical rectangle. These observers pass input on.
 void startMacScrollInputMonitor(QObject *receiver, const QRect &globalSelection);

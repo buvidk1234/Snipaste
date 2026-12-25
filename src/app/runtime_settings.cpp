@@ -75,7 +75,7 @@ void applyPasteSettings(const snipaste::core::ConfigStore &config, snipaste::ui:
         config.value(QStringLiteral("paste/useCapturePosition"), true).toBool());
     pasteManager.setDefaultOpacity(configuredPasteOpacity(config));
     ui::PasteWindowSettings windows;
-    windows.shadowEnabled = config.value(QStringLiteral("paste/shadow"), true).toBool();
+    windows.shadowEnabled = config.value(QStringLiteral("paste/shadow"), core::defaultPasteShadowEnabled).toBool();
     windows.resizeEnabled = !config.value(QStringLiteral("paste/disable_frame_resize"), false).toBool();
     pasteManager.setMagneticAttachThreshold(
         config
