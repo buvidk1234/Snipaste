@@ -4,7 +4,6 @@
 #include "ui/translation/pronunciation_row.h"
 #include "ui/translation/translation_bubble.h"
 
-#include <QAbstractTextDocumentLayout>
 #include <QApplication>
 #include <QBackingStore>
 #include <QClipboard>
@@ -20,7 +19,6 @@
 #include <QPainter>
 #include <QRegularExpression>
 #include <QScreen>
-#include <QScrollBar>
 #include <QResizeEvent>
 #include <QSizeGrip>
 #include <QShortcut>
@@ -213,6 +211,7 @@ void TranslationPopup::createCard()
     cardLayout->setContentsMargins(12, 8, 12, 8);
     cardLayout->setSpacing(7);
     m_header = new QWidget(m_card);
+    m_header->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     auto *header = new QHBoxLayout(m_header);
     header->setContentsMargins(0, 0, 0, 0);
     header->setSpacing(3);
@@ -327,11 +326,10 @@ void TranslationPopup::createCard()
     m_original->setTabChangesFocus(true);
     m_original->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_original->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    m_original->setFixedHeight(34);
     m_original->setLineWrapMode(QTextEdit::WidgetWidth);
     m_sourceRow = new QHBoxLayout;
     m_sourceRow->addWidget(m_original);
-    cardLayout->addLayout(m_sourceRow);
+    cardLayout->addLayout(m_sourceRow, 1);
     m_pronunciationPanel = new PronunciationRow(m_card);
     cardLayout->addWidget(m_pronunciationPanel);
     m_definitionPanel = new QTextEdit(m_card);
@@ -340,7 +338,7 @@ void TranslationPopup::createCard()
     m_definitionPanel->setCursorWidth(0);
     m_definitionPanel->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_definitionPanel->hide();
-    cardLayout->addWidget(m_definitionPanel);
+    cardLayout->addWidget(m_definitionPanel, 1);
     m_result = new QTextEdit(m_card);
     m_result->setObjectName(QStringLiteral("translationResult"));
     m_result->setReadOnly(true);
@@ -349,13 +347,9 @@ void TranslationPopup::createCard()
     m_result->setCursorWidth(0);
     m_result->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_result->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    m_result->setFixedHeight(52);
     for (auto *edit : {m_original, m_definitionPanel, m_result})
-    {
         edit->installEventFilter(this);
-        edit->viewport()->installEventFilter(this);
-    }
-    cardLayout->addWidget(m_result);
+    cardLayout->addWidget(m_result, 1);
     divider();
     m_actions = new QHBoxLayout;
     m_retry = new QToolButton(m_card);
@@ -389,7 +383,7 @@ void TranslationPopup::createCard()
     m_explanation->setReadOnly(true);
     m_explanation->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_explanation->hide();
-    cardLayout->addWidget(m_explanation);
+    cardLayout->addWidget(m_explanation, 1);
     connect(m_explain, &QToolButton::clicked, this, [this] {
         if (m_explanation->isVisible() && !m_explanationFailed)
         {
@@ -409,7 +403,6 @@ void TranslationPopup::createCard()
         fitCardToContent();
     });
     m_card->hide();
-    m_card->installEventFilter(this);
     m_resizeHandle = new QSizeGrip(this);
     m_resizeHandle->setFixedSize(18, 18);
     m_resizeHandle->setCursor(Qt::SizeFDiagCursor);
@@ -728,23 +721,24 @@ void TranslationPopup::fitCardToContent()
     m_card->layout()->activate();
     const auto fitText = [](QTextEdit *edit, int low, int high) {
         edit->document()->setTextWidth(qMax(100, edit->viewport()->width()));
-        edit->setFixedHeight(qBound(low, qCeil(edit->document()->size().height()) + 4, high));
+        edit->setMinimumHeight(qBound(low, qCeil(edit->document()->size().height()) + 4, high));
     };
     fitText(m_original, 36, 100);
+    m_original->setMaximumHeight(m_original->property("word").toBool() ? m_original->minimumHeight() : QWIDGETSIZE_MAX);
     if (m_explanation->isVisible())
     {
         m_explanation->document()->setTextWidth(qMax(100, width() - 64));
-        m_explanation->setFixedHeight(qBound(54, qCeil(m_explanation->document()->size().height()) + 20, 148));
+        m_explanation->setMinimumHeight(qBound(54, qCeil(m_explanation->document()->size().height()) + 20, 148));
     }
     if (m_result->isVisible())
     {
         m_result->document()->setTextWidth(qMax(100, width() - 66));
-        m_result->setFixedHeight(qBound(52, qCeil(m_result->document()->size().height()) + 22, 140));
+        m_result->setMinimumHeight(qBound(52, qCeil(m_result->document()->size().height()) + 22, 140));
     }
     if (m_definitionPanel->isVisible())
         fitText(m_definitionPanel, 38, 180);
     m_card->layout()->activate();
-    const int contentHeight = m_card->layout()->totalSizeHint().height();
+    const int contentHeight = m_card->layout()->totalMinimumSize().height();
     setMinimumHeight(qMax(180, contentHeight));
     const int cardHeight = m_userResized ? qMax(height(), minimumHeight()) : minimumHeight();
     resize(width(), cardHeight);
@@ -898,26 +892,17 @@ bool TranslationPopup::eventFilter(QObject *watched, QEvent *event)
         });
         return false;
     }
-    if (event->type() != QEvent::MouseButtonPress && event->type() != QEvent::MouseMove &&
-        event->type() != QEvent::MouseButtonRelease)
-        return QWidget::eventFilter(watched, event);
-    auto *edit = qobject_cast<QTextEdit *>(watched->parent());
-    if (watched != m_header && watched != m_card && !edit)
+    if (watched != m_header || (event->type() != QEvent::MouseButtonPress && event->type() != QEvent::MouseMove &&
+                                event->type() != QEvent::MouseButtonRelease))
         return QWidget::eventFilter(watched, event);
 
     auto *mouseEvent = static_cast<QMouseEvent *>(event);
     if (event->type() == QEvent::MouseButtonPress && mouseEvent->button() == Qt::LeftButton)
     {
-        if (edit)
-        {
-            const QPoint offset(edit->horizontalScrollBar()->value(), edit->verticalScrollBar()->value());
-            if (edit->document()->documentLayout()->hitTest(mouseEvent->position() + offset, Qt::ExactHit) >= 0)
-                return false;
-        }
         m_dragging = true;
         m_dragStart = mouseEvent->globalPosition().toPoint();
         m_dragWindowStart = pos();
-        return !edit; // Let a plain click place the text cursor.
+        return true;
     }
     if (event->type() == QEvent::MouseMove && m_dragging && mouseEvent->buttons().testFlag(Qt::LeftButton))
     {
@@ -933,7 +918,7 @@ bool TranslationPopup::eventFilter(QObject *watched, QEvent *event)
     if (event->type() == QEvent::MouseButtonRelease && mouseEvent->button() == Qt::LeftButton && m_dragging)
     {
         m_dragging = false;
-        return !edit;
+        return true;
     }
     return QWidget::eventFilter(watched, event);
 }

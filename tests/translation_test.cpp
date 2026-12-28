@@ -780,7 +780,48 @@ class TranslationTest : public QObject
         QVERIFY(target.copyText(1, cancelled.get_token()).isEmpty());
     }
 
-    void translationCardDragsFromBlankSpace()
+    void enlargedTranslationCardGivesSpaceToText()
+    {
+        QTemporaryDir dir;
+        core::WordbookRepository repo(dir.filePath("translation.sqlite3"));
+        ui::TranslationPopup popup(repo);
+        const QString text = QString("First line\nSecond line\nThird line\n").repeated(3).trimmed();
+        popup.showTranslation(text, text, "en", "zh-Hans", {100, 100});
+        for (auto *w : QApplication::topLevelWidgets())
+            if (auto *b = qobject_cast<QToolButton *>(w); b && b->toolTip() == "打开翻译")
+                b->click();
+        QVERIFY(popup.cardVisible());
+        auto *original = popup.findChild<QTextEdit *>("translationOriginal");
+        auto *result = popup.findChild<QTextEdit *>("translationResult");
+        auto *provider = popup.findChild<QToolButton *>("translationProvider");
+        QVERIFY(original && result && provider);
+        QCoreApplication::processEvents();
+        const int top = provider->mapTo(&popup, QPoint()).y();
+        const int sourceHeight = original->height();
+        const int resultHeight = result->height();
+        popup.resize(830, popup.height() + 300);
+        QCoreApplication::processEvents();
+        QCOMPARE(provider->mapTo(&popup, QPoint()).y(), top);
+        QVERIFY(original->height() > sourceHeight + 100);
+        QVERIFY(result->height() > resultHeight + 100);
+        const auto path = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+        if (!path.isEmpty())
+            QVERIFY(QDir().mkpath(path) && popup.grab().save(QDir(path).filePath("translation-resized.png")));
+        popup.setTranslation("译文");
+        QCoreApplication::processEvents();
+        QCOMPARE(provider->mapTo(&popup, QPoint()).y(), top);
+        QVERIFY(original->height() > sourceHeight + 100);
+
+        popup.setSourceText("deprecated");
+        popup.setTranslation("已弃用", {{"英", "/ˈdeprəkeɪtɪd/"}}, {{"adj", "已弃用的"}});
+        QCoreApplication::processEvents();
+        auto *definitions = popup.findChild<QTextEdit *>("translationDefinitions");
+        QVERIFY(definitions && definitions->isVisible());
+        QVERIFY(original->height() < sourceHeight);
+        QVERIFY(definitions->height() > resultHeight + 200);
+    }
+
+    void translationCardDragsOnlyFromHeader()
     {
         QTemporaryDir dir;
         core::WordbookRepository repo(dir.filePath("translation.sqlite3"));
@@ -808,7 +849,7 @@ class TranslationTest : public QObject
             QVERIFY(bubble->isVisible());
             QCOMPARE(bubble->pos(), bubbleBefore);
         };
-        drag(header, {pin->x() - 12, header->height() / 2});
+        drag(header, header->rect().center());
         popup.setTranslation("record", {}, {{"v", "record"}});
         for (auto *edit : popup.findChildren<QTextEdit *>())
         {
@@ -816,7 +857,16 @@ class TranslationTest : public QObject
                 continue;
             auto *area = edit->viewport();
             QVERIFY(area->isVisible());
-            drag(area, {area->width() - 40, area->height() / 2});
+            const auto before = popup.pos();
+            const QPoint start = edit->cursorRect(QTextCursor(edit->document())).center();
+            const QPoint blank(area->width() - 40, start.y());
+            QTest::mousePress(area, Qt::LeftButton, {}, blank);
+            QTest::mouseMove(area, start);
+            QTest::mouseRelease(area, Qt::LeftButton, {}, start);
+            QCOMPARE(popup.pos(), before);
+            QCOMPARE(edit->textCursor().selectionStart(), 0);
+            QCOMPARE(edit->textCursor().selectionEnd(), edit->document()->characterCount() - 1);
+            edit->moveCursor(QTextCursor::Start);
         }
         auto *original = popup.findChild<QTextEdit *>("translationOriginal");
         QVERIFY(original);
