@@ -124,6 +124,7 @@ set(SNIPASTE_PLATFORM_SOURCES
 )
 
 set(SNIPASTE_UI_SOURCES
+    src/ui/card_interaction.cpp
     src/ui/ai/ai_dialog.cpp
     src/ui/preferences/preferences_ai.cpp
     src/ui/annotation/annotation_options_geometry.cpp
@@ -259,6 +260,7 @@ set(SNIPASTE_PLATFORM_HEADERS
 )
 
 set(SNIPASTE_UI_HEADERS
+    src/ui/card_interaction.h
     src/ui/ai/ai_dialog.h
     src/ui/annotation/toolbar_layout.h
     src/ui/annotation/annotation_toolbar.h

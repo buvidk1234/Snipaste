@@ -1,4 +1,5 @@
 #include "ui/ai/ai_dialog.h"
+#include "ui/card_interaction.h"
 #include "core/ai/ai_conversation_store.h"
 
 #include <QAction>
@@ -14,12 +15,9 @@
 #include <QInputMethodEvent>
 #include <QKeyEvent>
 #include <QLabel>
-#include <QMouseEvent>
 #include <QPainter>
 #include <QPlainTextEdit>
 #include <QPushButton>
-#include <QResizeEvent>
-#include <QScreen>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QStandardPaths>
@@ -65,22 +63,6 @@ QIcon actionIcon(ActionIcon action)
     }
     return icon;
 }
-
-class ResizeHandle final : public QWidget
-{
-  public:
-    using QWidget::QWidget;
-
-  protected:
-    void paintEvent(QPaintEvent *) override
-    {
-        QPainter painter(this);
-        painter.setRenderHint(QPainter::Antialiasing);
-        painter.setPen(QPen(QColor(QStringLiteral("#9da3ad")), 1.4, Qt::SolidLine, Qt::RoundCap));
-        for (int offset = 5; offset <= 13; offset += 4)
-            painter.drawLine(width() - offset, height() - 2, width() - 2, height() - offset);
-    }
-};
 } // namespace
 
 AiDialog::AiDialog(const QImage &image, core::AiSettings settings, QWidget *parent, bool saveConversation)
@@ -95,7 +77,9 @@ AiDialog::AiDialog(const QImage &image, core::AiSettings settings, QWidget *pare
     setAttribute(Qt::WA_TranslucentBackground);
     setFocusPolicy(Qt::StrongFocus);
     setCursor(Qt::ArrowCursor);
-    setMaximumSize(QSize(720, 760));
+    setMinimumSize(360, 320);
+    if (parent)
+        setMaximumSize(720, 760);
     resize(416, 440);
     setStyleSheet(QStringLiteral(
         "QFrame#aiCard { background: #f8f8fa; border: 1px solid #e3e3e8; border-radius: 14px; }"
@@ -138,14 +122,12 @@ AiDialog::AiDialog(const QImage &image, core::AiSettings settings, QWidget *pare
     layout->setContentsMargins(0, 0, 0, 12);
     layout->setSpacing(0);
 
-    m_header = new QWidget(card);
-    m_header->setObjectName(QStringLiteral("aiHeader"));
-    m_header->setCursor(Qt::SizeAllCursor);
-    m_header->installEventFilter(this);
-    auto *header = new QHBoxLayout(m_header);
+    auto *headerWidget = new QWidget(card);
+    headerWidget->setObjectName(QStringLiteral("aiHeader"));
+    auto *header = new QHBoxLayout(headerWidget);
     header->setContentsMargins(16, 12, 12, 8);
     header->setSpacing(8);
-    auto *preview = new QLabel(m_header);
+    auto *preview = new QLabel(headerWidget);
     preview->setObjectName(QStringLiteral("aiPreview"));
     QImage thumbnail = image.scaled(QSize(20, 20) * devicePixelRatioF(), Qt::KeepAspectRatio,
                                     Qt::SmoothTransformation);
@@ -155,11 +137,11 @@ AiDialog::AiDialog(const QImage &image, core::AiSettings settings, QWidget *pare
     preview->setAlignment(Qt::AlignCenter);
     preview->setAttribute(Qt::WA_TransparentForMouseEvents);
     header->addWidget(preview);
-    auto *title = new QLabel(QStringLiteral("截图对话"), m_header);
+    auto *title = new QLabel(QStringLiteral("截图对话"), headerWidget);
     title->setObjectName(QStringLiteral("aiTitle"));
     title->setAttribute(Qt::WA_TransparentForMouseEvents);
     header->addWidget(title);
-    m_newConversation = new QPushButton(QStringLiteral("新会话"), m_header);
+    m_newConversation = new QPushButton(QStringLiteral("新会话"), headerWidget);
     m_newConversation->setObjectName(QStringLiteral("aiNewConversation"));
     m_newConversation->setFixedHeight(28);
     m_newConversation->setCursor(Qt::PointingHandCursor);
@@ -168,7 +150,7 @@ AiDialog::AiDialog(const QImage &image, core::AiSettings settings, QWidget *pare
     connect(m_newConversation, &QPushButton::clicked, this, [this] { newConversation(); });
     header->addWidget(m_newConversation);
     header->addStretch();
-    auto *close = new QPushButton(m_header);
+    auto *close = new QPushButton(headerWidget);
     close->setObjectName(QStringLiteral("aiClose"));
     close->setIcon(actionIcon(ActionIcon::Close));
     close->setFixedSize(24, 24);
@@ -177,7 +159,7 @@ AiDialog::AiDialog(const QImage &image, core::AiSettings settings, QWidget *pare
     close->setAccessibleName(QStringLiteral("关闭对话"));
     connect(close, &QPushButton::clicked, this, &QWidget::close);
     header->addWidget(close);
-    layout->addWidget(m_header);
+    layout->addWidget(headerWidget);
 
     m_history = new QScrollArea(card);
     m_history->setObjectName(QStringLiteral("aiHistory"));
@@ -226,12 +208,7 @@ AiDialog::AiDialog(const QImage &image, core::AiSettings settings, QWidget *pare
     composerRow->addWidget(composer);
     layout->addLayout(composerRow);
 
-    m_sizeGrip = new ResizeHandle(this);
-    m_sizeGrip->setObjectName(QStringLiteral("aiSizeGrip"));
-    m_sizeGrip->setFixedSize(20, 20);
-    m_sizeGrip->setCursor(Qt::SizeFDiagCursor);
-    m_sizeGrip->installEventFilter(this);
-    m_sizeGrip->raise();
+    installCardInteraction(card, headerWidget);
 
     connect(m_send, &QPushButton::clicked, this, [this] { send(); });
     connect(m_question, &QPlainTextEdit::textChanged, this, [this] {
@@ -469,6 +446,7 @@ void AiDialog::setBusy(bool busy)
 void AiDialog::placeNear(const QRect &selection, const QRect &bounds)
 {
     const QRect area = bounds.adjusted(6, 6, -6, -6);
+    setMinimumSize(QSize(360, 320).boundedTo(area.size()));
     resize(QSize(416, 440).boundedTo(area.size()));
     const QList<QPoint> positions{
         {selection.left() - 14, selection.bottom() + 8},
@@ -485,45 +463,8 @@ void AiDialog::placeNear(const QRect &selection, const QRect &bounds)
          qBound(area.top(), positions.first().y(), area.bottom() - height() + 1));
 }
 
-void AiDialog::resizeEvent(QResizeEvent *event)
-{
-    QWidget::resizeEvent(event);
-    if (m_sizeGrip)
-        m_sizeGrip->move(width() - 14 - m_sizeGrip->width(), height() - 18 - m_sizeGrip->height());
-}
-
 bool AiDialog::eventFilter(QObject *watched, QEvent *event)
 {
-    if (watched == m_sizeGrip)
-    {
-        if (event->type() == QEvent::MouseButtonPress)
-        {
-            auto *mouse = static_cast<QMouseEvent *>(event);
-            if (mouse->button() == Qt::LeftButton)
-            {
-                m_resizing = true;
-                m_resizeOrigin = mouse->globalPosition().toPoint();
-                m_resizeStartSize = size();
-                m_sizeGrip->grabMouse();
-                return true;
-            }
-        }
-        else if (event->type() == QEvent::MouseMove && m_resizing)
-        {
-            const QPoint delta = static_cast<QMouseEvent *>(event)->globalPosition().toPoint() - m_resizeOrigin;
-            const QSize minimum(360, 320);
-            const QSize maximum = maximumSize();
-            resize(qBound(minimum.width(), m_resizeStartSize.width() + delta.x(), maximum.width()),
-                   qBound(minimum.height(), m_resizeStartSize.height() + delta.y(), maximum.height()));
-            return true;
-        }
-        else if (event->type() == QEvent::MouseButtonRelease && m_resizing)
-        {
-            m_resizing = false;
-            m_sizeGrip->releaseMouse();
-            return true;
-        }
-    }
     if (watched == m_question && event->type() == QEvent::InputMethod)
     {
         m_composing = !static_cast<QInputMethodEvent *>(event)->preeditString().isEmpty();
@@ -539,31 +480,6 @@ bool AiDialog::eventFilter(QObject *watched, QEvent *event)
                 send();
             return true;
         }
-    }
-    if (watched == m_header)
-    {
-        if (event->type() == QEvent::MouseButtonPress)
-        {
-            auto *mouse = static_cast<QMouseEvent *>(event);
-            if (mouse->button() == Qt::LeftButton)
-            {
-                m_dragOffset = mouse->globalPosition().toPoint() - mapToGlobal(QPoint());
-                m_dragging = true;
-                return true;
-            }
-        }
-        else if (event->type() == QEvent::MouseMove && m_dragging)
-        {
-            const QPoint global = static_cast<QMouseEvent *>(event)->globalPosition().toPoint() - m_dragOffset;
-            QPoint position = parentWidget() ? parentWidget()->mapFromGlobal(global) : global;
-            const QRect area = parentWidget() ? parentWidget()->rect() : screen()->availableGeometry();
-            position.setX(qBound(area.left(), position.x(), area.right() - width() + 1));
-            position.setY(qBound(area.top(), position.y(), area.bottom() - height() + 1));
-            move(position);
-            return true;
-        }
-        else if (event->type() == QEvent::MouseButtonRelease)
-            m_dragging = false;
     }
     return QWidget::eventFilter(watched, event);
 }

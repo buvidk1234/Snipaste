@@ -33,7 +33,6 @@ AnnotationDialog::AnnotationDialog(const QImage &image, QWidget *parent)
     setWindowTitle(QStringLiteral("编辑截图"));
     resize(1100, 760);
     setMinimumSize(760, 560);
-    setSizeGripEnabled(true);
     setStyleSheet(QStringLiteral(
         "QDialog { background: #f4f5f7; }"
         "QFrame#annotationToolbar { background: #f4f5f6; border: 1px solid #d9dfe6; border-radius: 12px; }"

@@ -13,7 +13,6 @@ class QHBoxLayout;
 class QMenu;
 class QAction;
 class QResizeEvent;
-class QSizeGrip;
 class QToolButton;
 class QTimer;
 class QTextEdit;
@@ -86,8 +85,6 @@ class TranslationPopup final : public QWidget
     QString m_targetLanguage;
     TranslationBubble *m_bubble = nullptr;
     QWidget *m_card = nullptr;
-    QWidget *m_header = nullptr;
-    QSizeGrip *m_resizeHandle = nullptr;
     QHBoxLayout *m_sourceRow = nullptr;
     QHBoxLayout *m_actions = nullptr;
     QTextEdit *m_original = nullptr;
@@ -120,12 +117,9 @@ class TranslationPopup final : public QWidget
     bool m_updatingInput = false;
     bool m_translationRequested = false;
     bool m_pinned = false;
-    bool m_dragging = false;
     bool m_programmaticResize = false;
     bool m_repositioning = false;
     bool m_userResized = false;
-    QPoint m_dragStart;
-    QPoint m_dragWindowStart;
 };
 
 } // namespace snipaste::ui

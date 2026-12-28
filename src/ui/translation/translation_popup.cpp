@@ -1,6 +1,7 @@
 #include "ui/translation/translation_popup.h"
 
 #include "platform/speech.h"
+#include "ui/card_interaction.h"
 #include "ui/translation/pronunciation_row.h"
 #include "ui/translation/translation_bubble.h"
 
@@ -15,12 +16,10 @@
 #include <QHideEvent>
 #include <QLabel>
 #include <QMenu>
-#include <QMouseEvent>
 #include <QPainter>
 #include <QRegularExpression>
 #include <QScreen>
 #include <QResizeEvent>
-#include <QSizeGrip>
 #include <QShortcut>
 #include <QStyle>
 #include <QSvgRenderer>
@@ -210,9 +209,9 @@ void TranslationPopup::createCard()
     auto *cardLayout = new QVBoxLayout(m_card);
     cardLayout->setContentsMargins(12, 8, 12, 8);
     cardLayout->setSpacing(7);
-    m_header = new QWidget(m_card);
-    m_header->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
-    auto *header = new QHBoxLayout(m_header);
+    auto *headerWidget = new QWidget(m_card);
+    headerWidget->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+    auto *header = new QHBoxLayout(headerWidget);
     header->setContentsMargins(0, 0, 0, 0);
     header->setSpacing(3);
     m_sourceLanguageButton = new QToolButton(m_card);
@@ -271,7 +270,7 @@ void TranslationPopup::createCard()
     header->addWidget(languageArrow, 0, Qt::AlignVCenter);
     header->addWidget(m_targetLanguageButton);
     header->addStretch();
-    m_provider = new QToolButton(m_header);
+    m_provider = new QToolButton(headerWidget);
     m_provider->setObjectName("translationProvider");
     m_provider->setAccessibleName("翻译引擎");
     m_provider->setPopupMode(QToolButton::InstantPopup);
@@ -311,8 +310,7 @@ void TranslationPopup::createCard()
     m_close->setToolTip(QStringLiteral("关闭翻译卡片"));
     m_close->setAccessibleName(QStringLiteral("关闭翻译卡片"));
     header->addWidget(m_close);
-    cardLayout->addWidget(m_header);
-    m_header->installEventFilter(this);
+    cardLayout->addWidget(headerWidget);
     const auto divider = [this, cardLayout] {
         auto *line = new QFrame(m_card);
         line->setFixedHeight(1);
@@ -403,10 +401,7 @@ void TranslationPopup::createCard()
         fitCardToContent();
     });
     m_card->hide();
-    m_resizeHandle = new QSizeGrip(this);
-    m_resizeHandle->setFixedSize(18, 18);
-    m_resizeHandle->setCursor(Qt::SizeFDiagCursor);
-    m_resizeHandle->hide();
+    installCardInteraction(m_card, headerWidget);
     connect(m_close, &QToolButton::clicked, this, &TranslationPopup::hideCard);
     connect(m_pin, &QToolButton::toggled, this, [this](bool pinned) {
         m_pinned = pinned;
@@ -481,10 +476,9 @@ void TranslationPopup::showPending(const QString &sourceText, const QString &sou
         return;
     m_bubble->hide(); // Stop an unfinished exit when another selection arrives immediately.
     if (m_card)
-    {
         m_card->hide();
-        m_resizeHandle->hide();
-    }
+    if (isMaximized())
+        setWindowState(Qt::WindowNoState);
     setMinimumSize(0, 0);
     resize(1, 1);
     show();
@@ -524,7 +518,6 @@ void TranslationPopup::showScreenshot(const QRect &selection)
     prepareCard();
     m_fromImage = true;
     m_pin->hide();
-    m_resizeHandle->hide();
     m_original->setPlaceholderText("截图原文");
     setMinimumSize(370, 180);
     resize(402, 220);
@@ -700,8 +693,6 @@ void TranslationPopup::openCard()
     m_card->show();
     m_bubble->setToolTip({});
     m_bubble->setCursor(Qt::ArrowCursor);
-    m_resizeHandle->show();
-    m_resizeHandle->raise();
     fitCardToContent();
     reposition(m_screenPosition);
     raise();
@@ -753,10 +744,7 @@ void TranslationPopup::fitCardToContent()
 void TranslationPopup::hideCard()
 {
     if (m_card)
-    {
-        m_resizeHandle->hide();
         m_card->hide();
-    }
     hide();
 }
 
@@ -854,12 +842,6 @@ void TranslationPopup::reposition(const QPoint &screenPosition)
     m_repositioning = true;
     setGeometry(cardRect);
     m_card->setGeometry(0, 0, cardRect.width(), cardRect.height());
-    if (m_resizeHandle->isVisible())
-    {
-        m_resizeHandle->move(m_card->geometry().right() - m_resizeHandle->width() + 1,
-                             m_card->geometry().bottom() - m_resizeHandle->height() + 1);
-        m_resizeHandle->raise();
-    }
     m_repositioning = false;
 }
 
@@ -892,40 +874,11 @@ bool TranslationPopup::eventFilter(QObject *watched, QEvent *event)
         });
         return false;
     }
-    if (watched != m_header || (event->type() != QEvent::MouseButtonPress && event->type() != QEvent::MouseMove &&
-                                event->type() != QEvent::MouseButtonRelease))
-        return QWidget::eventFilter(watched, event);
-
-    auto *mouseEvent = static_cast<QMouseEvent *>(event);
-    if (event->type() == QEvent::MouseButtonPress && mouseEvent->button() == Qt::LeftButton)
-    {
-        m_dragging = true;
-        m_dragStart = mouseEvent->globalPosition().toPoint();
-        m_dragWindowStart = pos();
-        return true;
-    }
-    if (event->type() == QEvent::MouseMove && m_dragging && mouseEvent->buttons().testFlag(Qt::LeftButton))
-    {
-        QPoint next = m_dragWindowStart + mouseEvent->globalPosition().toPoint() - m_dragStart;
-        if (parentWidget())
-        {
-            next.setX(qBound(0, next.x(), qMax(0, parentWidget()->width() - width())));
-            next.setY(qBound(0, next.y(), qMax(0, parentWidget()->height() - height())));
-        }
-        move(next);
-        return true;
-    }
-    if (event->type() == QEvent::MouseButtonRelease && mouseEvent->button() == Qt::LeftButton && m_dragging)
-    {
-        m_dragging = false;
-        return true;
-    }
     return QWidget::eventFilter(watched, event);
 }
 
 void TranslationPopup::hideEvent(QHideEvent *event)
 {
-    m_dragging = false;
     platform::stopSpeech();
     emit invalidated();
     m_editTimer->stop();
@@ -951,12 +904,6 @@ void TranslationPopup::resizeEvent(QResizeEvent *event)
                 fitCardToContent();
         }
         m_card->setGeometry(0, 0, width(), height());
-    }
-    if (m_resizeHandle && m_resizeHandle->isVisible())
-    {
-        m_resizeHandle->move(m_card->geometry().right() - m_resizeHandle->width() + 1,
-                             m_card->geometry().bottom() - m_resizeHandle->height() + 1);
-        m_resizeHandle->raise();
     }
 }
 

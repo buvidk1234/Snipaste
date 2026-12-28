@@ -820,8 +820,11 @@ class AiTest final : public QObject
         parent.show();
         dialog.show();
         QTest::qWait(20);
-        auto *grip = dialog.findChild<QWidget *>(QStringLiteral("aiSizeGrip"));
+        auto *card = dialog.findChild<QFrame *>(QStringLiteral("aiCard"));
+        QVERIFY(card);
+        auto *grip = dialog.childAt(card->geometry().bottomRight() - QPoint(5, 5));
         QVERIFY(grip);
+        QCOMPARE(grip->cursor().shape(), Qt::SizeFDiagCursor);
         QCOMPARE(dialog.findChild<QPushButton *>(QStringLiteral("aiNewConversation"))->cursor().shape(),
                  Qt::PointingHandCursor);
         QCOMPARE(dialog.findChild<QPushButton *>(QStringLiteral("aiClose"))->cursor().shape(),
@@ -837,6 +840,15 @@ class AiTest final : public QObject
         QTest::mouseRelease(grip, Qt::LeftButton, Qt::NoModifier, gripPoint + delta);
         QVERIFY(dialog.size().width() >= beforeSize.width() + delta.x());
         QVERIFY(dialog.size().height() >= beforeSize.height() + delta.y());
+        auto *left = dialog.childAt(card->geometry().bottomLeft() + QPoint(5, -5));
+        QVERIFY(left);
+        QCOMPARE(left->cursor().shape(), Qt::SizeBDiagCursor);
+        const QRect previous = dialog.geometry();
+        const QPoint corner = left->rect().center();
+        QTest::mousePress(left, Qt::LeftButton, {}, corner);
+        QTest::mouseMove(left, corner + QPoint(-20, 15));
+        QTest::mouseRelease(left, Qt::LeftButton, {}, corner);
+        QCOMPARE(dialog.geometry(), previous.adjusted(-20, 0, 0, 15));
         auto *header = dialog.findChild<QWidget *>(QStringLiteral("aiHeader"));
         const QPoint before = dialog.pos();
         const QPoint start = header->rect().center();

@@ -25,7 +25,6 @@ class AiDialog final : public QWidget
   protected:
     void closeEvent(QCloseEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
-    void resizeEvent(QResizeEvent *event) override;
     bool eventFilter(QObject *watched, QEvent *event) override;
 
   private:
@@ -43,7 +42,6 @@ class AiDialog final : public QWidget
     bool m_saveConversation = false;
     QScrollArea *m_history = nullptr;
     QVBoxLayout *m_messages = nullptr;
-    QWidget *m_header = nullptr;
     QWidget *m_pendingTurn = nullptr;
     QWidget *m_failedTurn = nullptr;
     QLabel *m_answer = nullptr;
@@ -52,13 +50,7 @@ class AiDialog final : public QWidget
     QLabel *m_status = nullptr;
     QPushButton *m_send = nullptr;
     QPushButton *m_newConversation = nullptr;
-    QWidget *m_sizeGrip = nullptr;
     QString m_pendingQuestion;
-    QPoint m_dragOffset;
-    QPoint m_resizeOrigin;
-    QSize m_resizeStartSize;
-    bool m_dragging = false;
-    bool m_resizing = false;
     bool m_composing = false;
 };
 } // namespace snipaste::ui

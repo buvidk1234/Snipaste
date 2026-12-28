@@ -821,6 +821,52 @@ class TranslationTest : public QObject
         QVERIFY(definitions->height() > resultHeight + 200);
     }
 
+    void translationCardResizesFromEveryEdgeAndCorner()
+    {
+        QTemporaryDir dir;
+        core::WordbookRepository repo(dir.filePath("translation.sqlite3"));
+        ui::TranslationPopup popup(repo);
+        popup.showTranslation("capture", "record", "en", "zh-Hans", {100, 100});
+        for (auto *widget : QApplication::topLevelWidgets())
+            if (auto *button = qobject_cast<QToolButton *>(widget); button && button->toolTip() == "打开翻译")
+                button->click();
+        QVERIFY(popup.cardVisible());
+        const auto resizeFrom = [&](int x, int y, Qt::CursorShape cursor) {
+            const auto initial = popup.geometry();
+            const auto area = popup.rect().adjusted(5, 5, -5, -5);
+            const QPoint point(x < 0 ? area.left() : x > 0 ? area.right() : area.center().x(),
+                               y < 0 ? (x ? area.top() : 1) : y > 0 ? area.bottom() : area.center().y());
+            auto *widget = popup.childAt(point);
+            QVERIFY(widget);
+            const QPoint start = widget->mapFrom(&popup, point);
+            QTest::mouseMove(widget, start);
+            QCOMPARE(widget->cursor().shape(), cursor);
+            const QPoint delta(18 * x, 12 * y);
+            QTest::mousePress(widget, Qt::LeftButton, {}, start);
+            QTest::mouseMove(widget, start + delta);
+            QTest::mouseRelease(widget, Qt::LeftButton, {}, start);
+            QCOMPARE(popup.geometry(), initial.adjusted(qMin(0, delta.x()), qMin(0, delta.y()),
+                                                        qMax(0, delta.x()), qMax(0, delta.y())));
+        };
+        resizeFrom(-1, 1, Qt::SizeBDiagCursor);
+        resizeFrom(1, 1, Qt::SizeFDiagCursor);
+        resizeFrom(-1, -1, Qt::SizeFDiagCursor);
+        resizeFrom(1, -1, Qt::SizeBDiagCursor);
+        resizeFrom(-1, 0, Qt::SizeHorCursor);
+        resizeFrom(1, 0, Qt::SizeHorCursor);
+        resizeFrom(0, -1, Qt::SizeVerCursor);
+        resizeFrom(0, 1, Qt::SizeVerCursor);
+
+        const QPoint fixed = popup.geometry().bottomRight();
+        auto *corner = popup.childAt(5, 5);
+        QVERIFY(corner);
+        QTest::mousePress(corner, Qt::LeftButton, {}, {5, 5});
+        QTest::mouseMove(corner, {800, 600});
+        QTest::mouseRelease(corner, Qt::LeftButton, {}, {5, 5});
+        QCOMPARE(popup.size(), popup.minimumSize());
+        QCOMPARE(popup.geometry().bottomRight(), fixed);
+    }
+
     void translationCardDragsOnlyFromHeader()
     {
         QTemporaryDir dir;
@@ -850,6 +896,15 @@ class TranslationTest : public QObject
             QCOMPARE(bubble->pos(), bubbleBefore);
         };
         drag(header, header->rect().center());
+        const QPoint topEdge(popup.width() / 3, 3);
+        auto *topArea = popup.childAt(topEdge);
+        QVERIFY(topArea);
+        drag(topArea, topArea->mapFrom(&popup, topEdge));
+        const auto normal = popup.geometry();
+        QTest::mouseDClick(header, Qt::LeftButton);
+        QTRY_VERIFY(popup.isMaximized());
+        QTest::mouseDClick(header, Qt::LeftButton);
+        QTRY_COMPARE(popup.geometry(), normal);
         popup.setTranslation("record", {}, {{"v", "record"}});
         for (auto *edit : popup.findChildren<QTextEdit *>())
         {
