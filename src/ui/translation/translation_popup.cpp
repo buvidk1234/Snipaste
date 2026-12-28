@@ -437,10 +437,15 @@ TranslationPopup::~TranslationPopup()
     delete m_bubble;
 }
 
-bool TranslationPopup::containsScreenPosition(const QPoint &screenPosition) const
+void TranslationPopup::dismissIfOutside(const QPoint &screenPosition)
 {
-    return QApplication::activePopupWidget() || frameGeometry().contains(screenPosition) ||
-           (m_bubble && m_bubble->isVisible() && m_bubble->frameGeometry().contains(screenPosition));
+    if (QApplication::activePopupWidget() || frameGeometry().contains(screenPosition) ||
+        (m_bubble->isVisible() && m_bubble->frameGeometry().contains(screenPosition)))
+        return;
+    if (m_pinned)
+        m_bubble->dismiss();
+    else
+        hide();
 }
 
 void TranslationPopup::showTranslation(const QString &sourceText, const QString &translatedText,

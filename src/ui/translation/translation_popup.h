@@ -31,7 +31,7 @@ class TranslationPopup final : public QWidget
   public:
     explicit TranslationPopup(core::WordbookRepository &repository, QWidget *parent = nullptr);
     ~TranslationPopup() override;
-    bool containsScreenPosition(const QPoint &screenPosition) const;
+    void dismissIfOutside(const QPoint &screenPosition);
     bool isPinned() const { return m_pinned; }
     bool cardVisible() const { return m_card && m_card->isVisible(); }
     void showPending(const QString &sourceText, const QString &sourceLanguage,

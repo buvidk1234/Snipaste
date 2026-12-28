@@ -50,10 +50,8 @@ TranslationController::TranslationController(core::ConfigStore &config, core::Co
             &TranslationController::handleSelection);
     connect(&m_selectionMonitor, &platform::SelectionMonitor::mousePressed, this,
             [this](const QPoint &screenPosition) {
-                if (!m_popup || m_popup->parentWidget() || !m_popup->isVisible())
-                    return;
-                if (!m_popup->isPinned() && !m_popup->containsScreenPosition(screenPosition))
-                    m_popup->hide();
+                if (m_popup && !m_popup->parentWidget() && m_popup->isVisible())
+                    m_popup->dismissIfOutside(screenPosition);
             });
 }
 

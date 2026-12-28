@@ -590,6 +590,51 @@ class TranslationTest : public QObject
         QCOMPARE(requests.first().last().toString(), "youdao");
     }
 
+    void outsideClickDismissesOnlyBubbleWhenPinned()
+    {
+        QTemporaryDir dir;
+        core::ConfigStore config(dir.filePath("config.ini"));
+        config.setValue("translation/enabled", true);
+        config.setValue("translation/selection", false);
+        config.setValue("translation/bubbleAnimated", false);
+        core::CommandRegistry commands;
+        app::TranslationController controller(config, commands);
+        controller.applySettings();
+        auto *monitor = controller.findChild<platform::SelectionMonitor *>();
+        QVERIFY(monitor);
+        monitor->selectionCaptured("run", {100, 100}, false, {});
+        ui::TranslationPopup *popup = nullptr;
+        QToolButton *bubble = nullptr;
+        for (auto *widget : QApplication::topLevelWidgets())
+        {
+            if (auto *view = qobject_cast<ui::TranslationPopup *>(widget))
+                popup = view;
+            if (auto *button = qobject_cast<QToolButton *>(widget); button && button->toolTip() == "打开翻译")
+                bubble = button;
+        }
+        QVERIFY(popup && bubble);
+        disconnect(popup, &ui::TranslationPopup::translationRequested, &controller, nullptr);
+        bubble->click();
+        auto *pin = popup->findChild<QToolButton *>("translationPin");
+        QVERIFY(pin);
+        pin->click();
+        monitor->mousePressed(popup->frameGeometry().center());
+        monitor->mousePressed(bubble->frameGeometry().center());
+        QVERIFY(bubble->isVisible());
+        monitor->mousePressed({0, 0});
+        QVERIFY(!bubble->isVisible());
+        QVERIFY(popup->isPinned() && popup->cardVisible());
+
+        pin->click();
+        monitor->mousePressed({0, 0});
+        QVERIFY(!popup->isVisible());
+        monitor->selectionCaptured("next", {100, 100}, false, {});
+        QVERIFY(bubble->isVisible());
+        bubble->click();
+        monitor->mousePressed({0, 0});
+        QVERIFY(!popup->isVisible() && !bubble->isVisible());
+    }
+
     void selectionPopupIsReusedUntilBothTriggersAreDisabled()
     {
         QTemporaryDir dir;
