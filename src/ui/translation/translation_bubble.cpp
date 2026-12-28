@@ -79,7 +79,8 @@ void TranslationBubble::transition(State state)
         m_spin.start();
     if (m_options.animated && m_frame != target)
     {
-        m_motion.setDuration(closing ? 90 : state == State::Dim ? 300 : 160);
+        const int duration = state == State::Empty ? 100 : 160;
+        m_motion.setDuration(closing ? 90 : state == State::Dim ? 300 : duration);
         m_motion.setStartValue(m_frame);
         m_motion.setEndValue(target);
         m_motion.start();

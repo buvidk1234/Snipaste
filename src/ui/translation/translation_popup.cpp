@@ -873,7 +873,7 @@ bool TranslationPopup::eventFilter(QObject *watched, QEvent *event)
     }
     if (watched == m_bubble && event->type() == QEvent::Enter)
     {
-        QTimer::singleShot(150, this, [this] {
+        QTimer::singleShot(100, this, [this] {
             if (isVisible() && m_bubble->underMouse() && !cardVisible() && !m_translationRequested)
                 openCard();
         });

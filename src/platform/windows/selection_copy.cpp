@@ -243,7 +243,7 @@ QString SelectionTarget::copyText(quintptr clipboardOwner, std::stop_token token
     };
 
     // Once sent, finish the clipboard transaction even if the popup closes.
-    constexpr DWORD timeout = 1000;
+    constexpr DWORD timeout = 300;
     DWORD elapsed = 0;
     while (elapsed < timeout)
     {
