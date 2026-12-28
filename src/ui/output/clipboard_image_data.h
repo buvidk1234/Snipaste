@@ -2,6 +2,7 @@
 
 #include <QImage>
 #include <QMimeData>
+#include <functional>
 
 namespace snipaste::ui
 {
@@ -12,6 +13,7 @@ class ClipboardImageData final : public QMimeData
 {
   public:
     ClipboardImageData(const QImage &image, bool includeWindowsBitmap);
+    static std::function<void()> snapshotImage(const QMimeData *mime);
     QStringList formats() const override;
     bool hasFormat(const QString &mimeType) const override;
 

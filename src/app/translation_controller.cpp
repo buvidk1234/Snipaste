@@ -6,6 +6,7 @@
 #include "core/command/command_registry.h"
 #include "core/config/config_store.h"
 #include "core/translation/wordbook_repository.h"
+#include "ui/output/clipboard_image_data.h"
 #include "ui/translation/translation_popup.h"
 #include "ui/translation/translation_bubble.h"
 #include "ui/wordbook/wordbook_dialog.h"
@@ -20,6 +21,8 @@
 #include <QtConcurrent/QtConcurrentRun>
 
 #ifdef Q_OS_WIN
+#include <QClipboard>
+#include <QGuiApplication>
 #include <windows.h>
 #endif
 
@@ -188,8 +191,15 @@ void TranslationController::startTranslation(const QString &text, const QString 
     if (text.isEmpty() && m_image.isNull())
     {
         const auto owner = quintptr(m_popup->winId());
-        QtConcurrent::run([target = m_selectionTarget, owner, token = m_stop.get_token()] {
-            return target.copyText(owner, token);
+        platform::SelectionClipboardImage image;
+#ifdef Q_OS_WIN
+        image.sequence = GetClipboardSequenceNumber();
+        auto *clipboard = QGuiApplication::clipboard();
+        if (clipboard->ownsClipboard())
+            image.restore = ui::ClipboardImageData::snapshotImage(clipboard->mimeData());
+#endif
+        QtConcurrent::run([target = m_selectionTarget, owner, image, token = m_stop.get_token()] {
+            return target.copyText(owner, token, image);
         }).then(this, [this, id = m_request, source, direction, provider](const QString &selected) {
             if (id != m_request || !m_popup)
                 return;

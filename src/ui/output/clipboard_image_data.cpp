@@ -1,6 +1,9 @@
 #include "ui/output/clipboard_image_data.h"
 
 #include <QBuffer>
+#include <QClipboard>
+#include <QGuiApplication>
+#include <QUrl>
 
 namespace snipaste::ui
 {
@@ -9,6 +12,26 @@ ClipboardImageData::ClipboardImageData(const QImage &image, bool includeWindowsB
     : m_includeWindowsBitmap(includeWindowsBitmap && !image.isNull())
 {
     setImageData(image);
+}
+
+std::function<void()> ClipboardImageData::snapshotImage(const QMimeData *mime)
+{
+    if (!mime || !mime->hasImage())
+        return {};
+    for (const auto &format : mime->formats())
+        if (format != "application/x-qt-image" && format != "image/bmp" && format != "text/uri-list")
+            return {};
+
+    // Share the pixels, not the QMimeData object that Qt destroys on the next copy.
+    const auto image = qvariant_cast<QImage>(mime->imageData());
+    if (image.isNull())
+        return {};
+    return [image, urls = mime->urls(), bitmap = mime->hasFormat("image/bmp")] {
+        auto *data = new ClipboardImageData(image, bitmap);
+        if (!urls.isEmpty())
+            data->setUrls(urls);
+        QGuiApplication::clipboard()->setMimeData(data);
+    };
 }
 
 QStringList ClipboardImageData::formats() const

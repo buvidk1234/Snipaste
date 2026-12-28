@@ -4,10 +4,17 @@
 #include <QPoint>
 #include <QString>
 #include <QTimer>
+#include <functional>
 #include <stop_token>
 
 namespace snipaste::platform
 {
+
+struct SelectionClipboardImage
+{
+    quint32 sequence = 0;
+    std::function<void()> restore;
+};
 
 struct SelectionTarget
 {
@@ -17,7 +24,8 @@ struct SelectionTarget
 
     bool operator==(const SelectionTarget &) const = default;
     static SelectionTarget foreground();
-    QString copyText(quintptr clipboardOwner, std::stop_token token) const;
+    QString copyText(quintptr clipboardOwner, std::stop_token token,
+                     const SelectionClipboardImage &image = {}) const;
 };
 
 class SelectionMonitor final : public QObject

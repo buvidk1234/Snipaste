@@ -102,6 +102,7 @@ private slots:
     void dialogsFollowSystemPalette();
     void copyAsFileModesProduceExpectedClipboardFormats();
     void clipboardBitmapCompatibility();
+    void selectionSnapshotKeepsSharedImageAndFile();
     void overlayCopyButtonHonorsCopyAsFileMode();
     void scrollCapturePanelUsesFloatingToolbar();
     void scrollCapturePreviewShowsStitchedImage();
@@ -309,6 +310,32 @@ void UiRegressionTest::clipboardBitmapCompatibility()
     QVERIFY(withoutBitmap.data(QStringLiteral("image/bmp")).isEmpty());
     ui::ClipboardImageData empty({}, true);
     QVERIFY(!empty.hasFormat(QStringLiteral("image/bmp")));
+}
+
+void UiRegressionTest::selectionSnapshotKeepsSharedImageAndFile()
+{
+    QImage image(3840, 2160, QImage::Format_ARGB32_Premultiplied);
+    image.fill(QColor(12, 34, 56, 123));
+    const QList<QUrl> urls{QUrl::fromLocalFile(QStringLiteral("capture.png"))};
+    auto *clipboard = QApplication::clipboard();
+    for (bool bitmap : {false, true})
+    {
+        auto *data = new ui::ClipboardImageData(image, bitmap);
+        data->setUrls(urls);
+        clipboard->setMimeData(data);
+        const auto restore = ui::ClipboardImageData::snapshotImage(clipboard->mimeData());
+        QVERIFY(restore);
+        clipboard->setText("selection");
+        restore();
+        const auto *restored = clipboard->mimeData();
+        QCOMPARE(qvariant_cast<QImage>(restored->imageData()).cacheKey(), image.cacheKey());
+        QCOMPARE(restored->urls(), urls);
+        QCOMPARE(restored->hasFormat("image/bmp"), bitmap);
+    }
+    clipboard->clear();
+    ui::ClipboardImageData extra(image, false);
+    extra.setText("keep this format too");
+    QVERIFY(!ui::ClipboardImageData::snapshotImage(&extra));
 }
 
 void UiRegressionTest::preferencesAboutUsesRunningVersion()
