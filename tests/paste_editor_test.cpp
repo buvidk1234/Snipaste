@@ -979,6 +979,10 @@ void PasteEditorTest::shadowHasVisiblePixelsAndFollowsWindow()
 {
     ui::PasteManager manager;
     auto *pin = manager.createPaste(baseImage());
+#ifdef Q_OS_MACOS
+    QCOMPARE(pin->windowType(), Qt::Window);
+    QVERIFY(pin->windowFlags().testFlag(Qt::NoDropShadowWindowHint));
+#endif
     auto *shadow = pin->findChild<QWidget *>(QStringLiteral("pasteShadow"));
     QVERIFY(shadow && shadow->isVisible());
     const auto shadows = pin->findChildren<QWidget *>(QStringLiteral("pasteShadow"));
@@ -995,6 +999,10 @@ void PasteEditorTest::shadowHasVisiblePixelsAndFollowsWindow()
     for (auto *edge : shadows)
     {
         QVERIFY(edge->isVisible());
+#ifdef Q_OS_MACOS
+        QCOMPARE(edge->windowType(), Qt::Window);
+        QVERIFY(edge->windowFlags().testFlag(Qt::NoDropShadowWindowHint));
+#endif
         QVERIFY(qMin(edge->width(), edge->height()) <= margin);
         surfacePixels += qint64(edge->width()) * edge->height();
         painter.drawPixmap(edge->pos() - shadow->pos(), edge->grab());
