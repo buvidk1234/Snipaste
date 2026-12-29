@@ -21,7 +21,12 @@ class PasteShadowWindow final : public QWidget
 {
   public:
     explicit PasteShadowWindow(QWidget *owner)
+#ifdef Q_OS_MACOS
+        // Cocoa would otherwise outline each of the four shadow strips.
+        : QWidget(owner, Qt::Window | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint |
+#else
         : QWidget(owner, Qt::Tool | Qt::FramelessWindowHint |
+#endif
             Qt::WindowTransparentForInput | Qt::WindowDoesNotAcceptFocus)
     {
         setObjectName(QStringLiteral("pasteShadow"));
@@ -60,7 +65,13 @@ PasteWindow::PasteWindow(QImage image, QWidget *parent) : QWidget(parent)
     setAttribute(Qt::WA_DeleteOnClose);
     setAttribute(Qt::WA_QuitOnClose, false);
     setAttribute(Qt::WA_TranslucentBackground, true);
+#ifdef Q_OS_MACOS
+    // Keep the pin visible when the app loses focus and draw only our own shadow.
+    setWindowFlags(Qt::Window | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint |
+                   Qt::NoDropShadowWindowHint);
+#else
     setWindowFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint);
+#endif
     setFocusPolicy(Qt::StrongFocus);
     setCursor(Qt::ArrowCursor);
     setMouseTracking(true);
