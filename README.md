@@ -1,5 +1,7 @@
 # Snipin
 
+**简体中文** · [English](README.en.md)
+
 一个截屏、贴图和标注工具。
 
 ## 使用
