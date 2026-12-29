@@ -4,15 +4,15 @@
 #include <QMap>
 #include "core/annotation/annotation_document.h"
 #include <QObject>
-namespace snipaste::core
+namespace snipin::core
 {
 class ConfigStore;
 }
-namespace snipaste::ui
+namespace snipin::ui
 {
 class PasteManager;
 }
-namespace snipaste::app
+namespace snipin::app
 {
 class ScreenshotOutput final : public QObject
 {
@@ -29,4 +29,4 @@ class ScreenshotOutput final : public QObject
     core::ConfigStore &m_config;
     ui::PasteManager &m_pastes;
 };
-} // namespace snipaste::app
+} // namespace snipin::app

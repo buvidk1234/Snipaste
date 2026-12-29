@@ -9,7 +9,7 @@
 #include <QStyle>
 #include <QToolButton>
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 ScrollCapturePanel::ScrollCapturePanel(QWidget *parent)
     : QWidget(parent)
@@ -157,4 +157,4 @@ void ScrollCapturePanel::keyPressEvent(QKeyEvent *event)
     QWidget::keyPressEvent(event);
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

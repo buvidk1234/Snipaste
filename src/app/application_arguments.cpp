@@ -16,7 +16,7 @@
 #include <QTimer>
 
 #include "ui/clipboard_output.h"
-namespace snipaste::app
+namespace snipin::app
 {
 using core::normalizeMultiValueOptions;
 using core::parsePointSpec;
@@ -33,7 +33,7 @@ bool ApplicationController::dispatchArguments(const QStringList &arguments, bool
         return true;
     QCommandLineParser parser;
     configureCommandLine(parser);
-    if (!parser.parse(QStringList{QStringLiteral("snipaste")} + normalizeMultiValueOptions(arguments)))
+    if (!parser.parse(QStringList{QStringLiteral("snipin")} + normalizeMultiValueOptions(arguments)))
     {
         qWarning() << "invalid command invocation" << parser.errorText();
         return false;
@@ -303,4 +303,4 @@ void ApplicationController::dispatchPasteArguments(const QCommandLineParser &par
         }
     }
 }
-} // namespace snipaste::app
+} // namespace snipin::app

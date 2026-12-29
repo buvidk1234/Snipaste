@@ -4,7 +4,7 @@
 
 #include <QImage>
 
-namespace snipaste::platform {
+namespace snipin::platform {
 
 // Runs Apple's Vision text recognizer for a still image.  The implementation
 // lives in Objective-C++ so the rest of the application can remain portable
@@ -12,4 +12,4 @@ namespace snipaste::platform {
 core::OcrResult recognizeWithMacVision(const QImage &image,
                                        const QString &language = QString());
 
-} // namespace snipaste::platform
+} // namespace snipin::platform

@@ -7,7 +7,7 @@
 #include <QTimer>
 #include <utility>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 
 using core::isNonMovableBrush;
@@ -39,7 +39,7 @@ AnnotationCanvas::AnnotationCanvas(QImage image, QWidget *parent) : QWidget(pare
     m_textEditor->document()->setDocumentMargin(0);
     m_textEditor->setPlaceholderText(QString());
     m_textEditor->setToolTip(QStringLiteral("Enter 换行 · %1+Enter 完成 · Esc 取消")
-                                 .arg(snipaste::platform::primaryModifierText()));
+                                 .arg(snipin::platform::primaryModifierText()));
     m_textEditor->installEventFilter(this);
     m_textEditor->viewport()->installEventFilter(this);
     m_textEditor->setMouseTracking(true);
@@ -483,7 +483,7 @@ AnnotationCanvas::Shape AnnotationCanvas::currentShape() const
         const QRectF source = QRectF(m_start, m_current).normalized();
         shape.sourceRect = source;
 
-        // Snipaste's first magnifier gesture expands the selected source to
+        // Snipin's first magnifier gesture expands the selected source to
         // Use the selected magnification while keeping the selected source
         // rectangle at the center of the display frame.
         QSizeF targetSize(source.size() * m_magnification);
@@ -651,4 +651,4 @@ void AnnotationCanvas::resetCapture()
     setTool(Tool::Rectangle);
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

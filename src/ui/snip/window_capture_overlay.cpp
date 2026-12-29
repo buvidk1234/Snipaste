@@ -17,7 +17,7 @@
 #include <oleauto.h>
 #endif
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 namespace {
 
@@ -289,4 +289,4 @@ void WindowCaptureOverlay::closeEvent(QCloseEvent *event)
     QWidget::closeEvent(event);
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

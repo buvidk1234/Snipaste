@@ -6,7 +6,7 @@
 #include <stop_token>
 #include <utility>
 
-namespace snipaste::core
+namespace snipin::core
 {
 
 inline constexpr char defaultTranslationProvider[] = "youdao";
@@ -57,4 +57,4 @@ std::unique_ptr<TranslationProvider> makeAzureTranslationProvider(const QString 
                                                                   const QString &region);
 std::unique_ptr<TranslationProvider> makeTranslationProvider(const QString &provider);
 
-} // namespace snipaste::core
+} // namespace snipin::core

@@ -4,7 +4,7 @@
 #include <QImage>
 #include <QString>
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 enum class OutputResult { Success, Cancelled, Failed };
 
@@ -14,6 +14,6 @@ QImage addDropShadow(const QImage &source);
 QImage removeRedundantAlpha(const QImage &source, bool enabled);
 QImage addSoftwareMetadata(const QImage &source, bool enabled);
 bool printImage(const QImage &image);
-QString outputFilePath(const QString &value, const snipaste::core::ConfigStore &config);
+QString outputFilePath(const QString &value, const snipin::core::ConfigStore &config);
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

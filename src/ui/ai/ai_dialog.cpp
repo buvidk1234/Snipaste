@@ -25,7 +25,7 @@
 #include <QTextDocument>
 #include <QVBoxLayout>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 namespace
 {
@@ -498,4 +498,4 @@ void AiDialog::closeEvent(QCloseEvent *event)
     if (event->isAccepted())
         emit closed();
 }
-} // namespace snipaste::ui
+} // namespace snipin::ui

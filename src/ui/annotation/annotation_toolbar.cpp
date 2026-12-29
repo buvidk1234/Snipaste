@@ -11,7 +11,7 @@
 #include <QStackedLayout>
 #include <QToolButton>
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 void AnnotationToolbar::styleFloatingFrame(QFrame *frame, QFrame *actions)
 {
@@ -221,4 +221,4 @@ void AnnotationToolbar::createMenus(QToolButton *shapes, QToolButton *lines, QTo
     });
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

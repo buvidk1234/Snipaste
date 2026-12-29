@@ -7,7 +7,7 @@
 class QHBoxLayout;
 class QToolButton;
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 
 QToolButton *createSpeakButton(QWidget *parent, const QString &dialect = {});
@@ -31,4 +31,4 @@ class PronunciationRow final : public QWidget
     QHBoxLayout *m_row;
 };
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

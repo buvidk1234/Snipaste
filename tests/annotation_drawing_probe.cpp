@@ -45,7 +45,7 @@ static void mouse(QWidget& widget, QEvent::Type type, QPointF point,
 int main(int argc, char** argv)
 {
     QApplication app(argc, argv);
-    using Canvas = snipaste::ui::AnnotationCanvas;
+    using Canvas = snipin::ui::AnnotationCanvas;
     QImage source(3840, 2160, QImage::Format_ARGB32_Premultiplied);
     for (int y = 0; y < source.height(); ++y)
     {

@@ -13,7 +13,7 @@
 #include <QStandardPaths>
 #include <QToolButton>
 
-namespace snipaste::ui::preferences
+namespace snipin::ui::preferences
 {
 QLabel *makeHint(const QString &text, QWidget *parent)
 {
@@ -122,7 +122,7 @@ QToolButton *makeCommandPreset(QLineEdit *edit, QWidget *parent)
 
 QString defaultOutputFileNamePattern()
 {
-    return QStringLiteral("Snipaste_$yyyy-MM-dd_HH-mm-ss$.png");
+    return QStringLiteral("Snipin_$yyyy-MM-dd_HH-mm-ss$.png");
 }
 
 QString outputDirectoryFromPath(const QString &path)
@@ -218,4 +218,4 @@ void compactLayoutTree(QLayout *layout)
     }
 }
 
-} // namespace snipaste::ui::preferences
+} // namespace snipin::ui::preferences

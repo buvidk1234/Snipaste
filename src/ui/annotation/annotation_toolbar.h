@@ -11,7 +11,7 @@ class QButtonGroup;
 class QFrame;
 class QToolButton;
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 class AnnotationCanvas;
 class AnnotationOptions;
@@ -47,4 +47,4 @@ private:
     QToolButton *m_redo = nullptr;
 };
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

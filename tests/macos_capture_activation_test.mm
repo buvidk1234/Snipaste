@@ -70,7 +70,7 @@ void MacCaptureActivationTest::initTestCase()
 {
     if (QGuiApplication::platformName() != QStringLiteral("cocoa"))
         QSKIP("Native activation requires the Cocoa platform plugin.");
-    if (!snipaste::platform::macScreenCaptureAccessGranted())
+    if (!snipin::platform::macScreenCaptureAccessGranted())
         QSKIP("Screen Recording is unavailable; this test does not request permission.");
     QApplication::setQuitOnLastWindowClosed(false);
     QVERIFY(QGuiApplication::primaryScreen());
@@ -98,7 +98,7 @@ void MacCaptureActivationTest::backgroundCaptureActivatesOnceAndClosesOnLaterFoc
     };
     QVERIFY(helper());
 
-    std::unique_ptr<snipaste::ui::SnipOverlay> overlay;
+    std::unique_ptr<snipin::ui::SnipOverlay> overlay;
     for (int session = 0; session < 2; ++session) {
         // The helper is an owned second application, rather than another
         // window in this process. Verify real app deactivation before capture.
@@ -107,10 +107,10 @@ void MacCaptureActivationTest::backgroundCaptureActivatesOnceAndClosesOnLaterFoc
         m_helper.write("activate\n");
         QTRY_VERIFY_WITH_TIMEOUT(helper().active && !NSApp.active, 3000);
         if (!overlay)
-            overlay.reset(snipaste::ui::SnipOverlay::createPrepared(QGuiApplication::primaryScreen()));
+            overlay.reset(snipin::ui::SnipOverlay::createPrepared(QGuiApplication::primaryScreen()));
         overlay->beginCapture(QGuiApplication::primaryScreen());
         overlay->setExitOnFocusLoss(true);
-        QSignalSpy closed(overlay.get(), &snipaste::ui::SnipOverlay::sessionClosed);
+        QSignalSpy closed(overlay.get(), &snipin::ui::SnipOverlay::sessionClosed);
 
         // Cooperatively hand activation back without activating this process
         // ourselves: the overlay's single show() must perform that request.

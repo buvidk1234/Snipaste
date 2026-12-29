@@ -5,7 +5,7 @@
 class QLabel;
 class QToolButton;
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 class ScrollCapturePanel final : public QWidget
 {
@@ -41,4 +41,4 @@ private:
     QToolButton *m_auto = nullptr;
 };
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

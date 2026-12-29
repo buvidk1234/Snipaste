@@ -7,7 +7,7 @@
 
 class QObject;
 
-namespace snipaste::platform {
+namespace snipin::platform {
 
 // Returns whether the frontmost macOS application matches one of the user
 // supplied executable, bundle identifier, or application name fragments.
@@ -30,4 +30,4 @@ bool setMacWindowCollectionBehavior(quintptr nativeId, bool enabled);
 void startMacScrollInputMonitor(QObject *receiver, const QRect &globalSelection);
 void stopMacScrollInputMonitor(QObject *receiver);
 
-} // namespace snipaste::platform
+} // namespace snipin::platform

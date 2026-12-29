@@ -8,7 +8,7 @@
 #include <QLabel>
 #include <QMenu>
 #include <QToolButton>
-namespace snipaste::ui
+namespace snipin::ui
 {
 using namespace annotation;
 QWidget *AnnotationOptions::createMosaicPage()
@@ -283,4 +283,4 @@ QWidget *AnnotationOptions::createMagnifierPage()
     layoutMagnifier->addWidget(makeColorModule(pageMagnifier));
     return pageMagnifier;
 }
-} // namespace snipaste::ui
+} // namespace snipin::ui

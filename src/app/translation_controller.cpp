@@ -26,7 +26,7 @@
 #include <windows.h>
 #endif
 
-namespace snipaste::app
+namespace snipin::app
 {
 namespace
 {
@@ -374,4 +374,4 @@ void TranslationController::openWordbook()
     m_wordbookDialog->activateWindow();
 }
 
-} // namespace snipaste::app
+} // namespace snipin::app

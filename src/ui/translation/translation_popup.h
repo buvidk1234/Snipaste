@@ -17,7 +17,7 @@ class QToolButton;
 class QTimer;
 class QTextEdit;
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 
 class PronunciationRow;
@@ -122,4 +122,4 @@ class TranslationPopup final : public QWidget
     bool m_userResized = false;
 };
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

@@ -32,7 +32,7 @@
 #include <windows.h>
 #endif
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 namespace
 {
@@ -912,4 +912,4 @@ void TranslationPopup::resizeEvent(QResizeEvent *event)
     }
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

@@ -7,10 +7,10 @@
 #include <QApplication>
 #include <QRegularExpression>
 
-namespace snipaste::app
+namespace snipin::app
 {
 
-bool isApplicationIgnored(const snipaste::core::ConfigStore &config, const QString &key)
+bool isApplicationIgnored(const snipin::core::ConfigStore &config, const QString &key)
 {
     QStringList ignored = config.value(key).toStringList();
     if (ignored.isEmpty())
@@ -18,15 +18,15 @@ bool isApplicationIgnored(const snipaste::core::ConfigStore &config, const QStri
                                                      Qt::SkipEmptyParts);
     if (ignored.isEmpty())
         return false;
-    return snipaste::platform::foregroundApplicationMatches(ignored);
+    return snipin::platform::foregroundApplicationMatches(ignored);
 }
 
-bool isHotkeyIgnored(const snipaste::core::ConfigStore &config)
+bool isHotkeyIgnored(const snipin::core::ConfigStore &config)
 {
     return isApplicationIgnored(config, QStringLiteral("hotkeys/ignoreApplications"));
 }
 
-QStringList configuredProcessList(const snipaste::core::ConfigStore &config, const QString &key,
+QStringList configuredProcessList(const snipin::core::ConfigStore &config, const QString &key,
                                   const QString &legacyKey)
 {
     QVariant value = config.value(key);
@@ -41,7 +41,7 @@ QStringList configuredProcessList(const snipaste::core::ConfigStore &config, con
     return entries;
 }
 
-qreal configuredPasteOpacity(const snipaste::core::ConfigStore &config)
+qreal configuredPasteOpacity(const snipin::core::ConfigStore &config)
 {
     // Older development builds wrote the value as a normalized fraction
     // (0.1..1.0), while the preferences page writes a percentage
@@ -61,7 +61,7 @@ QColor parseColorSpec(const QString &value, const QColor &fallback)
     return color.isValid() ? color : fallback;
 }
 
-void applyPasteSettings(const snipaste::core::ConfigStore &config, snipaste::ui::PasteManager &pasteManager)
+void applyPasteSettings(const snipin::core::ConfigStore &config, snipin::ui::PasteManager &pasteManager)
 {
     const auto configuredPasteMouseActions = [&config] {
         QStringList actions;
@@ -144,4 +144,4 @@ ApplicationSettings applyApplicationSettings(const core::ConfigStore &config, co
     return next;
 }
 
-} // namespace snipaste::app
+} // namespace snipin::app

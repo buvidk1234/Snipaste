@@ -7,7 +7,7 @@
 #include <functional>
 #include <stop_token>
 
-namespace snipaste::platform
+namespace snipin::platform
 {
 
 struct SelectionClipboardImage
@@ -60,4 +60,4 @@ class SelectionMonitor final : public QObject
     bool m_active = false;
 };
 
-} // namespace snipaste::platform
+} // namespace snipin::platform

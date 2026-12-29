@@ -5,7 +5,7 @@
 #include <QStandardPaths>
 #include <QTemporaryFile>
 
-namespace snipaste::core {
+namespace snipin::core {
 
 BarcodeResult BarcodeService::recognize(const QImage &image)
 {
@@ -20,7 +20,7 @@ BarcodeResult BarcodeService::recognize(const QImage &image)
     }
 
     QTemporaryFile inputFile;
-    inputFile.setFileTemplate(QDir::tempPath() + QStringLiteral("/snipaste-barcode-XXXXXX.png"));
+    inputFile.setFileTemplate(QDir::tempPath() + QStringLiteral("/snipin-barcode-XXXXXX.png"));
     if (!inputFile.open() || !image.save(inputFile.fileName(), "PNG"))
         return {false, {}, QStringLiteral("无法创建识别临时图像")};
     inputFile.close();
@@ -42,4 +42,4 @@ BarcodeResult BarcodeService::recognize(const QImage &image)
     return {true, output, {}};
 }
 
-} // namespace snipaste::core
+} // namespace snipin::core

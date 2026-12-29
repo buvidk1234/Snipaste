@@ -6,12 +6,12 @@
 
 class QCheckBox;
 
-namespace snipaste::core
+namespace snipin::core
 {
 class ConfigStore;
 }
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 
 class PreferencesDialog final : public QDialog
@@ -42,4 +42,4 @@ class PreferencesDialog final : public QDialog
     QCheckBox *m_startupCheck = nullptr;
 };
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

@@ -8,7 +8,7 @@
 #include <QString>
 #include <QStringList>
 
-namespace snipaste::core {
+namespace snipin::core {
 
 // Command line geometry and output helpers live in core so the application
 // entry point only wires commands to services.  These functions are pure
@@ -21,4 +21,4 @@ QStringList normalizeMultiValueOptions(QStringList arguments);
 QStringList splitOutputSpec(const QString &spec);
 QString expandOutputFilePattern(const QString &pattern, const QDateTime &dateTime);
 
-} // namespace snipaste::core
+} // namespace snipin::core

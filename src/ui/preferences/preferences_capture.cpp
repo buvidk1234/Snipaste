@@ -26,7 +26,7 @@
 #include <QVBoxLayout>
 #include <memory>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 namespace
 {
@@ -526,4 +526,4 @@ QWidget *PreferencesDialog::createCapturePage(QWidget *parent)
     return page;
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

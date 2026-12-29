@@ -9,7 +9,7 @@
 #include <QMenu>
 #include <QToolButton>
 #include <QWidgetAction>
-namespace snipaste::ui
+namespace snipin::ui
 {
 using namespace annotation;
 QWidget *AnnotationOptions::createShapesPage()
@@ -296,4 +296,4 @@ QWidget *AnnotationOptions::createLinesPage()
     layoutLines->addWidget(makeColorModule(pageLines));
     return pageLines;
 }
-} // namespace snipaste::ui
+} // namespace snipin::ui

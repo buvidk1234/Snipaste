@@ -9,7 +9,7 @@
 
 class QNetworkReply;
 
-namespace snipaste::core
+namespace snipin::core
 {
 class ConfigStore;
 
@@ -49,4 +49,4 @@ class AiClient final : public QObject
     QNetworkAccessManager m_network;
     QPointer<QNetworkReply> m_reply;
 };
-} // namespace snipaste::core
+} // namespace snipin::core

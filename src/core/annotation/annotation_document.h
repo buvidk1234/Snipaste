@@ -3,7 +3,7 @@
 #include "core/annotation/annotation_types.h"
 #include <utility>
 
-namespace snipaste::core
+namespace snipin::core
 {
 
 // Vector state and gesture history, independent of widgets and pixel buffers.
@@ -58,4 +58,4 @@ class AnnotationDocument
     quint64 m_revision = 0;
 };
 
-} // namespace snipaste::core
+} // namespace snipin::core

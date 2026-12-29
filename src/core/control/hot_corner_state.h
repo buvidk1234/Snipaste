@@ -3,7 +3,7 @@
 #include <QPoint>
 #include <QRect>
 
-namespace snipaste::core {
+namespace snipin::core {
 
 // Pure dwell state. Clock, cursor and screen are inputs so monitor changes,
 // suspension and re-entry can be tested without moving the desktop mouse.
@@ -47,4 +47,4 @@ private:
     bool m_triggered = false;
 };
 
-} // namespace snipaste::core
+} // namespace snipin::core

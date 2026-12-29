@@ -9,7 +9,7 @@
 #import <AppKit/AppKit.h>
 #import <ApplicationServices/ApplicationServices.h>
 
-namespace snipaste::platform {
+namespace snipin::platform {
 
 namespace {
 
@@ -196,4 +196,4 @@ void stopMacScrollInputMonitor(QObject *receiver)
     delete state;
 }
 
-} // namespace snipaste::platform
+} // namespace snipin::platform

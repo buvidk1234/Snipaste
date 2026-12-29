@@ -6,7 +6,7 @@
 
 class QScreen;
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 class WindowCaptureOverlay final : public QWidget
 {
@@ -41,4 +41,4 @@ private:
     bool m_cursorOverridden = false;
 };
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

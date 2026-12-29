@@ -8,7 +8,7 @@
 #include <QPlainTextEdit>
 #include <algorithm>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 
 void AnnotationCanvas::paintEvent(QPaintEvent *event)
@@ -331,4 +331,4 @@ void AnnotationCanvas::paintBackground(QPainter &painter, const QImage &display,
     painter.drawImage(QPointF(0, 0), m_previewBackground);
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

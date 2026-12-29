@@ -20,7 +20,7 @@
 namespace {
 
 constexpr int kBackgroundTileSize = 256;
-const QByteArray kBackgroundManifestMagic("SNIPASTE_BG2");
+const QByteArray kBackgroundManifestMagic("SNIPIN_BG2");
 
 struct BackgroundManifest
 {
@@ -40,7 +40,7 @@ QString backgroundPathForKey(const QDir &directory, const QString &key)
     return QFileInfo::exists(legacyPath) ? legacyPath : QString();
 }
 
-snipaste::core::CaptureGeometry loadCaptureGeometry(const QString &path)
+snipin::core::CaptureGeometry loadCaptureGeometry(const QString &path)
 {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly) || file.size() > 4096)
@@ -51,14 +51,14 @@ snipaste::core::CaptureGeometry loadCaptureGeometry(const QString &path)
     if (object.value(QStringLiteral("version")).toInt() != 1
         || region.size() != 4 || desktopSize.size() != 2)
         return {};
-    const snipaste::core::CaptureGeometry geometry{
+    const snipin::core::CaptureGeometry geometry{
         QRect(region.at(0).toInt(), region.at(1).toInt(),
               region.at(2).toInt(), region.at(3).toInt()),
         QSize(desktopSize.at(0).toInt(), desktopSize.at(1).toInt())};
-    return geometry.isValid() ? geometry : snipaste::core::CaptureGeometry{};
+    return geometry.isValid() ? geometry : snipin::core::CaptureGeometry{};
 }
 
-bool saveCaptureGeometry(const QString &path, const snipaste::core::CaptureGeometry &geometry)
+bool saveCaptureGeometry(const QString &path, const snipin::core::CaptureGeometry &geometry)
 {
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly))
@@ -242,7 +242,7 @@ void removeUnreferencedTiles(const QDir &historyDir, const QSet<QString> &expect
 
 } // namespace
 
-namespace snipaste::core {
+namespace snipin::core {
 
 ScreenshotHistory::ScreenshotHistory(int maximumCount, qint64 memoryLimitBytes)
     : m_maximumCount(qMax(1, maximumCount))
@@ -322,7 +322,7 @@ void ScreenshotHistory::loadFromDirectory(const QString &directory)
     m_backgroundPaths.clear();
     m_geometries.clear();
     const QDir dir(directory);
-    const QString orderPath = dir.filePath(QStringLiteral(".snipaste-order"));
+    const QString orderPath = dir.filePath(QStringLiteral(".snipin-order"));
     QStringList keys;
     QFile orderFile(orderPath);
     if (orderFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
@@ -435,7 +435,7 @@ bool ScreenshotHistory::saveToDirectory(const QString &directory) const
 
     // The order file is tiny; unlike the old scheme it does not require
     // rewriting any existing screenshot when a new item is prepended.
-    QSaveFile orderFile(historyDir.filePath(QStringLiteral(".snipaste-order")));
+    QSaveFile orderFile(historyDir.filePath(QStringLiteral(".snipin-order")));
     if (!orderFile.open(QIODevice::WriteOnly | QIODevice::Text))
         return false;
     for (const QString &key : persistedKeys) {
@@ -633,4 +633,4 @@ void ScreenshotHistory::trimToLimits()
     }
 }
 
-} // namespace snipaste::core
+} // namespace snipin::core

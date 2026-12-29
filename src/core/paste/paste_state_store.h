@@ -6,7 +6,7 @@
 #include <QString>
 #include <optional>
 
-namespace snipaste::core
+namespace snipin::core
 {
 
 // A disk snapshot contains values only, never widgets or callbacks. Window
@@ -40,4 +40,4 @@ class PasteStateStore final
     static bool save(PasteSessionState &state, const QString &directory);
 };
 
-} // namespace snipaste::core
+} // namespace snipin::core

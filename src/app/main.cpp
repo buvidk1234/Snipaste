@@ -29,25 +29,25 @@ int main(int argc, char *argv[])
         SetProcessDPIAware();
 #endif
     QApplication app(argc, argv);
-    QCoreApplication::setOrganizationName(QStringLiteral("Snipaste"));
-    QCoreApplication::setApplicationName(QStringLiteral("Snipaste"));
-    QCoreApplication::setApplicationVersion(QStringLiteral(SNIPASTE_VERSION));
+    QCoreApplication::setOrganizationName(QStringLiteral("Snipin"));
+    QCoreApplication::setApplicationName(QStringLiteral("Snipin"));
+    QCoreApplication::setApplicationVersion(QStringLiteral(SNIPIN_VERSION));
     QApplication::setQuitOnLastWindowClosed(false);
 
     QCommandLineParser parser;
-    snipaste::app::configureCommandLine(parser);
-    parser.process(snipaste::core::normalizeMultiValueOptions(QCoreApplication::arguments()));
+    snipin::app::configureCommandLine(parser);
+    parser.process(snipin::core::normalizeMultiValueOptions(QCoreApplication::arguments()));
 
-    snipaste::app::initializeLogging();
+    snipin::app::initializeLogging();
 
-    snipaste::platform::SingleInstance instance;
-    bool instanceAcquired = instance.acquire(QStringLiteral("snipaste-single-instance"));
-    if (!instanceAcquired && QCoreApplication::arguments().contains(QStringLiteral("--snipaste-restart")))
+    snipin::platform::SingleInstance instance;
+    bool instanceAcquired = instance.acquire(QStringLiteral("snipin-single-instance"));
+    if (!instanceAcquired && QCoreApplication::arguments().contains(QStringLiteral("--snipin-restart")))
     {
         for (int attempt = 0; attempt < 20 && !instanceAcquired; ++attempt)
         {
             QThread::msleep(100);
-            instanceAcquired = instance.acquire(QStringLiteral("snipaste-single-instance"));
+            instanceAcquired = instance.acquire(QStringLiteral("snipin-single-instance"));
         }
     }
     if (!instanceAcquired)
@@ -80,18 +80,18 @@ int main(int argc, char *argv[])
         }
         const bool sent =
             waitForCompletion
-                ? instance.sendMessageAndWait(QStringLiteral("snipaste-single-instance"), forwardedArguments,
+                ? instance.sendMessageAndWait(QStringLiteral("snipin-single-instance"), forwardedArguments,
                                               waitMs)
-                : instance.sendMessage(QStringLiteral("snipaste-single-instance"), forwardedArguments);
+                : instance.sendMessage(QStringLiteral("snipin-single-instance"), forwardedArguments);
         if (sent)
         {
             qInfo()
-                << "another snipaste instance is already running in tray; forwarded arguments and exiting.";
+                << "another snipin instance is already running in tray; forwarded arguments and exiting.";
             return 0;
         }
-        qWarning() << "another snipaste instance is already running";
-        QMessageBox::information(nullptr, QStringLiteral("snipaste 已在运行"),
-                                 QStringLiteral("snipaste 已经在系统托盘中运行。\n"
+        qWarning() << "another snipin instance is already running";
+        QMessageBox::information(nullptr, QStringLiteral("Snipin 已在运行"),
+                                 QStringLiteral("Snipin 已经在系统托盘中运行。\n"
                                                 "请右键托盘图标打开菜单。"));
         return 0;
     }
@@ -100,10 +100,10 @@ int main(int argc, char *argv[])
                                    ? QFileInfo(parser.value(QStringLiteral("config"))).absoluteFilePath()
                                    : QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) +
                                          QStringLiteral("/config.ini");
-    snipaste::core::ConfigStore config(configPath);
+    snipin::core::ConfigStore config(configPath);
     config.load();
 
-    snipaste::app::ApplicationController controller(app, config, instance);
+    snipin::app::ApplicationController controller(app, config, instance);
     controller.start(QCoreApplication::arguments().mid(1));
     return app.exec();
 }

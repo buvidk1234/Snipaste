@@ -8,10 +8,10 @@
 #include <QRegularExpression>
 #include <QTextDocument>
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 QImage clipboardTextImage(const QString &text,
-                          const snipaste::core::ConfigStore *config)
+                          const snipin::core::ConfigStore *config)
 {
     const QStringList lines = text.split(QChar::LineFeed);
     QFont font;
@@ -151,4 +151,4 @@ QStringList resolvePasteFileArguments(const QStringList &arguments)
     return resolved;
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

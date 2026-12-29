@@ -10,7 +10,7 @@
 #include <QSet>
 #include <QUuid>
 
-namespace snipaste::core
+namespace snipin::core
 {
 
 std::optional<PasteSessionState> PasteStateStore::load(const QString &directory)
@@ -147,4 +147,4 @@ bool PasteStateStore::save(PasteSessionState &state, const QString &directory)
     return true;
 }
 
-} // namespace snipaste::core
+} // namespace snipin::core

@@ -6,11 +6,11 @@
 #include <QDebug>
 #include <QMetaObject>
 
-namespace snipaste::platform {
+namespace snipin::platform {
 
 namespace {
 
-constexpr OSType kSnipasteHotKeySignature = 'SNPA';
+constexpr OSType kSnipinHotKeySignature = 'SNPA';
 
 OSStatus hotKeyHandler(EventHandlerCallRef, EventRef event, void *userData)
 {
@@ -22,7 +22,7 @@ OSStatus hotKeyHandler(EventHandlerCallRef, EventRef event, void *userData)
     if (GetEventParameter(event, kEventParamDirectObject, typeEventHotKeyID,
                           nullptr, sizeof(identifier), nullptr, &identifier) != noErr)
         return eventNotHandledErr;
-    if (identifier.signature != kSnipasteHotKeySignature)
+    if (identifier.signature != kSnipinHotKeySignature)
         return eventNotHandledErr;
     if (identifier.id != static_cast<UInt32>(hotkey->registeredId()))
         return eventNotHandledErr;
@@ -61,7 +61,7 @@ bool GlobalHotkey::registerKey(int id, unsigned int modifiers, unsigned int key)
         return false;
     }
 
-    EventHotKeyID identifier{ kSnipasteHotKeySignature, static_cast<UInt32>(id) };
+    EventHotKeyID identifier{ kSnipinHotKeySignature, static_cast<UInt32>(id) };
     EventHotKeyRef nativeHotKey = nullptr;
     const OSStatus status = RegisterEventHotKey(static_cast<UInt32>(key),
                                                  static_cast<UInt32>(modifiers),
@@ -130,4 +130,4 @@ bool GlobalHotkey::nativeEventFilter(const QByteArray &eventType, void *message,
     return false;
 }
 
-} // namespace snipaste::platform
+} // namespace snipin::platform

@@ -10,7 +10,7 @@
 #include <windows.h>
 #endif
 
-namespace snipaste::platform
+namespace snipin::platform
 {
 #ifdef Q_OS_WIN
 namespace
@@ -305,4 +305,4 @@ QString SelectionTarget::copyText(quintptr clipboardOwner, std::stop_token token
 #endif
     return {};
 }
-} // namespace snipaste::platform
+} // namespace snipin::platform

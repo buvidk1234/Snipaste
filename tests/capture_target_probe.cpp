@@ -28,11 +28,11 @@ int main(int argc, char **argv)
         return QJsonArray{rect.x(), rect.y(), rect.width(), rect.height()};
     };
     QJsonArray results;
-    QList<snipaste::platform::CaptureTargetQuery> queries;
+    QList<snipin::platform::CaptureTargetQuery> queries;
     for (int pass = 0; pass < 3; ++pass)
         for (const QPoint point : {QPoint(25, 30), QPoint(25, 130), QPoint(110, 30),
                                    QPoint(size.width() / 2, size.height() / 2)})
-            queries.append(snipaste::platform::prepareCaptureTargetQuery(point, size, anchor.winId(), true));
+            queries.append(snipin::platform::prepareCaptureTargetQuery(point, size, anchor.winId(), true));
     // Match the capture worker's COM apartment and include cold/warm timings.
     std::thread worker([&] {
         for (const auto &query : queries) {
@@ -40,10 +40,10 @@ int main(int argc, char **argv)
             windowQuery.elementMode = false;
             QElapsedTimer timer;
             timer.start();
-            const auto windows = snipaste::platform::captureTargetHierarchy(windowQuery);
+            const auto windows = snipin::platform::captureTargetHierarchy(windowQuery);
             const double windowMs = timer.nsecsElapsed() / 1e6;
             timer.restart();
-            const auto elements = snipaste::platform::captureTargetHierarchy(query);
+            const auto elements = snipin::platform::captureTargetHierarchy(query);
             const double elementMs = timer.nsecsElapsed() / 1e6;
             results.append(QJsonObject{{"point", QJsonArray{query.localPosition.x(), query.localPosition.y()}},
                 {"window", array(windows.value(0))}, {"element", array(elements.value(0))},

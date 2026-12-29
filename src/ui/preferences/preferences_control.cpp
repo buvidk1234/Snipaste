@@ -30,7 +30,7 @@
 #include "core/command/argument_parser.h"
 #include "ui/preferences/preference_widgets.h"
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 using namespace preferences;
 QWidget *PreferencesDialog::createControlPage(QWidget *parent)
@@ -64,7 +64,7 @@ QWidget *PreferencesDialog::createControlPage(QWidget *parent)
         QStringLiteral("截屏并自动复制:"),
         QKeySequence(m_config
                          .value(QStringLiteral("hotkeys/copy"),
-                                snipaste::platform::primaryPortableShortcutText(QStringLiteral("F1")))
+                                snipin::platform::primaryPortableShortcutText(QStringLiteral("F1")))
                          .toString()),
         globalKeys);
     globalKeysLayout->addWidget(controls->copyHotkeyEdit->parentWidget());
@@ -88,7 +88,7 @@ QWidget *PreferencesDialog::createControlPage(QWidget *parent)
     addGlobalHotkey(QStringLiteral("隐藏/显示所有贴图:"), QStringLiteral("hotkeys/toggleImages"),
                     QStringLiteral("Shift+F3"));
     addGlobalHotkey(QStringLiteral("切换到另一贴图组:"), QStringLiteral("hotkeys/switchGroup"),
-                    snipaste::platform::primaryPortableShortcutText(QStringLiteral("F3")));
+                    snipin::platform::primaryPortableShortcutText(QStringLiteral("F3")));
     addGlobalHotkey(QStringLiteral("开/关鼠标穿透:"), QStringLiteral("hotkeys/clickThrough"), QString());
     controls->snipHotkeyEdit->setObjectName(QStringLiteral("hotkeys/snip"));
     controls->copyHotkeyEdit->setObjectName(QStringLiteral("hotkeys/copy"));
@@ -204,7 +204,7 @@ QWidget *PreferencesDialog::createControlPage(QWidget *parent)
 
     auto *superGroup = new QGroupBox(QStringLiteral("超级截屏"), globalKeys);
     superGroup->setToolTip(
-        QStringLiteral("%1 + 鼠标拖拽触发截图").arg(snipaste::platform::primaryModifierText()));
+        QStringLiteral("%1 + 鼠标拖拽触发截图").arg(snipin::platform::primaryModifierText()));
     auto *superLayout = new QGridLayout(superGroup);
     superLayout->setContentsMargins(8, 5, 8, 6);
     superLayout->setHorizontalSpacing(4);
@@ -256,7 +256,7 @@ QWidget *PreferencesDialog::createControlPage(QWidget *parent)
                 edit->setKeySequence(QKeySequence(edit->property("defaultShortcut").toString()));
         controls->snipHotkeyEdit->setKeySequence(QKeySequence(QStringLiteral("F1")));
         controls->copyHotkeyEdit->setKeySequence(
-            QKeySequence(snipaste::platform::primaryPortableShortcutText(QStringLiteral("F1"))));
+            QKeySequence(snipin::platform::primaryPortableShortcutText(QStringLiteral("F1"))));
         controls->pasteHotkeyEdit->setKeySequence(QKeySequence(QStringLiteral("F3")));
         superModifier->setCurrentText(QStringLiteral("无"));
         superMouse->setCurrentText(QStringLiteral("鼠标左键拖拽"));
@@ -273,7 +273,7 @@ QWidget *PreferencesDialog::createControlPage(QWidget *parent)
     applicationLayout->setSpacing(5);
     auto *printHotkey = makeEditableHotkeyRow(
         QStringLiteral("打印:"),
-        QKeySequence(snipaste::platform::primaryPortableShortcutText(QStringLiteral("P"))), applicationKeys);
+        QKeySequence(snipin::platform::primaryPortableShortcutText(QStringLiteral("P"))), applicationKeys);
     applicationLayout->addWidget(printHotkey->parentWidget());
     auto *addApplicationCommand = new QPushButton(QStringLiteral("＋ 添加新命令"), applicationKeys);
     addApplicationCommand->setToolTip(
@@ -291,10 +291,10 @@ QWidget *PreferencesDialog::createControlPage(QWidget *parent)
             this, QStringLiteral("内部快捷键"),
             QStringLiteral("截图：Enter 复制，%1 贴图，%2 保存，%3/%4 撤销/重做；\n"
                            "贴图：1/2 旋转，3/4 镜像，5 灰度，6 反色，Esc 关闭，Shift+Esc 销毁。")
-                .arg(snipaste::platform::primaryShortcutText(QStringLiteral("T")))
-                .arg(snipaste::platform::primaryShortcutText(QStringLiteral("S")))
-                .arg(snipaste::platform::primaryShortcutText(QStringLiteral("Z")))
-                .arg(snipaste::platform::primaryShortcutText(QStringLiteral("Y"))));
+                .arg(snipin::platform::primaryShortcutText(QStringLiteral("T")))
+                .arg(snipin::platform::primaryShortcutText(QStringLiteral("S")))
+                .arg(snipin::platform::primaryShortcutText(QStringLiteral("Z")))
+                .arg(snipin::platform::primaryShortcutText(QStringLiteral("Y"))));
     });
     applicationLayout->addWidget(internalKeysButton, 0, Qt::AlignLeft);
     applicationLayout->addStretch();
@@ -302,7 +302,7 @@ QWidget *PreferencesDialog::createControlPage(QWidget *parent)
     applicationRestore->setFixedWidth(86);
     QObject::connect(applicationRestore, &QPushButton::clicked, printHotkey, [printHotkey] {
         printHotkey->setKeySequence(
-            QKeySequence(snipaste::platform::primaryPortableShortcutText(QStringLiteral("P"))));
+            QKeySequence(snipin::platform::primaryPortableShortcutText(QStringLiteral("P"))));
     });
     applicationLayout->addWidget(applicationRestore, 0, Qt::AlignRight);
     controlTabs->addTab(applicationKeys, QStringLiteral("应用内快捷键"));
@@ -373,7 +373,7 @@ QWidget *PreferencesDialog::createControlPage(QWidget *parent)
     };
     addMouseRow(0, QStringLiteral("贴图缩放:"), QStringLiteral("无"), QStringLiteral("无"),
                 QStringLiteral("鼠标滚轮"), QStringLiteral("+/-"));
-    addMouseRow(1, QStringLiteral("调整透明度:"), snipaste::platform::primaryModifierText(),
+    addMouseRow(1, QStringLiteral("调整透明度:"), snipin::platform::primaryModifierText(),
                 QStringLiteral("无"), QStringLiteral("鼠标滚轮"), QStringLiteral("+/-"));
     addMouseRow(2, QStringLiteral("关闭贴图:"), QStringLiteral("无"), QStringLiteral("左键双击"), QString(),
                 QString());
@@ -567,4 +567,4 @@ QWidget *PreferencesDialog::createControlPage(QWidget *parent)
     });
     return controlPage;
 }
-} // namespace snipaste::ui
+} // namespace snipin::ui

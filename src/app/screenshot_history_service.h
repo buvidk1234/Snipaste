@@ -2,11 +2,11 @@
 #include "core/history/screenshot_history.h"
 #include "core/history/screenshot_history_writer.h"
 #include <QObject>
-namespace snipaste::core
+namespace snipin::core
 {
 class ConfigStore;
 }
-namespace snipaste::app
+namespace snipin::app
 {
 // Owns lazy loading and the coalescing disk writer. UI consumers never
 // manage decoded-image release or writer lifetime themselves.
@@ -26,4 +26,4 @@ class ScreenshotHistoryService final : public QObject
     QString m_directory;
     bool m_loaded = false;
 };
-} // namespace snipaste::app
+} // namespace snipin::app

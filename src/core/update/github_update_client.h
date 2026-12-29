@@ -11,7 +11,7 @@
 
 class QNetworkReply;
 
-namespace snipaste::core {
+namespace snipin::core {
 
 class GitHubUpdateClient final : public QObject
 {
@@ -29,7 +29,7 @@ public:
     void cancel();
 
 signals:
-    void checked(const snipaste::core::ReleaseResult &result);
+    void checked(const snipin::core::ReleaseResult &result);
     void failed(const QString &message);
     void downloadProgress(qint64 received, qint64 total);
     void downloaded(const QString &archive, const QString &temporaryDirectory);
@@ -49,6 +49,6 @@ private:
     QCryptographicHash m_hash{QCryptographicHash::Sha256};
 };
 
-} // namespace snipaste::core
+} // namespace snipin::core
 
-Q_DECLARE_METATYPE(snipaste::core::ReleaseResult)
+Q_DECLARE_METATYPE(snipin::core::ReleaseResult)

@@ -3,7 +3,7 @@
 #include <QString>
 #include <QStringList>
 
-namespace snipaste::platform
+namespace snipin::platform
 {
 
 struct HotkeySpec
@@ -21,4 +21,4 @@ bool foregroundApplicationMatches(const QStringList &ignored);
 void setProcessPriority(int configured);
 void setWindowPinned(quintptr handle, bool enabled);
 
-} // namespace snipaste::platform
+} // namespace snipin::platform

@@ -31,7 +31,7 @@ bool modifierDown(Qt::KeyboardModifier modifier)
 } // namespace
 #endif
 
-namespace snipaste::platform {
+namespace snipin::platform {
 
 #ifdef Q_OS_WIN
 SuperCapture *SuperCapture::s_instance = nullptr;
@@ -180,4 +180,4 @@ void SuperCapture::cancelCapture()
 }
 #endif
 
-} // namespace snipaste::platform
+} // namespace snipin::platform

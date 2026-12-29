@@ -7,16 +7,16 @@
 #include <QFileInfo>
 #include <QStandardPaths>
 
-namespace snipaste::app
+namespace snipin::app
 {
 
-using snipaste::platform::trimIdleProcessMemory;
+using snipin::platform::trimIdleProcessMemory;
 
 ScreenshotHistoryService::ScreenshotHistoryService(const core::ConfigStore &config, QObject *parent)
     : QObject(parent),
       m_history(qBound(1, config.value(QStringLiteral("capture/maxHistory"), 20).toInt(), 999))
 {
-    QObject::connect(&m_writer, &snipaste::core::ScreenshotHistoryWriter::saved, this,
+    QObject::connect(&m_writer, &snipin::core::ScreenshotHistoryWriter::saved, this,
                      [this](quint64 revision, const QString &directory) {
                          if (m_history.revision() != revision)
                              return;
@@ -26,7 +26,7 @@ ScreenshotHistoryService::ScreenshotHistoryService(const core::ConfigStore &conf
                          trimIdleProcessMemory();
                      });
     QObject::connect(
-        &m_writer, &snipaste::core::ScreenshotHistoryWriter::failed, this,
+        &m_writer, &snipin::core::ScreenshotHistoryWriter::failed, this,
         [](const QString &directory) { qWarning() << "failed to save screenshot history" << directory; });
     m_directory =
         config.value(QStringLiteral("general/history_dir"), config.value(QStringLiteral("history_dir")))
@@ -76,4 +76,4 @@ void ScreenshotHistoryService::setMaximumCount(int count)
     m_history.setMaximumCount(count);
 }
 
-} // namespace snipaste::app
+} // namespace snipin::app

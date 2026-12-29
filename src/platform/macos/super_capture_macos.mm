@@ -5,7 +5,7 @@
 #include <QDebug>
 #include <QMetaObject>
 
-namespace snipaste::platform {
+namespace snipin::platform {
 
 namespace {
 
@@ -203,4 +203,4 @@ void SuperCapture::cancelCapture()
     m_start = {};
 }
 
-} // namespace snipaste::platform
+} // namespace snipin::platform

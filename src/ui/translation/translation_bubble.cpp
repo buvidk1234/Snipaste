@@ -6,7 +6,7 @@
 #include <QPainterPath>
 #include <QtMath>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 BubbleOptions BubbleOptions::load(const core::ConfigStore &config)
 {
@@ -221,4 +221,4 @@ void TranslationBubble::paintEvent(QPaintEvent *)
         p.strokePath(ice, QPen(empty ? muted : QColor("#148de4"), 1.45, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
     }
 }
-} // namespace snipaste::ui
+} // namespace snipin::ui

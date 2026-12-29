@@ -8,7 +8,7 @@
 class QScreen;
 class QWidget;
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 bool ensureMacScreenCaptureAccess(const QString &operation);
 QImage captureScreens(const QList<QScreen *> &screens);
@@ -18,4 +18,4 @@ QColor colorAtCursor();
 bool showNativeShare(QWidget *owner, const QImage &image);
 #endif
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

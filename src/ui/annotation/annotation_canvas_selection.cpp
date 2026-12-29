@@ -3,7 +3,7 @@
 #include <QLineF>
 #include <cmath>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 bool AnnotationCanvas::ownsPointerAt(const QPointF &position) const
 {
@@ -114,4 +114,4 @@ void AnnotationCanvas::leaveEvent(QEvent *event)
     }
     QWidget::leaveEvent(event);
 }
-} // namespace snipaste::ui
+} // namespace snipin::ui

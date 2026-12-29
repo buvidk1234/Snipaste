@@ -8,7 +8,7 @@
 #include <QStringList>
 #include <QtGlobal>
 
-namespace snipaste::core {
+namespace snipin::core {
 
 // Coordinates within the desktop shown during this capture, before DPI scaling.
 // This belongs to a screenshot, independently of the deduplicated recent regions.
@@ -89,4 +89,4 @@ private:
     quint64 m_revision = 0;
 };
 
-} // namespace snipaste::core
+} // namespace snipin::core

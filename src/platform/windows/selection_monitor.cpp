@@ -16,7 +16,7 @@
 #include <wrl/client.h>
 #endif
 
-namespace snipaste::platform
+namespace snipin::platform
 {
 #ifdef Q_OS_WIN
 namespace
@@ -358,4 +358,4 @@ void SelectionMonitor::captureSelection(bool hover, QPoint native, bool allowCop
 #endif
 }
 
-} // namespace snipaste::platform
+} // namespace snipin::platform

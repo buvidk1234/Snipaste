@@ -72,13 +72,13 @@ void messageHandler(QtMsgType type, const QMessageLogContext &, const QString &m
 
 } // namespace
 
-namespace snipaste::app {
+namespace snipin::app {
 
 void initializeLogging()
 {
     const QString directory = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
     QDir().mkpath(directory);
-    logFile().setFileName(directory + QStringLiteral("/snipaste.log"));
+    logFile().setFileName(directory + QStringLiteral("/snipin.log"));
     const bool logOpened = logFile().open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text);
     qInstallMessageHandler(messageHandler);
     if (logOpened)
@@ -92,4 +92,4 @@ void setLoggingLevel(int level)
     loggingLevel().store(qBound(0, level, 2), std::memory_order_relaxed);
 }
 
-} // namespace snipaste::app
+} // namespace snipin::app

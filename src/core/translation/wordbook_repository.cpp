@@ -10,7 +10,7 @@
 #include <QSqlQuery>
 #include <QUuid>
 
-namespace snipaste::core
+namespace snipin::core
 {
 namespace
 {
@@ -209,4 +209,4 @@ bool WordbookRepository::finishTransaction()
     return true;
 }
 
-} // namespace snipaste::core
+} // namespace snipin::core

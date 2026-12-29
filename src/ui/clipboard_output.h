@@ -12,7 +12,7 @@
 #include <QUrl>
 #include <QUuid>
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 // Values are persisted by the preferences dialog.  Keep these values stable:
 // 0 = copy as a file for every image-copy action, 1 = only the dedicated
@@ -91,7 +91,7 @@ inline bool copyImageToClipboard(const QImage &image,
         if (directory.isEmpty() || !QDir().mkpath(directory))
             return false;
         path = QDir(directory).filePath(
-            QStringLiteral("snipaste-%1.png").arg(QUuid::createUuid().toString(QUuid::Id128)));
+            QStringLiteral("snipin-%1.png").arg(QUuid::createUuid().toString(QUuid::Id128)));
         if (!image.save(path, "PNG"))
             return false;
     }
@@ -121,4 +121,4 @@ inline bool copyImageToClipboard(const QImage &image,
     return copyImageToClipboard(image, copyAsFileModeFromInt(mode), shortcut, source);
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

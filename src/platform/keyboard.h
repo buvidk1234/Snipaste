@@ -4,7 +4,7 @@
 #include <QString>
 #include <QtGlobal>
 
-namespace snipaste::platform {
+namespace snipin::platform {
 
 inline constexpr Qt::KeyboardModifier primaryModifier()
 {
@@ -58,4 +58,4 @@ inline QKeySequence primaryKeySequence(Qt::Key key, bool shift = false)
     return QKeySequence(modifiers | static_cast<int>(key));
 }
 
-} // namespace snipaste::platform
+} // namespace snipin::platform

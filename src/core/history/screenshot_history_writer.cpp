@@ -4,7 +4,7 @@
 #include <QMutexLocker>
 #include <QThread>
 
-namespace snipaste::core {
+namespace snipin::core {
 
 ScreenshotHistoryWriter::ScreenshotHistoryWriter(QObject *parent)
     : QObject(parent)
@@ -67,4 +67,4 @@ void ScreenshotHistoryWriter::drain()
     }
 }
 
-} // namespace snipaste::core
+} // namespace snipin::core

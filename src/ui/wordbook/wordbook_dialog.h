@@ -14,7 +14,7 @@ class QPushButton;
 class QTabBar;
 class QTextEdit;
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 
 class WordbookDialog final : public QDialog
@@ -66,4 +66,4 @@ class WordbookDialog final : public QDialog
     bool m_explanationFailed = false;
 };
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

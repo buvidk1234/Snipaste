@@ -1,7 +1,7 @@
 #include "ui/annotation/annotation_effect_cache.h"
 #include <utility>
 
-namespace snipaste::ui::annotation
+namespace snipin::ui::annotation
 {
 
 qint64 EffectPixels::bytes() const
@@ -50,4 +50,4 @@ void EffectCache::store(qsizetype index, EffectPixels pixels)
     m_effects.insert(index, std::move(pixels));
 }
 
-} // namespace snipaste::ui::annotation
+} // namespace snipin::ui::annotation

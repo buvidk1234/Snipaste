@@ -5,7 +5,7 @@
 
 class QPainter;
 
-namespace snipaste::core {
+namespace snipin::core {
 
 // Incrementally combines viewport images captured while a window is scrolled.
 // The first frame is kept intact. Later frames are aligned against the edge
@@ -51,4 +51,4 @@ private:
     AppendResult m_lastResult = AppendResult::InvalidFrame;
 };
 
-} // namespace snipaste::core
+} // namespace snipin::core

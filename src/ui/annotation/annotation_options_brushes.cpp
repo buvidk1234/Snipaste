@@ -6,7 +6,7 @@
 #include <QButtonGroup>
 #include <QHBoxLayout>
 #include <QToolButton>
-namespace snipaste::ui
+namespace snipin::ui
 {
 using namespace annotation;
 QWidget *AnnotationOptions::createPenPage()
@@ -92,4 +92,4 @@ QWidget *AnnotationOptions::createEraserPage()
 
     return pageEraser;
 }
-} // namespace snipaste::ui
+} // namespace snipin::ui

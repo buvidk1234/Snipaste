@@ -66,7 +66,7 @@ bool isReleaseUrl(const QUrl &url, const QString &repository, const QString &kin
 
 }
 
-namespace snipaste::core {
+namespace snipin::core {
 
 int compareReleaseVersions(const QString &left, const QString &right, bool *valid)
 {
@@ -137,7 +137,7 @@ ReleaseResult selectGitHubRelease(const QByteArray &json, const QString &current
         platforms.append(QStringLiteral("macos-universal"));
     const auto assets = selected.value(QStringLiteral("assets")).toArray();
     for (const QString &target : platforms) {
-        const QString baseName = QStringLiteral("snipaste-%1-%2").arg(version, target);
+        const QString baseName = QStringLiteral("snipin-%1-%2").arg(version, target);
         QStringList packages;
         if (target.startsWith(QStringLiteral("windows-")))
             packages.append(baseName + QStringLiteral("-setup.exe"));
@@ -186,4 +186,4 @@ QString updatePlatform()
 #endif
 }
 
-} // namespace snipaste::core
+} // namespace snipin::core

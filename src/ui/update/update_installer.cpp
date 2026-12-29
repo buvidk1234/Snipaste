@@ -19,7 +19,7 @@ static void initializeUpdateScripts()
     Q_INIT_RESOURCE(update_scripts);
 }
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 QString updateInstallationDirectory(QString *error)
 {
@@ -29,15 +29,15 @@ QString updateInstallationDirectory(QString *error)
     return QCoreApplication::applicationDirPath();
 #elif defined(Q_OS_MACOS)
     const QString executable = QCoreApplication::applicationFilePath();
-    const QString suffix = QStringLiteral("/Contents/MacOS/snipaste");
+    const QString suffix = QStringLiteral("/Contents/MacOS/snipin");
     if (!executable.endsWith(suffix)) {
         if (error)
-            *error = QStringLiteral("请使用发布的 snipaste.app 进行自动安装。");
+            *error = QStringLiteral("请使用发布的 snipin.app 进行自动安装。");
         return {};
     }
     const QString destination = executable.chopped(suffix.size());
     const QString writableDirectory = QFileInfo(destination).absolutePath();
-    QTemporaryFile probe(writableDirectory + QStringLiteral("/.snipaste-update-XXXXXX"));
+    QTemporaryFile probe(writableDirectory + QStringLiteral("/.snipin-update-XXXXXX"));
     if (!probe.open()) {
         if (error)
             *error = QStringLiteral("软件目录不可写，请下载新版后手动安装。");
@@ -60,7 +60,7 @@ bool launchUpdateInstaller(const QString &archive, const QString &temporaryDirec
 #ifdef Q_OS_WIN
     // ZIP updates run without elevation; protected installations need the EXE.
     if (!archive.endsWith(QStringLiteral(".exe"), Qt::CaseInsensitive)) {
-        QTemporaryFile probe(destination + QStringLiteral("/.snipaste-update-XXXXXX"));
+        QTemporaryFile probe(destination + QStringLiteral("/.snipin-update-XXXXXX"));
         if (!probe.open()) {
             *error = QStringLiteral("此安装目录需要管理员权限，请下载 EXE 安装包进行更新。");
             return false;
@@ -95,13 +95,13 @@ bool launchUpdateInstaller(const QString &archive, const QString &temporaryDirec
         {QStringLiteral("processId"), QCoreApplication::applicationPid()},
         {QStringLiteral("config"), configPath},
         {QStringLiteral("restart"), true},
-        {QStringLiteral("arguments"), QJsonArray{QStringLiteral("--snipaste-restart"),
+        {QStringLiteral("arguments"), QJsonArray{QStringLiteral("--snipin-restart"),
                                                QStringLiteral("--config"), configPath}},
     };
 #ifdef Q_OS_WIN
     bool registered = false;
     for (const QString &hive : {QStringLiteral("HKEY_LOCAL_MACHINE"), QStringLiteral("HKEY_CURRENT_USER")}) {
-        const QSettings registration(hive + QStringLiteral("\\Software\\snipaste-open-source"),
+        const QSettings registration(hive + QStringLiteral("\\Software\\snipin-open-source"),
                                      QSettings::NativeFormat);
         if (QDir::cleanPath(registration.value(QStringLiteral("InstallDir")).toString())
                 .compare(QDir::cleanPath(destination), Qt::CaseInsensitive) == 0) {
@@ -142,4 +142,4 @@ bool launchUpdateInstaller(const QString &archive, const QString &temporaryDirec
     return true;
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

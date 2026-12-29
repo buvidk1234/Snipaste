@@ -9,7 +9,7 @@
 #include <QSvgRenderer>
 #include <QToolButton>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 namespace
 {
@@ -112,4 +112,4 @@ void PronunciationRow::resizeEvent(QResizeEvent *event)
         fitToWidth(event->size().width());
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

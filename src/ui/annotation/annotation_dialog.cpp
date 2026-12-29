@@ -21,7 +21,7 @@
 #include <windows.h>
 #endif
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 
 AnnotationDialog::AnnotationDialog(const QImage &image, QWidget *parent)
@@ -148,7 +148,7 @@ AnnotationDialog::AnnotationDialog(const QImage &image, QWidget *parent)
     });
     connect(save, &QToolButton::clicked, this, [this] {
         const QString path = QFileDialog::getSaveFileName(
-            this, QStringLiteral("保存标注截图"), QStringLiteral("snipaste-annotated.png"),
+            this, QStringLiteral("保存标注截图"), QStringLiteral("snipin-annotated.png"),
             QStringLiteral("PNG 图片 (*.png);;JPEG 图片 (*.jpg *.jpeg)"));
         if (!path.isEmpty())
             resultImage().save(path);
@@ -285,4 +285,4 @@ QImage AnnotationDialog::resultImage() const
     return m_canvas->renderedImage();
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

@@ -19,7 +19,7 @@ SCRIPT = Path(__file__).resolve().parents[1] / "scripts/install-macos.sh"
 class MacInstallerTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.probe_directory = tempfile.TemporaryDirectory(prefix="snipaste-installer-probe-")
+        cls.probe_directory = tempfile.TemporaryDirectory(prefix="snipin-installer-probe-")
         cls.probe = Path(cls.probe_directory.name) / "probe"
         source = cls.probe.with_suffix(".c")
         source.write_text(r'''
@@ -47,44 +47,44 @@ int main(int argc, char **argv) {
         cls.probe_directory.cleanup()
 
     def setUp(self):
-        self.folder = tempfile.TemporaryDirectory(prefix="snipaste-update-test-")
+        self.folder = tempfile.TemporaryDirectory(prefix="snipin-update-test-")
         self.addCleanup(self.folder.cleanup)
         self.root = Path(self.folder.name).resolve()
-        self.destination = self.root / "普通 用户" / "snipaste.app"
+        self.destination = self.root / "普通 用户" / "snipin.app"
         self.make_bundle(self.destination, b"original")
         self.config = self.root / "普通 用户" / "settings.ini"
         self.config.write_bytes(b"user settings")
 
-    def make_bundle(self, app, version, identifier="com.snipaste.local"):
+    def make_bundle(self, app, version, identifier="com.snipin.local"):
         contents = app / "Contents"
         (contents / "MacOS").mkdir(parents=True)
         (contents / "Resources").mkdir()
-        shutil.copy2(self.probe, contents / "MacOS/snipaste")
+        shutil.copy2(self.probe, contents / "MacOS/snipin")
         (contents / "Resources/version.txt").write_bytes(version)
         (contents / "Resources/current").symlink_to("version.txt")
         with (contents / "Info.plist").open("wb") as output:
-            plistlib.dump({"CFBundleIdentifier": identifier, "CFBundleExecutable": "snipaste",
-                          "CFBundleName": "Snipaste Updater Test", "CFBundlePackageType": "APPL",
+            plistlib.dump({"CFBundleIdentifier": identifier, "CFBundleExecutable": "snipin",
+                          "CFBundleName": "Snipin Updater Test", "CFBundlePackageType": "APPL",
                           "CFBundleVersion": "1.0", "LSUIElement": True}, output)
         subprocess.run(["/usr/bin/codesign", "--force", "--deep", "--sign", "-", str(app)],
                        check=True, capture_output=True)
 
     def prepare_update(self, expected_hash=None, restart=False, process_id=2147483647,
-                       tamper=False, identifier="com.snipaste.local", package_format="dmg"):
-        source = self.root / "package/snipaste.app"
+                       tamper=False, identifier="com.snipin.local", package_format="dmg"):
+        source = self.root / "package/snipin.app"
         self.make_bundle(source, b"updated", identifier)
         if tamper:
             (source / "Contents/Resources/version.txt").write_bytes(b"tampered")
         archive = self.root / f"update.{package_format}"
         if package_format == "dmg":
             (source.parent / "Applications").symlink_to("/Applications")
-            subprocess.run(["/usr/bin/hdiutil", "create", "-volname", "Snipaste Updater Test",
+            subprocess.run(["/usr/bin/hdiutil", "create", "-volname", "Snipin Updater Test",
                             "-srcfolder", str(source.parent), "-fs", "HFS+", "-format", "UDZO",
                             str(archive)], check=True, capture_output=True)
         else:
             subprocess.run(["/usr/bin/ditto", "-c", "-k", "--sequesterRsrc", "--keepParent",
                             str(source), str(archive)], check=True, capture_output=True)
-        self.arguments = ["--snipaste-restart", "--config", str(self.config)]
+        self.arguments = ["--snipin-restart", "--config", str(self.config)]
         self.manifest = self.root / "install.json"
         self.manifest.write_text(json.dumps({
             "archive": str(archive), "destination": str(self.destination),
@@ -113,7 +113,7 @@ int main(int argc, char **argv) {
         self.assertTrue((self.destination / "Contents/Resources/current").is_symlink())
         backup = Path(f"{self.destination}.previous-2147483647")
         self.assertEqual((backup / "Contents/Resources/version.txt").read_bytes(), b"original")
-        self.assertFalse((self.destination / "Contents/MacOS/snipaste.restart.txt").exists())
+        self.assertFalse((self.destination / "Contents/MacOS/snipin.restart.txt").exists())
 
     def test_rejects_changed_archive(self):
         self.prepare_update(expected_hash="0" * 64)
@@ -186,7 +186,7 @@ int main(int argc, char **argv) {
                            QT_QPA_PLATFORM_PLUGIN_PATH="invalid-sdk-platform-directory")
         result, status = self.run_update(environment)
         self.assertEqual(result.returncode, 0, (status, result.stderr))
-        marker = self.destination / "Contents/MacOS/snipaste.restart.txt"
+        marker = self.destination / "Contents/MacOS/snipin.restart.txt"
         deadline = time.monotonic() + 10
         while not marker.exists() and time.monotonic() < deadline:
             time.sleep(0.05)

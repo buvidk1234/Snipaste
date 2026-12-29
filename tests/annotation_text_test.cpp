@@ -22,7 +22,7 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
-using namespace snipaste;
+using namespace snipin;
 
 class AnnotationTextTest : public QObject
 {
@@ -157,7 +157,7 @@ void AnnotationTextTest::multilineViewport()
         }
     QVERIFY2(firstLinePixels > 8, "The first line must remain painted in the live editor after Enter.");
     const QImage pending = canvas.renderedImage();
-    const QString artifacts = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    const QString artifacts = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
     if (!artifacts.isEmpty()) {
         QDir().mkpath(artifacts);
         QVERIFY(canvas.grab().save(QDir(artifacts).filePath(QStringLiteral("text-multiline-%1.png").arg(scale))));
@@ -320,7 +320,7 @@ void AnnotationTextTest::textBoxResizeAndPointer()
     QTest::keyClick(&canvas, Qt::Key_Escape);
     QTest::mouseMove(&canvas, textHit);
     QCOMPARE(canvas.cursor().shape(), Qt::IBeamCursor);
-    const QString artifacts = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    const QString artifacts = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
     if (!artifacts.isEmpty()) {
         QDir().mkpath(artifacts);
         QVERIFY(canvas.grab().save(QDir(artifacts).filePath(QStringLiteral("text-hover-frame.png"))));
@@ -514,7 +514,7 @@ void AnnotationTextTest::toolbarKeepsEditingTransaction()
     editor->redo();
     QCOMPARE(editor->toPlainText(), QStringLiteral("Style original extended"));
     const QImage pending = canvas->renderedImage();
-    const QString artifactDir = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    const QString artifactDir = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
     if (!artifactDir.isEmpty()) {
         QDir().mkpath(artifactDir);
         QVERIFY(window.grab().save(QDir(artifactDir).filePath(QStringLiteral("text-reediting-styles.png"))));

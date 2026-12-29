@@ -16,7 +16,7 @@
 #include <QVBoxLayout>
 #include <QtConcurrent/QtConcurrentRun>
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 ScreenshotHistoryDialog::ScreenshotHistoryDialog(core::ScreenshotHistory &history, QWidget *parent)
     : QDialog(parent)
@@ -80,7 +80,7 @@ ScreenshotHistoryDialog::ScreenshotHistoryDialog(core::ScreenshotHistory &histor
         const QString path = QFileDialog::getSaveFileName(
             this,
             QStringLiteral("保存历史截图"),
-            QStringLiteral("snipaste-history.png"),
+            QStringLiteral("snipin-history.png"),
             QStringLiteral("PNG 图片 (*.png);;JPEG 图片 (*.jpg *.jpeg)"));
         if (!path.isEmpty() && !image.save(path))
             QMessageBox::warning(this, QStringLiteral("保存失败"), QStringLiteral("无法写入图像文件。"));
@@ -190,4 +190,4 @@ void ScreenshotHistoryDialog::startPreviewLoad()
     }));
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

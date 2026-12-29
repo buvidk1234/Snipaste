@@ -8,7 +8,7 @@
 #include <QSaveFile>
 #include <QStandardPaths>
 
-namespace snipaste::core
+namespace snipin::core
 {
 namespace
 {
@@ -74,4 +74,4 @@ void AiConversationStore::remove(const QImage &image)
     if (!filePath.isEmpty())
         QFile::remove(filePath);
 }
-} // namespace snipaste::core
+} // namespace snipin::core

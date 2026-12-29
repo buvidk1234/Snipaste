@@ -23,17 +23,17 @@
 #include <QToolTip>
 #include <QUuid>
 
-namespace snipaste::app
+namespace snipin::app
 {
 
-using snipaste::ui::addDropShadow;
-using snipaste::ui::addSoftwareMetadata;
-using snipaste::ui::outputFilePath;
-using snipaste::ui::printImage;
-using snipaste::ui::removeRedundantAlpha;
+using snipin::ui::addDropShadow;
+using snipin::ui::addSoftwareMetadata;
+using snipin::ui::outputFilePath;
+using snipin::ui::printImage;
+using snipin::ui::removeRedundantAlpha;
 
-using snipaste::core::expandOutputFilePattern;
-using snipaste::core::splitOutputSpec;
+using snipin::core::expandOutputFilePattern;
+using snipin::core::splitOutputSpec;
 
 ScreenshotOutput::ScreenshotOutput(core::ConfigStore &config, ui::PasteManager &pastes, QObject *parent)
     : QObject(parent), m_config(config), m_pastes(pastes)
@@ -61,7 +61,7 @@ void ScreenshotOutput::autoSave(const QImage &image)
         directory = QStandardPaths::writableLocation(QStandardPaths::PicturesLocation);
     const QString pattern = m_config
                                 .value(QStringLiteral("output/fileNamePattern"),
-                                       QStringLiteral("Snipaste_$yyyy-MM-dd_HH-mm-ss$.png"))
+                                       QStringLiteral("Snipin_$yyyy-MM-dd_HH-mm-ss$.png"))
                                 .toString();
     QString fileName = expandOutputFilePattern(pattern, QDateTime::currentDateTime());
     if (QFileInfo(fileName).suffix().isEmpty())
@@ -133,7 +133,7 @@ ScreenshotOutput::Results ScreenshotOutput::execute(const QImage &image, const Q
         }
         else if (output == QStringLiteral("ocr_clipboard"))
         {
-            const auto result = snipaste::platform::OcrService::recognize(
+            const auto result = snipin::platform::OcrService::recognize(
                 outputImage,
                 m_config.value(QStringLiteral("output/ocrEngine"), QStringLiteral("系统自带")).toString(),
                 m_config.value(QStringLiteral("output/ocrLanguage"), QStringLiteral("系统默认")).toString());
@@ -157,7 +157,7 @@ ScreenshotOutput::Results ScreenshotOutput::execute(const QImage &image, const Q
             QDir().mkpath(directory);
             const QString pattern = m_config
                                         .value(QStringLiteral("output/fileNamePattern"),
-                                               QStringLiteral("Snipaste_$yyyy-MM-dd_HH-mm-ss$.png"))
+                                               QStringLiteral("Snipin_$yyyy-MM-dd_HH-mm-ss$.png"))
                                         .toString();
             QString fileName = expandOutputFilePattern(pattern, QDateTime::currentDateTime());
             if (QFileInfo(fileName).suffix().isEmpty())
@@ -180,7 +180,7 @@ ScreenshotOutput::Results ScreenshotOutput::execute(const QImage &image, const Q
                 nullptr, QStringLiteral("保存截图"),
                 expandOutputFilePattern(m_config
                                             .value(QStringLiteral("output/fileNamePattern"),
-                                                   QStringLiteral("Snipaste_$yyyy-MM-dd_HH-mm-ss$.png"))
+                                                   QStringLiteral("Snipin_$yyyy-MM-dd_HH-mm-ss$.png"))
                                             .toString(),
                                         QDateTime::currentDateTime()),
                 QStringLiteral("PNG 图片 (*.png);;JPEG 图片 (*.jpg *.jpeg);;所有文件 (*.*)"));
@@ -199,7 +199,7 @@ ScreenshotOutput::Results ScreenshotOutput::execute(const QImage &image, const Q
             const QString tempPath =
                 QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation))
                     .filePath(
-                        QStringLiteral("snipaste-%1.png").arg(QUuid::createUuid().toString(QUuid::Id128)));
+                        QStringLiteral("snipin-%1.png").arg(QUuid::createUuid().toString(QUuid::Id128)));
             if (outputImage.save(tempPath, "PNG"))
             {
                 command.replace(QStringLiteral("%file%"), QDir::toNativeSeparators(tempPath));
@@ -252,4 +252,4 @@ ScreenshotOutput::Results ScreenshotOutput::execute(const QImage &image, const Q
             executeTarget(output);
     return results;
 }
-} // namespace snipaste::app
+} // namespace snipin::app

@@ -3,7 +3,7 @@
 #include <QImage>
 #include <functional>
 
-namespace snipaste::core {
+namespace snipin::core {
 
 struct ScrollFrameMatch {
     enum class Status { Matched, Unchanged, NoMatch, Ambiguous };
@@ -15,4 +15,4 @@ struct ScrollFrameMatch {
 ScrollFrameMatch matchScrollFrame(const QImage &frame, int accumulatedHeight,
                                  const std::function<const QRgb *(int)> &readRow);
 
-} // namespace snipaste::core
+} // namespace snipin::core

@@ -14,7 +14,7 @@
 #include <winrt/Windows.Storage.Streams.h>
 #include <winrt/base.h>
 
-namespace snipaste::platform {
+namespace snipin::platform {
 using core::OcrResult;
 
 namespace {
@@ -211,4 +211,4 @@ OcrResult recognizeWithWindowsOcr(const QImage &image, const QString &requestedL
     return result;
 }
 
-} // namespace snipaste::platform
+} // namespace snipin::platform

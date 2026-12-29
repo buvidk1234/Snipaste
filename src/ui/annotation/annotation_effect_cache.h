@@ -4,7 +4,7 @@
 #include <QImage>
 #include <QMap>
 
-namespace snipaste::ui::annotation
+namespace snipin::ui::annotation
 {
 
 struct EffectPixels
@@ -37,4 +37,4 @@ class EffectCache
     quint64 m_hits = 0;
 };
 
-} // namespace snipaste::ui::annotation
+} // namespace snipin::ui::annotation

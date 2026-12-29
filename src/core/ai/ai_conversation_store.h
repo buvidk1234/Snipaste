@@ -3,7 +3,7 @@
 #include <QImage>
 #include <QJsonArray>
 
-namespace snipaste::core
+namespace snipin::core
 {
 class AiConversationStore final
 {
@@ -16,4 +16,4 @@ class AiConversationStore final
     static QString key(const QImage &image);
     static QString path(const QImage &image);
 };
-} // namespace snipaste::core
+} // namespace snipin::core

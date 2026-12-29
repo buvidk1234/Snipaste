@@ -7,7 +7,7 @@
 #include <QStringList>
 #include <QtGui/qwindowdefs.h>
 
-namespace snipaste::platform {
+namespace snipin::platform {
 
 // Prepare on the GUI thread, then pass this value snapshot to a worker. The
 // native query never dereferences the overlay or reads Qt/AppKit screen state.
@@ -45,4 +45,4 @@ QList<QRect> captureTargetHierarchyAt(QPoint localPosition, QSize logicalScreenS
                                       const QStringList &unstableProcesses = {},
                                       quintptr *nativeWindow = nullptr);
 
-} // namespace snipaste::platform
+} // namespace snipin::platform

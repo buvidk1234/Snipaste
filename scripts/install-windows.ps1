@@ -8,7 +8,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$appExe = 'Snipaste.exe'
+$appExe = 'Snipin.exe'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 if ($Manifest) {
     $settings = Get-Content -LiteralPath $Manifest -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -18,13 +18,13 @@ if ($Manifest) {
         $destinationPath = [IO.Path]::GetFullPath($Destination)
         if ($destinationPath -eq [IO.Path]::GetPathRoot($destinationPath)) { throw 'Choose an application folder.' }
         $executable = Join-Path $destinationPath $appExe
-        $running = @(Get-Process snipaste -ErrorAction SilentlyContinue | Where-Object { $_.Path -ieq $executable })
+        $running = @(Get-Process snipin -ErrorAction SilentlyContinue | Where-Object { $_.Path -ieq $executable })
         if ($running.Count -gt 0) {
             Start-Process -FilePath $executable -ArgumentList 'app.quit' -WindowStyle Hidden -Wait
             $running | Wait-Process -Timeout 30 -ErrorAction Stop
         }
         if ($CloseOnly) { exit 0 }
-        $taskRoot = Join-Path ([IO.Path]::GetTempPath()) ('snipaste-update-' + [Guid]::NewGuid().ToString('N'))
+        $taskRoot = Join-Path ([IO.Path]::GetTempPath()) ('snipin-update-' + [Guid]::NewGuid().ToString('N'))
         New-Item -ItemType Directory -Path $taskRoot | Out-Null
         $package = Join-Path $taskRoot 'package.zip'
         Copy-Item -LiteralPath $Archive -Destination $package
@@ -58,7 +58,7 @@ function Quote-Argument([string]$value) {
 
 try {
     if (-not $taskRoot.StartsWith([IO.Path]::GetFullPath([IO.Path]::GetTempPath()), [StringComparison]::OrdinalIgnoreCase) -or
-        -not (Split-Path -Path $taskRoot -Leaf).StartsWith('snipaste-update-') -or
+        -not (Split-Path -Path $taskRoot -Leaf).StartsWith('snipin-update-') -or
         -not $archive.StartsWith($taskRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase) -or
         $destination -eq [IO.Path]::GetPathRoot($destination) -or
         (-not $settings.newInstall -and
@@ -116,7 +116,7 @@ try {
         # machine installs. Keep this helper and the restarted app unelevated.
         $setup.UseShellExecute = $true
         if ($settings.portable) {
-            $probe = Join-Path $destination ('.snipaste-update-' + [Guid]::NewGuid().ToString('N'))
+            $probe = Join-Path $destination ('.snipin-update-' + [Guid]::NewGuid().ToString('N'))
             try {
                 $stream = [IO.FileStream]::new($probe, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write,
                     [IO.FileShare]::None, 1, [IO.FileOptions]::DeleteOnClose)
@@ -148,7 +148,7 @@ try {
             New-Item -ItemType Directory -Path ([IO.Path]::GetDirectoryName($target)) -Force | Out-Null
             Copy-Item -LiteralPath $file.FullName -Destination $target -Force
         }
-        # Overwriting a legacy snipaste.exe preserves its original casing on Windows.
+        # Overwriting a legacy snipin.exe preserves its original casing on Windows.
         $installed = Get-ChildItem -LiteralPath $destination -Filter $appExe -File
         if ($installed.Name -cne $appExe) {
             Rename-Item -LiteralPath $installed.FullName -NewName $appExe

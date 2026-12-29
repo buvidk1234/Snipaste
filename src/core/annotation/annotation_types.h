@@ -7,7 +7,7 @@
 #include <QString>
 #include <QVector>
 
-namespace snipaste::core {
+namespace snipin::core {
 
 enum class AnnotationTool { Rectangle, Ellipse, Line, Arrow, Pen, Marker, Text, Number, Mosaic, Blur, Eraser,
                             RoundedRectangle, Magnifier };
@@ -118,4 +118,4 @@ struct AnnotationShape {
 bool isNonMovableBrush(AnnotationTool tool);
 void translateShape(AnnotationShape &shape, const QPointF &delta);
 
-} // namespace snipaste::core
+} // namespace snipin::core

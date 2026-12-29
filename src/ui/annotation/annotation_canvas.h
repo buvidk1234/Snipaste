@@ -20,7 +20,7 @@ class QPainter;
 class QPlainTextEdit;
 class QWheelEvent;
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 namespace annotation
 {
@@ -273,4 +273,4 @@ class AnnotationCanvas final : public QWidget
     bool m_disableEraserEditing = true;
 };
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

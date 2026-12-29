@@ -35,7 +35,7 @@
 #include <memory>
 #include <QWheelEvent>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 namespace
 {
@@ -234,8 +234,8 @@ void PasteWindow::createEditor()
     scrollCapture->setEnabled(false);
     scrollCapture->setToolTip(QStringLiteral("当前平台不支持滚动截图"));
 #endif
-    auto *undo = button(CaptureIcon::Undo, QStringLiteral("撤销"), snipaste::platform::primaryShortcutText(QStringLiteral("Z")));
-    auto *redo = button(CaptureIcon::Redo, QStringLiteral("重做"), snipaste::platform::primaryShortcutText(QStringLiteral("Y")));
+    auto *undo = button(CaptureIcon::Undo, QStringLiteral("撤销"), snipin::platform::primaryShortcutText(QStringLiteral("Z")));
+    auto *redo = button(CaptureIcon::Redo, QStringLiteral("重做"), snipin::platform::primaryShortcutText(QStringLiteral("Y")));
     tools->bindHistory(undo, redo);
     tools->setCanvas(m_canvas);
     connect(m_canvas, &AnnotationCanvas::historyChanged, this, [this] { rebuildImage(); });
@@ -245,11 +245,11 @@ void PasteWindow::createEditor()
     auto *share = button(CaptureIcon::Share, QStringLiteral("分享"), QString());
     connect(share, &QToolButton::clicked, this,
             [this, share] { showShareMenu(share->mapToGlobal(QPoint(0, share->height()))); });
-    connect(button(CaptureIcon::Save, QStringLiteral("保存"), snipaste::platform::primaryShortcutText(QStringLiteral("S"))),
+    connect(button(CaptureIcon::Save, QStringLiteral("保存"), snipin::platform::primaryShortcutText(QStringLiteral("S"))),
             &QToolButton::clicked, this, &PasteWindow::saveImage);
     auto *copy = button(CaptureIcon::Finish, QStringLiteral("完成"),
-                        snipaste::platform::primaryShortcutText(QStringLiteral("C")));
-    copy->setToolTip(QStringLiteral("复制到剪贴板 (%1)").arg(snipaste::platform::primaryShortcutText(QStringLiteral("C"))));
+                        snipin::platform::primaryShortcutText(QStringLiteral("C")));
+    copy->setToolTip(QStringLiteral("复制到剪贴板 (%1)").arg(snipin::platform::primaryShortcutText(QStringLiteral("C"))));
     connect(copy,
             &QToolButton::clicked, this, &PasteWindow::copyImage);
     auto *more = button(CaptureIcon::More, QStringLiteral("更多"), QString());
@@ -389,7 +389,7 @@ void PasteWindow::saveImage()
     if (m_canvas)
         m_canvas->finishTextInput();
     rebuildImage();
-    const QString path = QFileDialog::getSaveFileName(this, QStringLiteral("保存贴图"), QStringLiteral("snipaste.png"),
+    const QString path = QFileDialog::getSaveFileName(this, QStringLiteral("保存贴图"), QStringLiteral("snipin.png"),
         QStringLiteral("PNG 图片 (*.png);;JPEG 图片 (*.jpg *.jpeg)"));
     if (!path.isEmpty())
         m_image.save(path);
@@ -510,7 +510,7 @@ bool PasteWindow::eventFilter(QObject *watched, QEvent *event)
     {
         auto *key = static_cast<QKeyEvent *>(event);
         const auto modifiers = key->modifiers();
-        const bool command = modifiers.testFlag(snipaste::platform::primaryModifier());
+        const bool command = modifiers.testFlag(snipin::platform::primaryModifier());
         const bool plain = modifiers == Qt::NoModifier;
         const bool tool = (command && key->key() >= Qt::Key_1 && key->key() <= Qt::Key_9) ||
                           (plain && (key->key() == Qt::Key_B || key->key() == Qt::Key_T ||
@@ -526,4 +526,4 @@ bool PasteWindow::eventFilter(QObject *watched, QEvent *event)
     }
     return QWidget::eventFilter(watched, event);
 }
-} // namespace snipaste::ui
+} // namespace snipin::ui

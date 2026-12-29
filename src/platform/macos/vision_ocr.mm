@@ -8,7 +8,7 @@
 #import <ImageIO/ImageIO.h>
 #import <Vision/Vision.h>
 
-namespace snipaste::platform {
+namespace snipin::platform {
 
 namespace {
 
@@ -121,4 +121,4 @@ core::OcrResult recognizeWithMacVision(const QImage &image, const QString &langu
     }
 }
 
-} // namespace snipaste::platform
+} // namespace snipin::platform

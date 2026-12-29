@@ -9,13 +9,13 @@
 #include <QTimer>
 #include <QVBoxLayout>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 using preferences::compactLayoutTree;
 PreferencesDialog::PreferencesDialog(core::ConfigStore &config, QWidget *parent)
     : QDialog(parent), m_config(config)
 {
-    setWindowTitle(QStringLiteral("Snipaste 首选项"));
+    setWindowTitle(QStringLiteral("Snipin 首选项"));
     // Global capture hotkeys open independent windows that must still receive input.
     setModal(false);
     setAttribute(Qt::WA_QuitOnClose, false);
@@ -190,4 +190,4 @@ void PreferencesDialog::reject()
     // Closing preferences applies changes and refreshes runtime settings.
     accept();
 }
-} // namespace snipaste::ui
+} // namespace snipin::ui

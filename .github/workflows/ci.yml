@@ -61,25 +61,25 @@ jobs:
       - name: Verify macOS bundle
         if: runner.os == 'macOS'
         run: |
-          app="build/$BUILD_PRESET/install/snipaste.app"
+          app="build/$BUILD_PRESET/install/snipin.app"
           codesign --verify --deep --strict "$app"
-          test "$(lipo -archs "$app/Contents/MacOS/snipaste")" = arm64
-          env -u QT_PLUGIN_PATH -u QT_QPA_PLATFORM_PLUGIN_PATH QT_QPA_PLATFORM=cocoa "$app/Contents/MacOS/snipaste" --version
+          test "$(lipo -archs "$app/Contents/MacOS/snipin")" = arm64
+          env -u QT_PLUGIN_PATH -u QT_QPA_PLATFORM_PLUGIN_PATH QT_QPA_PLATFORM=cocoa "$app/Contents/MacOS/snipin" --version
       - name: Verify macOS disk image
         if: runner.os == 'macOS'
         run: |
           cmake --build --preset "$BUILD_PRESET" --target package
           image=(dist/*-macos-arm64.dmg)
           hdiutil verify "${image[0]}"
-          mount_point="$RUNNER_TEMP/snipaste-dmg-check"
+          mount_point="$RUNNER_TEMP/snipin-dmg-check"
           mkdir -p "$mount_point"
           trap 'hdiutil detach "$mount_point"' EXIT
           hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$mount_point" "${image[0]}"
           test "$(readlink "$mount_point/Applications")" = /Applications
-          app="$mount_point/snipaste.app"
+          app="$mount_point/snipin.app"
           codesign --verify --deep --strict "$app"
-          test "$(lipo -archs "$app/Contents/MacOS/snipaste")" = arm64
-          env -u QT_PLUGIN_PATH -u QT_QPA_PLATFORM_PLUGIN_PATH QT_QPA_PLATFORM=cocoa "$app/Contents/MacOS/snipaste" --version
+          test "$(lipo -archs "$app/Contents/MacOS/snipin")" = arm64
+          env -u QT_PLUGIN_PATH -u QT_QPA_PLATFORM_PLUGIN_PATH QT_QPA_PLATFORM=cocoa "$app/Contents/MacOS/snipin" --version
       - name: Upload failed test diagnostics
         if: failure() || steps.ocr_tests.outcome == 'failure'
         uses: actions/upload-artifact@v7.0.2

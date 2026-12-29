@@ -8,7 +8,7 @@ class QFrame;
 class QLabel;
 class QToolButton;
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 // Selection is a view over the recognized source pixels. It never inserts
 // text or masks into the annotation document or exported screenshot.
@@ -68,4 +68,4 @@ private:
     quint64 m_generation = 0;
 };
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

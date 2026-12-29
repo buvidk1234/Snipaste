@@ -13,7 +13,7 @@
 #include <QScreen>
 #include <QSignalBlocker>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 namespace
 {
@@ -756,4 +756,4 @@ void PasteWindow::toggleBackgroundMode()
     setBackgroundMode(m_transparentBackground ? QStringLiteral("伪透明") : QStringLiteral("透明"));
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

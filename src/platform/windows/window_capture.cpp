@@ -20,7 +20,7 @@
 #include <cstring>
 #include <mutex>
 
-namespace snipaste::platform {
+namespace snipin::platform {
 
 struct WindowsGraphicsCapture::Impl final : std::enable_shared_from_this<Impl>
 {
@@ -305,4 +305,4 @@ void WindowsGraphicsCapture::discardFrames()
     m_impl->pendingFrames.clear();
 }
 
-} // namespace snipaste::platform
+} // namespace snipin::platform

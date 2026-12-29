@@ -5,7 +5,7 @@
 
 #include <memory>
 
-namespace snipaste::platform {
+namespace snipin::platform {
 
 // Owns a Windows Graphics Capture frame pool for one top-level HWND. Frames
 // are copied to CPU-readable QImages on the frame-arrival callback thread.
@@ -35,4 +35,4 @@ private:
     std::shared_ptr<Impl> m_impl;
 };
 
-} // namespace snipaste::platform
+} // namespace snipin::platform

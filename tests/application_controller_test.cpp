@@ -42,7 +42,7 @@
 #include <windows.h>
 #endif
 
-using namespace snipaste;
+using namespace snipin;
 
 namespace
 {
@@ -77,7 +77,7 @@ class ApplicationControllerTest final : public QObject
     void initTestCase()
     {
         QStandardPaths::setTestModeEnabled(true);
-        QCoreApplication::setOrganizationName(QStringLiteral("snipaste-tests"));
+        QCoreApplication::setOrganizationName(QStringLiteral("snipin-tests"));
         QCoreApplication::setApplicationName(QStringLiteral("application-controller-tests"));
     }
     void pasteSettingsPreserveExistingWindowOverrides()

@@ -4,9 +4,9 @@
 #include <QIcon>
 #include <QStringList>
 
-namespace snipaste::core { class ConfigStore; }
+namespace snipin::core { class ConfigStore; }
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 QStringList defaultAnnotationPalette();
 QIcon applicationIcon();
@@ -30,4 +30,4 @@ struct CaptureAppearance {
     static CaptureAppearance fromConfig(const core::ConfigStore &config);
 };
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

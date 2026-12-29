@@ -1,7 +1,7 @@
 #include "core/paste/paste_state_store.h"
 #include "ui/paste/paste_manager.h"
 #include "ui/paste/paste_window.h"
-namespace snipaste::ui
+namespace snipin::ui
 {
 void PasteManager::loadState(const QString &directory)
 {
@@ -60,4 +60,4 @@ void PasteManager::saveState(const QString &directory) const
         }
     }
 }
-} // namespace snipaste::ui
+} // namespace snipin::ui

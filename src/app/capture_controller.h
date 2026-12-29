@@ -4,17 +4,17 @@
 #include <QRect>
 #include <QSize>
 #include <memory>
-namespace snipaste::core
+namespace snipin::core
 {
 class ConfigStore;
 }
-namespace snipaste::ui
+namespace snipin::ui
 {
 class SnipOverlay;
 class WindowCaptureOverlay;
 class PasteManager;
-} // namespace snipaste::ui
-namespace snipaste::app
+} // namespace snipin::ui
+namespace snipin::app
 {
 class ScreenshotHistoryService;
 class ScreenshotOutput;
@@ -65,4 +65,4 @@ class CaptureController final : public QObject
     int m_maxHistoryRegions = 8;
     int m_pendingCaptures = 0;
 };
-} // namespace snipaste::app
+} // namespace snipin::app

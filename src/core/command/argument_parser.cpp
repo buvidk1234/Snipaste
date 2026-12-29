@@ -2,7 +2,7 @@
 
 #include <QRegularExpression>
 
-namespace snipaste::core {
+namespace snipin::core {
 
 QList<int> parseIntegerList(QString value)
 {
@@ -107,4 +107,4 @@ QString expandOutputFilePattern(const QString &pattern, const QDateTime &dateTim
     return expanded;
 }
 
-} // namespace snipaste::core
+} // namespace snipin::core

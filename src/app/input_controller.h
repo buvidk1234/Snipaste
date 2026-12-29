@@ -6,12 +6,12 @@
 #include <QTimer>
 #include <memory>
 #include <vector>
-namespace snipaste::core
+namespace snipin::core
 {
 class ConfigStore;
 class CommandRegistry;
-} // namespace snipaste::core
-namespace snipaste::app
+} // namespace snipin::core
+namespace snipin::app
 {
 class CaptureController;
 class InputController final : public QObject
@@ -48,4 +48,4 @@ class InputController final : public QObject
     QElapsedTimer m_clock;
     bool m_enabled = true;
 };
-} // namespace snipaste::app
+} // namespace snipin::app

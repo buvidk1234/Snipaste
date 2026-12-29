@@ -15,7 +15,7 @@
 #include <limits>
 #include <utility>
 
-namespace snipaste::ui::annotation {
+namespace snipin::ui::annotation {
 using Tool = core::AnnotationTool;
 using ArrowStyle = core::ArrowStyle;
 using ArrowHead = core::ArrowHead;
@@ -787,4 +787,4 @@ QImage AnnotationRenderer::render(const QImage &image, const QVector<Shape> &sha
     return result;
 }
 
-} // namespace snipaste::ui::annotation
+} // namespace snipin::ui::annotation

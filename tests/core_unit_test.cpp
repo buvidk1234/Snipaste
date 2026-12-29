@@ -18,7 +18,7 @@
 #include <algorithm>
 #include <atomic>
 
-using namespace snipaste::core;
+using namespace snipin::core;
 
 class CoreUnitTest final : public QObject
 {
@@ -154,11 +154,11 @@ void CoreUnitTest::rejectsMalformedGeometry()
 
 void CoreUnitTest::normalizesMultiValueOptions()
 {
-    const QStringList input{QStringLiteral("snipaste"), QStringLiteral("snip"),   QStringLiteral("--area"),
+    const QStringList input{QStringLiteral("snipin"), QStringLiteral("snip"),   QStringLiteral("--area"),
                             QStringLiteral("-10"),      QStringLiteral("20"),     QStringLiteral("300"),
                             QStringLiteral("400"),      QStringLiteral("--block")};
     const QStringList normalized = normalizeMultiValueOptions(input);
-    const QStringList expected{QStringLiteral("snipaste"), QStringLiteral("snip"),
+    const QStringList expected{QStringLiteral("snipin"), QStringLiteral("snip"),
                                QStringLiteral("--area=-10,20,300,400"), QStringLiteral("--block=")};
     QCOMPARE(normalized, expected);
 }
@@ -308,7 +308,7 @@ void CoreUnitTest::loadsLegacyHistoryWithoutInventingGeometry()
     QCOMPARE(history.backgroundAt(1), oldBackground);
 
     // An explicitly empty index must not resurrect the numbered legacy files.
-    QFile order(dir.filePath(QStringLiteral(".snipaste-order")));
+    QFile order(dir.filePath(QStringLiteral(".snipin-order")));
     QVERIFY(order.open(QIODevice::WriteOnly | QIODevice::Truncate));
     order.close();
     history.loadFromDirectory(directory.path());

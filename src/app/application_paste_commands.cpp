@@ -13,13 +13,13 @@
 #include <QMimeData>
 #include <QUrl>
 
-namespace snipaste::app
+namespace snipin::app
 {
 
-using snipaste::ui::clipboardColorImage;
-using snipaste::ui::clipboardHtmlImage;
-using snipaste::ui::clipboardTextImage;
-using snipaste::ui::parseClipboardColor;
+using snipin::ui::clipboardColorImage;
+using snipin::ui::clipboardHtmlImage;
+using snipin::ui::clipboardTextImage;
+using snipin::ui::parseClipboardColor;
 
 void ApplicationController::registerPasteCommands()
 {
@@ -185,4 +185,4 @@ void ApplicationController::registerPasteCommands()
     });
 }
 
-} // namespace snipaste::app
+} // namespace snipin::app

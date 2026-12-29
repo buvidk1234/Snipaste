@@ -47,7 +47,7 @@
 #include <mmsystem.h>
 #endif
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 
 class SnipBorderOverlay final : public QWidget
@@ -1123,7 +1123,7 @@ void SnipOverlay::keyPressEvent(QKeyEvent *event)
     }
 
     if (m_canvas && event->key() == Qt::Key_Z &&
-        event->modifiers() == (snipaste::platform::primaryModifier() | Qt::ShiftModifier))
+        event->modifiers() == (snipin::platform::primaryModifier() | Qt::ShiftModifier))
     {
         m_canvas->clearAnnotations();
         event->accept();
@@ -1140,7 +1140,7 @@ void SnipOverlay::keyPressEvent(QKeyEvent *event)
 
     if (event->key() == Qt::Key_Alt && !event->isAutoRepeat() && !m_selectionConfirmed && !m_dragging)
     {
-        // Snipaste summons the magnifier with Alt and toggles the two guide
+        // Snipin summons the magnifier with Alt and toggles the two guide
         // lines with the same key.  The magnifier itself remains available
         // after the shortcut so a short Alt press never makes the capture
         // preview disappear unexpectedly.
@@ -1220,12 +1220,12 @@ void SnipOverlay::keyPressEvent(QKeyEvent *event)
         }
     }
 
-    if ((event->key() == Qt::Key_A && event->modifiers() == snipaste::platform::primaryModifier()) ||
+    if ((event->key() == Qt::Key_A && event->modifiers() == snipin::platform::primaryModifier()) ||
         (event->key() == Qt::Key_R && event->modifiers() == Qt::NoModifier))
     {
-        if (event->key() == Qt::Key_A && event->modifiers() == snipaste::platform::primaryModifier())
+        if (event->key() == Qt::Key_A && event->modifiers() == snipin::platform::primaryModifier())
         {
-            // Snipaste cycles the full-screen target on repeated primary+A:
+            // Snipin cycles the full-screen target on repeated primary+A:
             // current screen -> virtual desktop -> current screen.  The
             // first press must always establish the current-screen frame,
             // even when the overlay started with no confirmed selection.
@@ -1248,7 +1248,7 @@ void SnipOverlay::keyPressEvent(QKeyEvent *event)
         return;
     }
 
-    if (event->key() == Qt::Key_S && event->modifiers().testFlag(snipaste::platform::primaryModifier()) &&
+    if (event->key() == Qt::Key_S && event->modifiers().testFlag(snipin::platform::primaryModifier()) &&
         event->modifiers().testFlag(Qt::AltModifier) &&
         m_copyAsFileMode != static_cast<int>(CopyAsFileMode::Disabled))
     {
@@ -1256,7 +1256,7 @@ void SnipOverlay::keyPressEvent(QKeyEvent *event)
         return;
     }
 
-    if (event->key() == Qt::Key_S && event->modifiers().testFlag(snipaste::platform::primaryModifier()))
+    if (event->key() == Qt::Key_S && event->modifiers().testFlag(snipin::platform::primaryModifier()))
     {
         if (event->modifiers().testFlag(Qt::ShiftModifier))
             quickSaveSelection();
@@ -1265,21 +1265,21 @@ void SnipOverlay::keyPressEvent(QKeyEvent *event)
         return;
     }
 
-    if (event->key() == Qt::Key_P && event->modifiers() == snipaste::platform::primaryModifier())
+    if (event->key() == Qt::Key_P && event->modifiers() == snipin::platform::primaryModifier())
     {
         printSelection();
         return;
     }
 
-    if (event->key() == Qt::Key_T && event->modifiers().testFlag(snipaste::platform::primaryModifier()))
+    if (event->key() == Qt::Key_T && event->modifiers().testFlag(snipin::platform::primaryModifier()))
     {
         pasteSelection();
         return;
     }
 
-    if ((event->key() == Qt::Key_C && event->modifiers().testFlag(snipaste::platform::primaryModifier())) ||
+    if ((event->key() == Qt::Key_C && event->modifiers().testFlag(snipin::platform::primaryModifier())) ||
         (event->key() == Qt::Key_Insert &&
-         event->modifiers().testFlag(snipaste::platform::primaryModifier())))
+         event->modifiers().testFlag(snipin::platform::primaryModifier())))
     {
         copySelection();
         return;
@@ -1596,7 +1596,7 @@ void SnipOverlay::drawShortcutHints(QPainter &painter) const
     row(2, {QStringLiteral("1"), QStringLiteral("2"), QStringLiteral("/"), QStringLiteral("mouse")},
         m_selectionConfirmed ? QStringLiteral("从中心调整区域大小")
                              : QStringLiteral("选择上一层/下一层界面元素"));
-    row(3, {snipaste::platform::primaryModifierText(), QStringLiteral("A")},
+    row(3, {snipin::platform::primaryModifierText(), QStringLiteral("A")},
         QStringLiteral("设置截屏区域为当前屏幕/全屏"));
     if (!m_selectionConfirmed)
         row(4, {QStringLiteral("R"), QStringLiteral("Shift"), QStringLiteral("R")},
@@ -1868,4 +1868,4 @@ void SnipOverlay::drawCapturedCursor(const QScreen *screen)
                        scaledCursor);
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

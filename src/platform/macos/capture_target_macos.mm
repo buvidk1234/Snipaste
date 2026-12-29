@@ -19,7 +19,7 @@
 #include <libproc.h>
 #include <memory>
 
-namespace snipaste::platform {
+namespace snipin::platform {
 
 namespace {
 
@@ -527,4 +527,4 @@ bool postMacScrollStep(quintptr nativeWindow, const QPoint &globalPoint)
     return true;
 }
 
-} // namespace snipaste::platform
+} // namespace snipin::platform

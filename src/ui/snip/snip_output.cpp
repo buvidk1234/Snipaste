@@ -10,17 +10,17 @@
 #include <QStandardPaths>
 #include <QToolTip>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 
 QString SnipOverlay::outputFileName() const
 {
-    QString defaultName = snipaste::core::expandOutputFilePattern(
-        m_outputFileNamePattern.trimmed().isEmpty() ? QStringLiteral("Snipaste_$yyyy-MM-dd_HH-mm-ss$.png")
+    QString defaultName = snipin::core::expandOutputFilePattern(
+        m_outputFileNamePattern.trimmed().isEmpty() ? QStringLiteral("Snipin_$yyyy-MM-dd_HH-mm-ss$.png")
                                                     : m_outputFileNamePattern,
         QDateTime::currentDateTime());
     if (defaultName.trimmed().isEmpty())
-        defaultName = QStringLiteral("snipaste.png");
+        defaultName = QStringLiteral("snipin.png");
     return defaultName;
 }
 
@@ -180,4 +180,4 @@ void SnipOverlay::barcodeSelection()
     close();
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

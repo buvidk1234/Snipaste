@@ -6,7 +6,7 @@
 #include <QTimer>
 #include <QWidget>
 #include <functional>
-namespace snipaste::ui::annotation
+namespace snipin::ui::annotation
 {
 inline QString dropdownButtonStyle()
 {
@@ -103,4 +103,4 @@ class HoverPopupFilter : public QObject
     QTimer m_timer;
 };
 
-} // namespace snipaste::ui::annotation
+} // namespace snipin::ui::annotation

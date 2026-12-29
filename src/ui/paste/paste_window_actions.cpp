@@ -33,7 +33,7 @@
 #include <QWidgetAction>
 #include <QtConcurrentRun>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 void PasteWindow::cropImage()
 {
@@ -414,7 +414,7 @@ void PasteWindow::contextMenuEvent(QContextMenuEvent *event)
     viewFolderAction->setEnabled(false);
     menu.addSeparator();
     QAction *closeAction = menu.addAction(QStringLiteral("\u5173\u95ed"));
-    closeAction->setShortcut(QKeySequence(snipaste::platform::primaryModifier() | Qt::Key_W));
+    closeAction->setShortcut(QKeySequence(snipin::platform::primaryModifier() | Qt::Key_W));
     QAction *destroyAction = menu.addAction(QStringLiteral("\u9500\u6bc1"));
     destroyAction->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_Escape));
     QMenu *infoMenu = menu.addMenu(QStringLiteral("%1 \u00d7 %2").arg(width()).arg(height()));
@@ -644,4 +644,4 @@ void PasteWindow::contextMenuEvent(QContextMenuEvent *event)
         close();
     }
 }
-} // namespace snipaste::ui
+} // namespace snipin::ui

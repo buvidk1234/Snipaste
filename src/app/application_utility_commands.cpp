@@ -19,15 +19,15 @@
 #include <windows.h>
 #endif
 
-namespace snipaste::app
+namespace snipin::app
 {
 
-using snipaste::ui::captureAllScreens;
-using snipaste::ui::colorAtCursor;
+using snipin::ui::captureAllScreens;
+using snipin::ui::colorAtCursor;
 
-using snipaste::ui::clipboardTextImage;
+using snipin::ui::clipboardTextImage;
 
-using snipaste::platform::pasteClipboardAsKeyboardInput;
+using snipin::platform::pasteClipboardAsKeyboardInput;
 
 void ApplicationController::registerUtilityCommands()
 {
@@ -67,15 +67,15 @@ void ApplicationController::registerUtilityCommands()
         QStringLiteral("history.open"),
         QStringLiteral("打开截屏历史"),
         [this] {
-            snipaste::ui::ScreenshotHistoryDialog dialog(m_history.history());
-            QObject::connect(&dialog, &snipaste::ui::ScreenshotHistoryDialog::copyRequested,
+            snipin::ui::ScreenshotHistoryDialog dialog(m_history.history());
+            QObject::connect(&dialog, &snipin::ui::ScreenshotHistoryDialog::copyRequested,
                              [](const QImage &image) {
-                                 snipaste::ui::copyImageToClipboard(
-                                     image, false, snipaste::ui::ClipboardImageSource::Screenshot);
+                                 snipin::ui::copyImageToClipboard(
+                                     image, false, snipin::ui::ClipboardImageSource::Screenshot);
                              });
-            QObject::connect(&dialog, &snipaste::ui::ScreenshotHistoryDialog::pasteRequested,
+            QObject::connect(&dialog, &snipin::ui::ScreenshotHistoryDialog::pasteRequested,
                              [this](const QImage &image) { m_pastes.createPaste(image); });
-            QObject::connect(&dialog, &snipaste::ui::ScreenshotHistoryDialog::clearRequested, this,
+            QObject::connect(&dialog, &snipin::ui::ScreenshotHistoryDialog::clearRequested, this,
                              [this] { m_history.persist(); });
             dialog.exec();
         },
@@ -97,10 +97,10 @@ void ApplicationController::registerUtilityCommands()
     });
     m_commands.registerCommand({
         QStringLiteral("app.about"),
-        QStringLiteral("关于 snipaste"),
+        QStringLiteral("关于 Snipin"),
         [] {
-            QMessageBox::about(nullptr, QStringLiteral("关于 snipaste"),
-                               QStringLiteral("snipaste %1\n开源截图、贴图和标注工具")
+            QMessageBox::about(nullptr, QStringLiteral("关于 Snipin"),
+                               QStringLiteral("Snipin %1\n开源截图、贴图和标注工具")
                                    .arg(QCoreApplication::applicationVersion()));
         },
     });
@@ -111,11 +111,11 @@ void ApplicationController::registerUtilityCommands()
     });
     m_commands.registerCommand({
         QStringLiteral("app.purchase"),
-        QStringLiteral("支持原 Snipaste"),
+        QStringLiteral("支持 Snipin"),
         [] {
-            QMessageBox::information(nullptr, QStringLiteral("snipaste"),
-                                     QStringLiteral("snipaste 是开源版本，不需要购买授权。\n"
-                                                    "如果你需要支持原 Snipaste，请访问其官方网站。"));
+            QMessageBox::information(nullptr, QStringLiteral("Snipin"),
+                                     QStringLiteral("Snipin 是开源版本，不需要购买授权。\n"
+                                                    "如果你需要支持 Snipin，请访问 snipin.meorvo.com。"));
         },
     });
     m_commands.registerCommand({
@@ -124,8 +124,8 @@ void ApplicationController::registerUtilityCommands()
         [this] {
             const QString program = QCoreApplication::applicationFilePath();
             QStringList arguments = QCoreApplication::arguments().mid(1);
-            arguments.removeAll(QStringLiteral("--snipaste-restart"));
-            arguments.append(QStringLiteral("--snipaste-restart"));
+            arguments.removeAll(QStringLiteral("--snipin-restart"));
+            arguments.append(QStringLiteral("--snipin-restart"));
             if (QProcess::startDetached(program, arguments))
                 m_app.quit();
             else
@@ -163,8 +163,8 @@ void ApplicationController::registerUtilityCommands()
             const QMimeData *mime = QApplication::clipboard()->mimeData();
             if (!mime || !mime->hasText())
                 return;
-            snipaste::ui::copyImageToClipboard(clipboardTextImage(mime->text(), &m_config), false,
-                                               snipaste::ui::ClipboardImageSource::Screenshot);
+            snipin::ui::copyImageToClipboard(clipboardTextImage(mime->text(), &m_config), false,
+                                               snipin::ui::ClipboardImageSource::Screenshot);
             pasteClipboardAsKeyboardInput();
         },
     });
@@ -189,7 +189,7 @@ void ApplicationController::registerUtilityCommands()
             QImage image = QApplication::clipboard()->image();
             if (image.isNull())
                 image = captureAllScreens();
-            const auto result = snipaste::core::BarcodeService::recognize(image);
+            const auto result = snipin::core::BarcodeService::recognize(image);
             QApplication::clipboard()->setText(result.success ? result.text : QString());
         },
     });
@@ -204,4 +204,4 @@ void ApplicationController::registerUtilityCommands()
          }});
 }
 
-} // namespace snipaste::app
+} // namespace snipin::app

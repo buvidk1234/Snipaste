@@ -5,7 +5,7 @@
 #include <QGuiApplication>
 #include <QUrl>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 
 ClipboardImageData::ClipboardImageData(const QImage &image, bool includeWindowsBitmap)
@@ -63,4 +63,4 @@ QVariant ClipboardImageData::retrieveData(const QString &mimeType, QMetaType pre
     return QMimeData::retrieveData(mimeType, preferredType);
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

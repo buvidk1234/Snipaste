@@ -10,21 +10,21 @@
 #include <QObject>
 #include <memory>
 
-namespace snipaste::core
+namespace snipin::core
 {
 class CommandRegistry;
 class ConfigStore;
 class WordbookRepository;
 }
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 class SnipOverlay;
 class TranslationPopup;
 class WordbookDialog;
 }
 
-namespace snipaste::app
+namespace snipin::app
 {
 
 class TranslationController final : public QObject
@@ -82,4 +82,4 @@ class TranslationController final : public QObject
     bool m_imageRequest = false;
 };
 
-} // namespace snipaste::app
+} // namespace snipin::app

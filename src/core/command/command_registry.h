@@ -5,7 +5,7 @@
 #include <QHash>
 #include <QStringList>
 
-namespace snipaste::core {
+namespace snipin::core {
 
 struct Command {
     QString id;
@@ -26,4 +26,4 @@ private:
     QHash<QString, Command> m_commands;
 };
 
-} // namespace snipaste::core
+} // namespace snipin::core

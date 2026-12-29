@@ -8,7 +8,7 @@
 #include <QClipboard>
 #include <QFrame>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 void PasteManager::forEachWindow(const std::function<void(PasteWindow *)> &action)
 {
@@ -947,7 +947,7 @@ void PasteManager::onWindowActivated(PasteWindow *window, Qt::KeyboardModifiers 
 {
     if (!window)
         return;
-    if (modifiers.testFlag(snipaste::platform::primaryModifier()))
+    if (modifiers.testFlag(snipin::platform::primaryModifier()))
     {
         const int index = m_selected.indexOf(window);
         if (index >= 0)
@@ -967,4 +967,4 @@ void PasteManager::onWindowActivated(PasteWindow *window, Qt::KeyboardModifiers 
     }
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

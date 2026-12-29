@@ -6,13 +6,13 @@
 #include <QSaveFile>
 #include <QSettings>
 #include <QTextStream>
-namespace snipaste::platform
+namespace snipin::platform
 {
 #if defined(Q_OS_MACOS)
 bool setMacLoginStartup(bool enabled)
 {
     const QString launchAgentsPath = QDir::home().filePath(QStringLiteral("Library/LaunchAgents"));
-    const QString plistPath = QDir(launchAgentsPath).filePath(QStringLiteral("com.snipaste.plist"));
+    const QString plistPath = QDir(launchAgentsPath).filePath(QStringLiteral("com.snipin.plist"));
     if (!enabled)
         return !QFile::exists(plistPath) || QFile::remove(plistPath);
 
@@ -26,7 +26,7 @@ bool setMacLoginStartup(bool enabled)
            << QStringLiteral("<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" ")
            << QStringLiteral("\"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n")
            << QStringLiteral("<plist version=\"1.0\"><dict>\n")
-           << QStringLiteral("<key>Label</key><string>com.snipaste</string>\n")
+           << QStringLiteral("<key>Label</key><string>com.snipin</string>\n")
            << QStringLiteral("<key>ProgramArguments</key><array><string>")
            << QFileInfo(QCoreApplication::applicationFilePath()).absoluteFilePath().toHtmlEscaped()
            << QStringLiteral("</string></array>\n") << QStringLiteral("<key>RunAtLoad</key><true/>\n")
@@ -45,10 +45,10 @@ bool setLoginStartup(bool enabled)
     QSettings settings(QStringLiteral("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run"),
                        QSettings::NativeFormat);
     if (enabled)
-        settings.setValue(QStringLiteral("snipaste"),
+        settings.setValue(QStringLiteral("snipin"),
                           QDir::toNativeSeparators(QCoreApplication::applicationFilePath()));
     else
-        settings.remove(QStringLiteral("snipaste"));
+        settings.remove(QStringLiteral("snipin"));
     settings.sync();
     return settings.status() == QSettings::NoError;
 #elif defined(Q_OS_MACOS)
@@ -58,4 +58,4 @@ bool setLoginStartup(bool enabled)
     return true;
 #endif
 }
-} // namespace snipaste::platform
+} // namespace snipin::platform

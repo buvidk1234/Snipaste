@@ -9,9 +9,9 @@
 class QWidget;
 class QProgressDialog;
 
-namespace snipaste::core { class ConfigStore; }
+namespace snipin::core { class ConfigStore; }
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 class UpdateController final : public QObject
 {
@@ -38,4 +38,4 @@ private:
     QString m_lastPromptedVersion;
 };
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

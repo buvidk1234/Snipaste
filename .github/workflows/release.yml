@@ -1,7 +1,7 @@
 name: Release
 
 # By default, releases are published in this repository. To keep source private
-# and publish binaries elsewhere, set the SNIPASTE_RELEASE_REPOSITORY repository
+# and publish binaries elsewhere, set the SNIPIN_RELEASE_REPOSITORY repository
 # variable and a RELEASE_TOKEN secret with contents write access to that target.
 
 on:
@@ -32,7 +32,7 @@ jobs:
       - id: version
         env:
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
-          RELEASE_REPOSITORY: ${{ vars.SNIPASTE_RELEASE_REPOSITORY || github.repository }}
+          RELEASE_REPOSITORY: ${{ vars.SNIPIN_RELEASE_REPOSITORY || github.repository }}
         run: |
           if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
             echo 'Expected a version tag such as v0.1.3 or v0.1.3-rc.1' >&2
@@ -85,7 +85,7 @@ jobs:
           RELEASE_VERSION: ${{ needs.version.outputs.version }}
           UPDATE_REPOSITORY: ${{ needs.version.outputs.repository }}
         run: |
-          cmake --preset "$BUILD_PRESET" -DSNIPASTE_RELEASE_VERSION="$RELEASE_VERSION" -DSNIPASTE_UPDATE_REPOSITORY="$UPDATE_REPOSITORY"
+          cmake --preset "$BUILD_PRESET" -DSNIPIN_RELEASE_VERSION="$RELEASE_VERSION" -DSNIPIN_UPDATE_REPOSITORY="$UPDATE_REPOSITORY"
       - name: Build
         run: cmake --build --preset "$BUILD_PRESET"
       - name: Test
@@ -133,7 +133,7 @@ jobs:
           }
           cmake --build --preset $env:BUILD_PRESET --target package
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $env:SNIPASTE_TEST_SETUP = (Resolve-Path "dist/snipaste-$env:RELEASE_VERSION-windows-x64-setup.exe").Path
+          $env:SNIPIN_TEST_SETUP = (Resolve-Path "dist/snipin-$env:RELEASE_VERSION-windows-x64-setup.exe").Path
           python tests/update_installer_test.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Package macOS
@@ -163,12 +163,12 @@ jobs:
         with:
           repository: ${{ needs.version.outputs.repository }}
           tag_name: ${{ needs.version.outputs.tag }}
-          name: snipaste ${{ needs.version.outputs.version }}
+          name: snipin ${{ needs.version.outputs.version }}
           prerelease: ${{ contains(needs.version.outputs.version, '-') }}
           generate_release_notes: ${{ needs.version.outputs.repository == github.repository }}
           body: |
             Windows: run the windows-x64-setup.exe installer.
-            macOS (Apple Silicon): open the macos-arm64.dmg and drag snipaste.app to Applications.
+            macOS (Apple Silicon): open the macos-arm64.dmg and drag snipin.app to Applications.
             Both packages include the Qt runtime and have SHA-256 checksum files. In-app updates download, verify, install and restart automatically.
           files: |
             dist/*.dmg

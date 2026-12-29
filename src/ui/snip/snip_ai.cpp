@@ -6,7 +6,7 @@
 #include <QEvent>
 #include <QFrame>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 namespace
 {
@@ -91,4 +91,4 @@ void SnipOverlay::showTranslationPopup(TranslationPopup *popup)
     popup->showScreenshot(m_selection);
     popup->setFocus(Qt::OtherFocusReason);
 }
-} // namespace snipaste::ui
+} // namespace snipin::ui

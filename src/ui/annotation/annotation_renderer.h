@@ -8,7 +8,7 @@ class QPainter;
 class QPen;
 class QTextDocument;
 
-namespace snipaste::ui::annotation {
+namespace snipin::ui::annotation {
 
 using Shape = core::AnnotationShape;
 class EffectCache;
@@ -45,4 +45,4 @@ private:
     QSize m_imageSize;
 };
 
-} // namespace snipaste::ui::annotation
+} // namespace snipin::ui::annotation

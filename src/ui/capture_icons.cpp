@@ -10,7 +10,7 @@
 
 #include <cmath>
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 namespace {
 QString lucideBody(CaptureIcon kind)
@@ -635,4 +635,4 @@ QIcon captureIcon(CaptureIcon kind, bool light)
     return icon;
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

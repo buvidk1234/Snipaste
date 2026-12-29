@@ -4,7 +4,7 @@
 #include <QString>
 #include <QUrl>
 
-namespace snipaste::core {
+namespace snipin::core {
 
 struct ReleaseInfo {
     QString version;
@@ -32,4 +32,4 @@ ReleaseResult selectGitHubRelease(const QByteArray &json, const QString &current
                                  const QString &repository);
 QString updatePlatform();
 
-} // namespace snipaste::core
+} // namespace snipin::core

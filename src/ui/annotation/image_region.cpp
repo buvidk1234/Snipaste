@@ -3,7 +3,7 @@
 #include <QPainter>
 #include <QTransform>
 
-namespace snipaste::ui::annotation {
+namespace snipin::ui::annotation {
 
 void paintMagnifiedRegion(QPainter &painter, const QImage &frame,
                           const QRectF &source, const QRectF &target)
@@ -30,4 +30,4 @@ void paintMagnifiedRegion(QPainter &painter, const QImage &frame,
     painter.restore();
 }
 
-} // namespace snipaste::ui::annotation
+} // namespace snipin::ui::annotation

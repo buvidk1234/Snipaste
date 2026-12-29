@@ -2,7 +2,7 @@
 
 #include <QRegularExpression>
 
-namespace snipaste::core {
+namespace snipin::core {
 
 OcrResult parseTesseractTsv(const QByteArray &data)
 {
@@ -72,4 +72,4 @@ QString OcrResult::textAt(QPointF point, qreal selectionWidth) const
     return text.mid(start, end - start).trimmed().remove(hanGap);
 }
 
-} // namespace snipaste::core
+} // namespace snipin::core

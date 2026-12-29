@@ -10,7 +10,7 @@
 #include <QRegularExpression>
 #include <QUrl>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 void PasteWindow::applyDroppedImage(const QImage &image)
 {
@@ -126,4 +126,4 @@ void PasteWindow::downloadDroppedImage(const QUrl &url)
         network->deleteLater();
     });
 }
-} // namespace snipaste::ui
+} // namespace snipin::ui

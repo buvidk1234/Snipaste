@@ -8,7 +8,7 @@
 #include <functional>
 #include <optional>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 
 // Native accessibility providers may stall. Keep them off the GUI thread and
@@ -41,4 +41,4 @@ class CaptureTargetWorker final : public QThread
     bool m_stopping = false;
 };
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

@@ -12,13 +12,13 @@
 #include "platform/macos/system.h"
 #endif
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 bool ensureMacScreenCaptureAccess(const QString &operation)
 {
 #if defined(Q_OS_MACOS)
-    if (snipaste::platform::macScreenCaptureAccessGranted()
-        || snipaste::platform::requestMacScreenCaptureAccess())
+    if (snipin::platform::macScreenCaptureAccessGranted()
+        || snipin::platform::requestMacScreenCaptureAccess())
         return true;
     QString applicationPath = QCoreApplication::applicationFilePath();
     const qsizetype bundleSuffix = applicationPath.lastIndexOf(
@@ -28,8 +28,8 @@ bool ensureMacScreenCaptureAccess(const QString &operation)
     qWarning().noquote() << "macOS Screen Recording permission check/request failed for" << applicationPath;
     QMessageBox::warning(nullptr,
                           QStringLiteral("需要屏幕录制权限"),
-                          QStringLiteral("请在“系统设置 → 隐私与安全性 → 屏幕录制”中允许 snipaste。\n\n"
-                                         "如果权限已开启但仍被拒绝，请用“−”移除旧的 snipaste 记录，"
+                          QStringLiteral("请在“系统设置 → 隐私与安全性 → 屏幕录制”中允许 Snipin。\n\n"
+                                         "如果权限已开启但仍被拒绝，请用“−”移除旧的 Snipin 记录，"
                                          "再用“+”添加下面的当前应用：\n%2\n\n"
                                          "设置完成后，请完全退出并重新打开此应用，然后再开始%1。")
                               .arg(operation, applicationPath));
@@ -54,7 +54,7 @@ QImage captureScreens(const QList<QScreen *> &screens)
     for (QScreen *screen : screens) {
         if (!screen)
             continue;
-        QImage image = snipaste::platform::captureScreen(screen);
+        QImage image = snipin::platform::captureScreen(screen);
         const QRect target = screen->geometry().translated(-virtualGeometry.topLeft());
         if (image.size() != target.size())
             image = image.scaled(target.size(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
@@ -80,7 +80,7 @@ QColor colorAtCursor()
     if (!screen)
         return {};
     const QPoint local = QCursor::pos() - screen->geometry().topLeft();
-    const QImage image = snipaste::platform::captureScreen(screen);
+    const QImage image = snipin::platform::captureScreen(screen);
     if (image.isNull() || screen->geometry().width() <= 0 || screen->geometry().height() <= 0)
         return {};
     const qreal scaleX = qreal(image.width()) / qreal(screen->geometry().width());
@@ -90,4 +90,4 @@ QColor colorAtCursor()
     return image.pixelColor(pixel);
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

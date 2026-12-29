@@ -47,7 +47,7 @@
 #include <winrt/base.h>
 #endif
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 #ifdef Q_OS_WIN
 bool showNativeShare(QWidget *owner, const QImage &image)
@@ -55,7 +55,7 @@ bool showNativeShare(QWidget *owner, const QImage &image)
     if (image.isNull() || !owner || QGuiApplication::platformName() == QStringLiteral("offscreen"))
         return false;
     const QString path = QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation))
-        .filePath(QStringLiteral("snipaste-share-%1.png").arg(QUuid::createUuid().toString(QUuid::Id128)));
+        .filePath(QStringLiteral("snipin-share-%1.png").arg(QUuid::createUuid().toString(QUuid::Id128)));
     if (!image.save(path, "PNG"))
         return false;
 
@@ -80,7 +80,7 @@ bool showNativeShare(QWidget *owner, const QImage &image)
                                                      winrt::Windows::ApplicationModel::DataTransfer::DataRequestedEventArgs const &args) {
             const auto file = StorageFile::GetFileFromPathAsync(*sharedPath).get();
             auto data = args.Request().Data();
-            data.Properties().Title(L"snipaste 截图");
+            data.Properties().Title(L"Snipin 截图");
             auto items = winrt::single_threaded_vector<winrt::Windows::Storage::IStorageItem>();
             items.Append(file);
             data.SetStorageItems(items);
@@ -207,7 +207,7 @@ void SnipOverlay::createSizeToolbar()
         row->addWidget(button); return button;
     };
     connect(add(CaptureIcon::SelectScreen, QStringLiteral("选择屏幕"),
-               QStringLiteral("选择当前屏幕 (%1)").arg(snipaste::platform::primaryShortcutText(QStringLiteral("A")))),
+               QStringLiteral("选择当前屏幕 (%1)").arg(snipin::platform::primaryShortcutText(QStringLiteral("A")))),
             &QToolButton::clicked, this, &SnipOverlay::selectCurrentScreen);
     connect(add(CaptureIcon::Refresh, QStringLiteral("刷新截图"), QStringLiteral("刷新截图 (F5)")),
             &QToolButton::clicked, this, &SnipOverlay::refreshBackground);
@@ -551,14 +551,14 @@ bool SnipOverlay::handleProShortcut(QKeyEvent *event)
     const int key = event->key();
     const auto modifiers = event->modifiers();
     if (m_selectionConfirmed && m_toolbar &&
-        ((modifiers == snipaste::platform::primaryModifier() && key >= Qt::Key_1 && key <= Qt::Key_9) ||
+        ((modifiers == snipin::platform::primaryModifier() && key >= Qt::Key_1 && key <= Qt::Key_9) ||
          (modifiers == Qt::NoModifier && (key == Qt::Key_B || key == Qt::Key_T || key == Qt::Key_N || key == Qt::Key_E))))
     {
         for (auto *button : m_toolbar->findChildren<QToolButton *>())
         {
             if (!button->property("annotationTool").isValid())
                 continue;
-            if ((modifiers == snipaste::platform::primaryModifier() &&
+            if ((modifiers == snipin::platform::primaryModifier() &&
                  button->property("pageIndex").toInt() + 1 == key - Qt::Key_0) ||
                 (modifiers == Qt::NoModifier && !button->property("toolKey").toString().isEmpty() &&
                  button->property("toolKey").toString() == QKeySequence(key).toString()))
@@ -584,7 +584,7 @@ bool SnipOverlay::handleProShortcut(QKeyEvent *event)
             : (m_regionHistoryIndex + direction + count) % count;
         resetSelection(); m_selection = m_regionHistory.at(m_regionHistoryIndex); confirmSelection(); return true;
     }
-    if (key == Qt::Key_A && modifiers == snipaste::platform::primaryModifier()) {
+    if (key == Qt::Key_A && modifiers == snipin::platform::primaryModifier()) {
         // Keep the repeated shortcut cycle identical to the normal key path:
         // current screen -> all screens -> current screen.  In particular,
         // the first press from an unconfirmed overlay must not jump directly
@@ -631,8 +631,8 @@ bool SnipOverlay::handleProShortcut(QKeyEvent *event)
     }
     if (!direction.isNull() && m_selectionConfirmed) {
         QRect next = m_selection;
-        if (modifiers == snipaste::platform::primaryModifier() || modifiers == Qt::ShiftModifier) {
-            const int step = modifiers == snipaste::platform::primaryModifier() ? 1 : -1;
+        if (modifiers == snipin::platform::primaryModifier() || modifiers == Qt::ShiftModifier) {
+            const int step = modifiers == snipin::platform::primaryModifier() ? 1 : -1;
             if (direction.x() < 0) next.adjust(-step, 0, 0, 0);
             if (direction.x() > 0) next.adjust(0, 0, step, 0);
             if (direction.y() < 0) next.adjust(0, -step, 0, 0);
@@ -697,7 +697,7 @@ void SnipOverlay::showOutputMenu(const QPoint &position, bool shareOnly)
             close();
         });
         if (m_copyAsFileMode != static_cast<int>(CopyAsFileMode::Disabled))
-            copyFile->setShortcut(QKeySequence(snipaste::platform::primaryModifier() | Qt::AltModifier | Qt::Key_S));
+            copyFile->setShortcut(QKeySequence(snipin::platform::primaryModifier() | Qt::AltModifier | Qt::Key_S));
         menu->addAction(QStringLiteral("保存图像…"), this, [this] { saveSelection(); })->setShortcut(QKeySequence::Save);
 #ifdef Q_OS_WIN
         if (QGuiApplication::platformName() != QStringLiteral("offscreen")) {
@@ -805,11 +805,11 @@ void SnipOverlay::showOutputMenu(const QPoint &position, bool shareOnly)
     auto *hints = menu->addAction(QStringLiteral("快捷键提示"));
     a1->setShortcut(QKeySequence::Copy);
     if (m_copyAsFileMode != static_cast<int>(CopyAsFileMode::Disabled))
-        a2->setShortcut(QKeySequence(snipaste::platform::primaryModifier() | Qt::AltModifier | Qt::Key_S));
+        a2->setShortcut(QKeySequence(snipin::platform::primaryModifier() | Qt::AltModifier | Qt::Key_S));
     a3->setShortcut(QKeySequence::Save);
-    a4->setShortcut(QKeySequence(snipaste::platform::primaryModifier() | Qt::ShiftModifier | Qt::Key_S));
+    a4->setShortcut(QKeySequence(snipin::platform::primaryModifier() | Qt::ShiftModifier | Qt::Key_S));
     a5->setShortcut(QKeySequence::Print);
-    a6->setShortcut(QKeySequence(snipaste::platform::primaryModifier() | Qt::Key_T));
+    a6->setShortcut(QKeySequence(snipin::platform::primaryModifier() | Qt::Key_T));
     a8->setShortcut(QKeySequence(Qt::Key_F5));
     hints->setCheckable(true); hints->setChecked(m_showShortcutHints);
     connect(hints, &QAction::toggled, this, [this](bool enabled) { m_showShortcutHints = enabled; update(); });
@@ -820,4 +820,4 @@ void SnipOverlay::showOutputMenu(const QPoint &position, bool shareOnly)
     menu->popup(position);
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

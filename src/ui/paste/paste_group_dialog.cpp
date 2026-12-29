@@ -12,7 +12,7 @@
 #include <QPushButton>
 #include <QVBoxLayout>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 void showPasteGroupDialog(PasteManager &pasteManager)
 {
@@ -33,7 +33,7 @@ void showPasteGroupDialog(PasteManager &pasteManager)
         const int groupIndex = list->currentRow();
         const auto windows = pasteManager.windowsInGroup(groupIndex);
         int number = 1;
-        for (snipaste::ui::PasteWindow *window : windows)
+        for (snipin::ui::PasteWindow *window : windows)
         {
             if (!window)
                 continue;
@@ -146,4 +146,4 @@ void showPasteGroupDialog(PasteManager &pasteManager)
     QObject::connect(dialogButtons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     dialog.exec();
 }
-} // namespace snipaste::ui
+} // namespace snipin::ui

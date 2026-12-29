@@ -3,7 +3,7 @@
 #include <QImage>
 #include <QString>
 
-namespace snipaste::core {
+namespace snipin::core {
 
 struct BarcodeResult {
     bool success = false;
@@ -17,4 +17,4 @@ public:
     static BarcodeResult recognize(const QImage &image);
 };
 
-} // namespace snipaste::core
+} // namespace snipin::core

@@ -1,6 +1,6 @@
 #include "ui/annotation/annotation_canvas.h"
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 QVariantMap AnnotationCanvas::toolPreferences() const
 {
@@ -155,4 +155,4 @@ void AnnotationCanvas::syncSelectedStyle()
         emit textStyleChanged();
     emit selectionChanged();
 }
-} // namespace snipaste::ui
+} // namespace snipin::ui

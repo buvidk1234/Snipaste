@@ -34,7 +34,7 @@ finish() {
         fi
         printf '{"state":"failed","message":"macOS update failed. The previous application was restored."}\n' > "$status"
     fi
-    if [[ "$restart" == true && -x "$destination/Contents/MacOS/snipaste" ]]; then
+    if [[ "$restart" == true && -x "$destination/Contents/MacOS/snipin" ]]; then
         /usr/bin/env -u QT_PLUGIN_PATH -u QT_QPA_PLATFORM_PLUGIN_PATH \
             /usr/bin/open -a "$destination" --args "${arguments[@]}" || true
     fi
@@ -42,12 +42,12 @@ finish() {
 }
 trap finish EXIT
 
-case "$task_root" in */snipaste-update-*) ;; *) exit 1 ;; esac
-case "$destination" in /*/snipaste.app) ;; *) exit 1 ;; esac
+case "$task_root" in */snipin-update-*) ;; *) exit 1 ;; esac
+case "$destination" in /*/snipin.app) ;; *) exit 1 ;; esac
 case "$archive" in "$task_root"/*) ;; *) exit 1 ;; esac
 # macOS Bash 3.2 can ignore errexit for [[ ... ]] after a compound condition.
 # Reject failed validations explicitly before touching the installed bundle.
-[[ -x "$destination/Contents/MacOS/snipaste" && ! -e "$backup" && ! -e "$next" ]] || exit 1
+[[ -x "$destination/Contents/MacOS/snipin" && ! -e "$backup" && ! -e "$next" ]] || exit 1
 [[ "$(/usr/bin/shasum -a 256 "$archive" | /usr/bin/awk '{print $1}')" == "$expected_hash" ]] || exit 1
 case "$archive" in
     *.dmg)
@@ -55,17 +55,17 @@ case "$archive" in
         /bin/mkdir -p "$mount_point"
         /usr/bin/hdiutil attach -readonly -nobrowse -noautoopen \
             -mountpoint "$mount_point" "$archive" >/dev/null
-        source="$mount_point/snipaste.app"
+        source="$mount_point/snipin.app"
         ;;
     *.zip)
         /bin/mkdir -p "$task_root/expanded"
         /usr/bin/ditto -x -k "$archive" "$task_root/expanded"
-        source="$task_root/expanded/snipaste.app"
+        source="$task_root/expanded/snipin.app"
         ;;
     *) exit 1 ;;
 esac
-[[ -x "$source/Contents/MacOS/snipaste" ]] || exit 1
-[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$source/Contents/Info.plist")" == "com.snipaste.local" ]] || exit 1
+[[ -x "$source/Contents/MacOS/snipin" ]] || exit 1
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$source/Contents/Info.plist")" == "com.snipin.local" ]] || exit 1
 /usr/bin/codesign --verify --deep --strict "$source"
 /usr/bin/ditto "$source" "$next"
 if [[ -n "$mount_point" ]]; then
