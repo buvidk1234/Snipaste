@@ -11,7 +11,7 @@
 #include <QStandardPaths>
 #include <QTemporaryFile>
 
-namespace snipaste::platform {
+namespace snipin::platform {
 using core::OcrResult;
 
 namespace {
@@ -73,7 +73,7 @@ OcrResult recognizeWithTesseract(const QImage &image, const QString &language)
     }
 
     QTemporaryFile inputFile;
-    inputFile.setFileTemplate(QDir::tempPath() + QStringLiteral("/snipaste-ocr-XXXXXX.png"));
+    inputFile.setFileTemplate(QDir::tempPath() + QStringLiteral("/snipin-ocr-XXXXXX.png"));
     if (!inputFile.open() || !image.save(inputFile.fileName(), "PNG"))
         return {false, {}, QStringLiteral("无法创建 OCR 临时图像")};
     inputFile.close();
@@ -147,4 +147,4 @@ OcrResult OcrService::recognize(const QImage &image,
     return tesseractResult;
 }
 
-} // namespace snipaste::platform
+} // namespace snipin::platform

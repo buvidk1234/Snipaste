@@ -3,7 +3,7 @@
 #include <QImage>
 #include <utility>
 
-namespace snipaste::core {
+namespace snipin::core {
 
 // Bounded sampling is only a motion gate. The stitcher still matches and
 // preserves native pixels, and rejects frames without a reliable overlap.
@@ -33,4 +33,4 @@ private:
     qint64 m_stableSince = -1;
 };
 
-} // namespace snipaste::core
+} // namespace snipin::core

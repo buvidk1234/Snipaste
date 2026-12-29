@@ -2,7 +2,7 @@
 
 class QWidget;
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 void installCardInteraction(QWidget *card, QWidget *header);
 }

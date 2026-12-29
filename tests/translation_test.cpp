@@ -33,7 +33,7 @@
 #include <windows.h>
 #endif
 
-using namespace snipaste;
+using namespace snipin;
 
 class TranslationTest : public QObject
 {
@@ -218,7 +218,7 @@ class TranslationTest : public QObject
                     QCOMPARE(pixel(x, y), background);
         };
         checkCard();
-        const auto path = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+        const auto path = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
         if (!path.isEmpty() && QDir().mkpath(path))
             book.grab().save(QDir(path).filePath("wordbook-package.png"));
         auto *explain = panel->findChild<QPushButton *>("wordbookExplain");
@@ -305,7 +305,7 @@ class TranslationTest : public QObject
         QVERIFY(menu);
         QCOMPARE(menu->actions().size(), 1);
         QVERIFY(menu->actions().first()->isEnabled());
-        const auto path = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+        const auto path = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
         if (!path.isEmpty() && QDir().mkpath(path))
             menu->grab().save(QDir(path).filePath("wordbook-menu.png"));
         menu->close();
@@ -849,7 +849,7 @@ class TranslationTest : public QObject
         QCOMPARE(provider->mapTo(&popup, QPoint()).y(), top);
         QVERIFY(original->height() > sourceHeight + 100);
         QVERIFY(result->height() > resultHeight + 100);
-        const auto path = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+        const auto path = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
         if (!path.isEmpty())
             QVERIFY(QDir().mkpath(path) && popup.grab().save(QDir(path).filePath("translation-resized.png")));
         popup.setTranslation("译文");
@@ -993,7 +993,7 @@ class TranslationTest : public QObject
                 b->click();
         QVERIFY(popup.cardVisible());
         const auto save = [&popup](const QString &name) {
-            const auto path = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+            const auto path = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
             return path.isEmpty() || (QDir().mkpath(path) && popup.grab().save(QDir(path).filePath(name)));
         };
         auto *provider = popup.findChild<QToolButton *>("translationProvider");
@@ -1071,7 +1071,7 @@ class TranslationTest : public QObject
         QCOMPARE(position(buttons[0]).y(), position(buttons[1]).y());
         QVERIFY(position(buttons[0]).x() + buttons[0]->width() < position(buttons[1]).x());
         QVERIFY(position(buttons[1]).x() + buttons[1]->width() <= popup.width());
-        const auto path = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+        const auto path = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
         if (!path.isEmpty())
             QVERIFY(QDir().mkpath(path) && popup.grab().save(QDir(path).filePath("translation-target.png")));
 

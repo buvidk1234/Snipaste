@@ -33,7 +33,7 @@ bool flushMessage(QLocalSocket &socket, int timeoutMs)
 
 }
 
-namespace snipaste::platform {
+namespace snipin::platform {
 
 SingleInstance::SingleInstance(QObject *parent)
     : QObject(parent)
@@ -56,7 +56,7 @@ bool SingleInstance::acquire(const QString &key)
         while (m_server.hasPendingConnections()) {
             QLocalSocket *socket = m_server.nextPendingConnection();
             connect(socket, &QLocalSocket::readyRead, socket, [this, socket] {
-                QByteArray buffer = socket->property("snipasteMessageBuffer").toByteArray();
+                QByteArray buffer = socket->property("snipinMessageBuffer").toByteArray();
                 buffer.append(socket->readAll());
                 QDataStream stream(buffer);
                 while (stream.status() == QDataStream::Ok) {
@@ -90,7 +90,7 @@ bool SingleInstance::acquire(const QString &key)
                 const qint64 consumed = stream.device()->pos();
                 if (consumed > 0 && consumed <= buffer.size())
                     buffer.remove(0, int(consumed));
-                socket->setProperty("snipasteMessageBuffer", buffer);
+                socket->setProperty("snipinMessageBuffer", buffer);
                 // Let the sender close after flushing. Closing here can race
                 // the final Windows pipe-write completion notification.
             });
@@ -127,8 +127,8 @@ bool SingleInstance::sendMessageAndWait(const QString &key, const QStringList &a
     if (!socket.waitForConnected(500))
         return false;
     QStringList request = arguments;
-    if (!request.contains(QStringLiteral("--snipaste-await")))
-        request.append(QStringLiteral("--snipaste-await"));
+    if (!request.contains(QStringLiteral("--snipin-await")))
+        request.append(QStringLiteral("--snipin-await"));
     const QByteArray payload = encodeArguments(request);
     if (payload.isEmpty() || payload.size() > int(kMaxMessageSize))
         return false;
@@ -153,4 +153,4 @@ void SingleInstance::finishMessage(QLocalSocket *socket) const
     socket->disconnectFromServer();
 }
 
-} // namespace snipaste::platform
+} // namespace snipin::platform

@@ -5,7 +5,7 @@
 #include <QFont>
 #include <QPalette>
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 QStringList defaultAnnotationPalette()
 {
@@ -19,7 +19,7 @@ QStringList defaultAnnotationPalette()
 
 QIcon applicationIcon()
 {
-    return QIcon(QStringLiteral(":/resources/snipaste.svg"));
+    return QIcon(QStringLiteral(":/resources/snipin.svg"));
 }
 
 void applyApplicationAppearance(const core::ConfigStore &config)
@@ -100,4 +100,4 @@ CaptureAppearance CaptureAppearance::fromConfig(const core::ConfigStore &config)
     return result;
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

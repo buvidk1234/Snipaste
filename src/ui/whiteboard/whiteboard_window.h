@@ -5,7 +5,7 @@
 
 class QScreen;
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 // A background window; drawing is owned by the capture/annotation canvas.
 class WhiteboardWindow final : public QWidget
@@ -22,4 +22,4 @@ private:
     bool m_transparent = false;
 };
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

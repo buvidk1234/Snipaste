@@ -9,7 +9,7 @@
 #include <QTest>
 #include <cmath>
 
-using namespace snipaste;
+using namespace snipin;
 using Shape = core::AnnotationShape;
 using Tool = core::AnnotationTool;
 using EffectShape = core::EffectShape;
@@ -328,7 +328,7 @@ void AnnotationRenderTest::lineStyles()
     reference.end();
     output.end();
     QCOMPARE(actual, expected);
-    const QString artifacts = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    const QString artifacts = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
     if (!artifacts.isEmpty() && shape.tool == Tool::Pen && width == 3 && scale == 1)
     {
         QVERIFY(QDir().mkpath(artifacts));
@@ -367,7 +367,7 @@ void AnnotationRenderTest::lineStyleIcons()
 
 void AnnotationRenderTest::arrowPreviews()
 {
-    const QString artifacts = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    const QString artifacts = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
     if (artifacts.isEmpty())
         return;
     QImage image(960, 660, QImage::Format_ARGB32_Premultiplied);

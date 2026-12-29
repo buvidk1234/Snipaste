@@ -22,7 +22,7 @@
 #include "core/command/argument_parser.h"
 #include "ui/preferences/preference_widgets.h"
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 using namespace preferences;
 QWidget *PreferencesDialog::createPastePage(QWidget *parent)
@@ -440,4 +440,4 @@ QWidget *PreferencesDialog::createPastePage(QWidget *parent)
     });
     return pastePage;
 }
-} // namespace snipaste::ui
+} // namespace snipin::ui

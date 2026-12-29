@@ -26,7 +26,7 @@
 #include <QtConcurrent/QtConcurrentRun>
 #include <memory>
 
-using namespace snipaste;
+using namespace snipin;
 
 namespace {
 QImage sourceImage()
@@ -219,7 +219,7 @@ void OcrOverlayTest::clipboardAndPixels()
             > selected.pixelColor(qRound(82 * dpr), qRound(153 * dpr)).red()); // Selection tint.
     QCOMPARE(overlay.sourceImage(), image);
     QCOMPARE(overlay.sourceImage().cacheKey(), imageKey); // No detached source pixel copy.
-    const QString artifacts = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    const QString artifacts = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
     if (!artifacts.isEmpty()) {
         QVERIFY(QDir().mkpath(artifacts));
         QVERIFY(selected.save(artifacts + QStringLiteral("/ocr-selection.png")));
@@ -433,7 +433,7 @@ void OcrOverlayTest::windowsPrintedText()
     if (!result.success && result.error.contains(QStringLiteral("未安装")))
         QSKIP(qPrintable(result.error));
     qInfo().noquote() << result.text;
-    const QString artifacts = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    const QString artifacts = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
     if (!artifacts.isEmpty()) {
         QVERIFY(QDir().mkpath(artifacts));
         QVERIFY(image.save(artifacts + QStringLiteral("/printed-")

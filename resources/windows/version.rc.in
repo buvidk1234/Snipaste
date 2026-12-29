@@ -1,6 +1,6 @@
 #include <winver.h>
 
-1 ICON "@CMAKE_CURRENT_SOURCE_DIR@/resources/windows/snipaste.ico"
+1 ICON "@CMAKE_CURRENT_SOURCE_DIR@/resources/windows/snipin.ico"
 
 VS_VERSION_INFO VERSIONINFO
  FILEVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
@@ -14,11 +14,11 @@ BEGIN
     BEGIN
         BLOCK "040904b0"
         BEGIN
-            VALUE "FileDescription", "Snipaste\0"
-            VALUE "FileVersion", "@SNIPASTE_RELEASE_VERSION@\0"
-            VALUE "ProductName", "Snipaste\0"
-            VALUE "ProductVersion", "@SNIPASTE_RELEASE_VERSION@\0"
-            VALUE "OriginalFilename", "Snipaste.exe\0"
+            VALUE "FileDescription", "Snipin\0"
+            VALUE "FileVersion", "@SNIPIN_RELEASE_VERSION@\0"
+            VALUE "ProductName", "Snipin\0"
+            VALUE "ProductVersion", "@SNIPIN_RELEASE_VERSION@\0"
+            VALUE "OriginalFilename", "Snipin.exe\0"
         END
     END
     BLOCK "VarFileInfo"

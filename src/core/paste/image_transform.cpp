@@ -1,7 +1,7 @@
 #include "core/paste/image_transform.h"
 #include <QTransform>
 
-namespace snipaste::core
+namespace snipin::core
 {
 
 QImage transformImage(const QImage &source, const ImageTransform &transform)
@@ -28,4 +28,4 @@ QImage transformImage(const QImage &source, const ImageTransform &transform)
     return image;
 }
 
-} // namespace snipaste::core
+} // namespace snipin::core

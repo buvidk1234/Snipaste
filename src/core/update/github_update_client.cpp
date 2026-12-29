@@ -34,7 +34,7 @@ QString networkError(QNetworkReply *reply)
 
 }
 
-namespace snipaste::core {
+namespace snipin::core {
 
 GitHubUpdateClient::GitHubUpdateClient(QString repository, QString currentVersion,
                                      QObject *parent, QUrl apiBase)
@@ -71,7 +71,7 @@ QNetworkReply *GitHubUpdateClient::get(const QUrl &url)
 {
     QNetworkRequest request(url);
     request.setHeader(QNetworkRequest::UserAgentHeader,
-                      QStringLiteral("snipaste/%1").arg(m_currentVersion));
+                      QStringLiteral("snipin/%1").arg(m_currentVersion));
     request.setRawHeader("Accept", "application/vnd.github+json");
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
                          QNetworkRequest::NoLessSafeRedirectPolicy);
@@ -152,7 +152,7 @@ void GitHubUpdateClient::downloadArchive(const ReleaseInfo &release, const QByte
         fail(QStringLiteral("安装包信息无效，请从发布页下载。"));
         return;
     }
-    m_directory = std::make_unique<QTemporaryDir>(QDir::tempPath() + QStringLiteral("/snipaste-update-XXXXXX"));
+    m_directory = std::make_unique<QTemporaryDir>(QDir::tempPath() + QStringLiteral("/snipin-update-XXXXXX"));
     if (!m_directory->isValid()) {
         fail(QStringLiteral("无法创建更新下载目录。"));
         return;
@@ -221,4 +221,4 @@ void GitHubUpdateClient::cancel()
     emit canceled();
 }
 
-} // namespace snipaste::core
+} // namespace snipin::core

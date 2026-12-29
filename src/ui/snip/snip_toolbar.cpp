@@ -16,7 +16,7 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 
 void SnipOverlay::createToolbar()
@@ -121,10 +121,10 @@ void SnipOverlay::createToolbar()
 #endif
     auto *undo =
         button(CaptureIcon::Undo, QStringLiteral("撤销"),
-               QStringLiteral("撤销 (%1)").arg(snipaste::platform::primaryShortcutText(QStringLiteral("Z"))));
+               QStringLiteral("撤销 (%1)").arg(snipin::platform::primaryShortcutText(QStringLiteral("Z"))));
     auto *redo =
         button(CaptureIcon::Redo, QStringLiteral("重做"),
-               QStringLiteral("重做 (%1)").arg(snipaste::platform::primaryShortcutText(QStringLiteral("Y"))));
+               QStringLiteral("重做 (%1)").arg(snipin::platform::primaryShortcutText(QStringLiteral("Y"))));
     m_annotationToolbar->bindHistory(undo, redo);
     separator();
     connect(button(CaptureIcon::Cancel, QStringLiteral("取消"), QStringLiteral("取消截图 (Esc)")),
@@ -136,11 +136,11 @@ void SnipOverlay::createToolbar()
             [this, share] { showOutputMenu(share->mapToGlobal(QPoint(0, share->height())), true); });
     connect(button(CaptureIcon::Paste, QStringLiteral("贴图"),
                    QStringLiteral("贴到屏幕 (%1)")
-                       .arg(snipaste::platform::primaryShortcutText(QStringLiteral("T")))),
+                       .arg(snipin::platform::primaryShortcutText(QStringLiteral("T")))),
             &QToolButton::clicked, this, [this] { pasteSelection(); });
     connect(
         button(CaptureIcon::Save, QStringLiteral("保存"),
-               QStringLiteral("保存 (%1)").arg(snipaste::platform::primaryShortcutText(QStringLiteral("S")))),
+               QStringLiteral("保存 (%1)").arg(snipin::platform::primaryShortcutText(QStringLiteral("S")))),
         &QToolButton::clicked, this, [this] { saveSelection(); });
     connect(button(CaptureIcon::Finish, QStringLiteral("完成"), QStringLiteral("复制到剪贴板 (Enter)")),
             &QToolButton::clicked, this, [this] { copySelection(); });
@@ -311,4 +311,4 @@ void SnipOverlay::resetSelection()
     update();
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

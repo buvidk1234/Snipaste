@@ -5,7 +5,7 @@
 #include <QColor>
 #include <QStringList>
 
-namespace snipaste::app
+namespace snipin::app
 {
 
 bool isApplicationIgnored(const core::ConfigStore &config, const QString &key);
@@ -33,4 +33,4 @@ ApplicationSettings applyApplicationSettings(const core::ConfigStore &config,
                                              const ApplicationSettings *previous = nullptr);
 void applyPasteSettings(const core::ConfigStore &config, ui::PasteManager &pasteManager);
 
-} // namespace snipaste::app
+} // namespace snipin::app

@@ -4,7 +4,7 @@
 #include <QWidget>
 #include <QWindow>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 namespace
 {
@@ -178,4 +178,4 @@ void installCardInteraction(QWidget *card, QWidget *header)
 {
     new CardInteraction(card, header);
 }
-} // namespace snipaste::ui
+} // namespace snipin::ui

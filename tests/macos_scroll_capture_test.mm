@@ -23,7 +23,7 @@
 #import <AppKit/AppKit.h>
 #include <memory>
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 class NativeScrollPage final : public QWidget
 {
@@ -308,7 +308,7 @@ void MacScrollCaptureTest::nativeWindowFramesExcludeToolsAndStitchAfterScrolling
     const QImage beforeOverlay = platform::captureMacWindow(targetWindow);
     qInfo() << "Native SCK target window before overlay:" << captureElapsed.elapsed() << "ms";
     QVERIFY(!beforeOverlay.isNull());
-    const QString artifacts = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    const QString artifacts = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
     if (!artifacts.isEmpty()) {
         QVERIFY(QDir().mkpath(artifacts));
         QVERIFY(beforeOverlay.save(QDir(artifacts).filePath(QStringLiteral("native-scroll-before-overlay.png"))));
@@ -415,7 +415,7 @@ void MacScrollCaptureTest::nativeWindowFramesExcludeToolsAndStitchAfterScrolling
     QVERIFY(!overlay->m_scrollOverlay);
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui
 
-QTEST_MAIN(snipaste::ui::MacScrollCaptureTest)
+QTEST_MAIN(snipin::ui::MacScrollCaptureTest)
 #include "macos_scroll_capture_test.moc"

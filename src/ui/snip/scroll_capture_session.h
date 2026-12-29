@@ -12,7 +12,7 @@
 #include <QTimer>
 #include <memory>
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 // Queued frame polls and retries use this object as their Qt context.
 // Destroying the session also cancels callbacks on a reused overlay.
@@ -60,4 +60,4 @@ struct ScrollCaptureSession final : QObject
     QTimer manualTimer;
 };
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

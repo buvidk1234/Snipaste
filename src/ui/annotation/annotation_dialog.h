@@ -8,7 +8,7 @@ class QLabel;
 class QScrollArea;
 class QWheelEvent;
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 class AnnotationCanvas;
 class AnnotationOptions;
@@ -40,4 +40,4 @@ private:
     qreal m_appliedDevicePixelRatio = 0.0;
 };
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

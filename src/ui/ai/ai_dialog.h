@@ -9,7 +9,7 @@ class QPushButton;
 class QScrollArea;
 class QVBoxLayout;
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 class AiDialog final : public QWidget
 {
@@ -53,4 +53,4 @@ class AiDialog final : public QWidget
     QString m_pendingQuestion;
     bool m_composing = false;
 };
-} // namespace snipaste::ui
+} // namespace snipin::ui

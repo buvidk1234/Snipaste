@@ -1,5 +1,5 @@
 #pragma once
-namespace snipaste::platform
+namespace snipin::platform
 {
 bool setLoginStartup(bool enabled);
 }

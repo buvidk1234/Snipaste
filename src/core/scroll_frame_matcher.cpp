@@ -7,7 +7,7 @@
 #include <cstring>
 #include <limits>
 
-namespace snipaste::core {
+namespace snipin::core {
 namespace {
 constexpr int columns = 64;
 constexpr int maximumError = 12 * 1024;
@@ -190,4 +190,4 @@ ScrollFrameMatch matchScrollFrame(const QImage &frame, int accumulatedHeight,
         return {ScrollFrameMatch::Status::Ambiguous, 0};
     return {ScrollFrameMatch::Status::Matched, best};
 }
-} // namespace snipaste::core
+} // namespace snipin::core

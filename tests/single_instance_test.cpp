@@ -11,13 +11,13 @@
 #include <QUuid>
 #include <QtConcurrentRun>
 
-using snipaste::platform::SingleInstance;
+using snipin::platform::SingleInstance;
 
 namespace {
 
 QString serverKey()
 {
-    return QStringLiteral("snipaste-ipc-test-") + QUuid::createUuid().toString(QUuid::WithoutBraces);
+    return QStringLiteral("snipin-ipc-test-") + QUuid::createUuid().toString(QUuid::WithoutBraces);
 }
 
 } // namespace
@@ -135,7 +135,7 @@ void SingleInstanceTest::waitsForExplicitCompletion()
         return client.sendMessageAndWait(key, {QStringLiteral("snip")}, 5000);
     });
     QTRY_VERIFY_WITH_TIMEOUT(requestSocket, 3000);
-    QCOMPARE(received, (QStringList{QStringLiteral("snip"), QStringLiteral("--snipaste-await")}));
+    QCOMPARE(received, (QStringList{QStringLiteral("snip"), QStringLiteral("--snipin-await")}));
     QVERIFY(!sent.isFinished());
     server.finishMessage(requestSocket);
     QTRY_VERIFY_WITH_TIMEOUT(sent.isFinished(), 3000);

@@ -13,7 +13,7 @@
 #include <Carbon/Carbon.h>
 #endif
 
-namespace snipaste::platform
+namespace snipin::platform
 {
 #ifdef Q_OS_WIN
 namespace
@@ -244,8 +244,8 @@ void pasteClipboardAsKeyboardInput()
     inputs[3].ki.dwFlags = KEYEVENTF_KEYUP;
     SendInput(4, inputs, sizeof(INPUT));
 #elif defined(Q_OS_MACOS)
-    if (!snipaste::platform::postMacPasteShortcut())
-        qWarning() << "macOS rejected Cmd+V injection; grant Accessibility permission to snipaste";
+    if (!snipin::platform::postMacPasteShortcut())
+        qWarning() << "macOS rejected Cmd+V injection; grant Accessibility permission to snipin";
 #endif
 }
 
@@ -290,7 +290,7 @@ bool foregroundApplicationMatches(const QStringList &ignored)
             return true;
     }
 #elif defined(Q_OS_MACOS)
-    return snipaste::platform::macForegroundApplicationMatches(ignored);
+    return snipin::platform::macForegroundApplicationMatches(ignored);
 #else
     Q_UNUSED(ignored)
 #endif
@@ -325,4 +325,4 @@ void setWindowPinned(quintptr handle, bool enabled)
     Q_UNUSED(enabled)
 #endif
 }
-} // namespace snipaste::platform
+} // namespace snipin::platform

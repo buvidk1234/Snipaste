@@ -2,7 +2,7 @@
 
 #include <QRect>
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 struct ToolbarLayout
 {
@@ -14,4 +14,4 @@ struct ToolbarLayout
 ToolbarLayout calculateToolbarLayout(QRect area, QRect target, QSize actions, int gap,
                                      QSize sizeBar = {});
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

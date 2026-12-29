@@ -51,7 +51,7 @@ QRect nativeScreenRect(QScreen *screen)
 
 } // namespace
 
-QImage snipaste::platform::captureNativeRect(const QRect &rect)
+QImage snipin::platform::captureNativeRect(const QRect &rect)
 {
     const int width = rect.width();
     const int height = rect.height();
@@ -115,7 +115,7 @@ QImage snipaste::platform::captureNativeRect(const QRect &rect)
 
 #endif
 
-namespace snipaste::platform {
+namespace snipin::platform {
 
 QImage captureScreen(QScreen *screen)
 {
@@ -169,4 +169,4 @@ QImage captureScreenRegion(QScreen *screen, const QRect &globalLogicalRegion)
     return pixels.isEmpty() ? QImage() : desktop.copy(pixels);
 }
 
-} // namespace snipaste::platform
+} // namespace snipin::platform

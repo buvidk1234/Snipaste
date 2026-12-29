@@ -11,7 +11,7 @@
 #include <QStackedLayout>
 #include <QToolButton>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 void AnnotationOptions::syncStyleControls()
 {
@@ -137,4 +137,4 @@ void AnnotationOptions::syncStyleControls()
     }
     syncTextControls();
 }
-} // namespace snipaste::ui
+} // namespace snipin::ui

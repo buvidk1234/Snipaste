@@ -14,16 +14,16 @@
 #include <QTcpSocket>
 #include <QTest>
 
-using namespace snipaste::core;
+using namespace snipin::core;
 
 namespace {
 
-const QString repository = QStringLiteral("test-owner/snipaste");
+const QString repository = QStringLiteral("test-owner/snipin");
 
 QJsonObject asset(const QString &version, const QString &platform,
                   const QString &suffix = QStringLiteral(".zip"))
 {
-    const QString name = QStringLiteral("snipaste-%1-%2%3").arg(version, platform, suffix);
+    const QString name = QStringLiteral("snipin-%1-%2%3").arg(version, platform, suffix);
     return {{QStringLiteral("name"), name}, {QStringLiteral("size"), 123},
             {QStringLiteral("browser_download_url"),
              QStringLiteral("https://github.com/%1/releases/download/v%2/%3").arg(repository, version, name)}};
@@ -108,7 +108,7 @@ void UpdateTest::prefersWindowsInstallerAndKeepsZipFallback()
     auto published = release(QStringLiteral("0.2.0"));
     auto assets = published.value(QStringLiteral("assets")).toArray();
     auto installer = asset(QStringLiteral("0.2.0"), QStringLiteral("windows-x64"));
-    const QString name = QStringLiteral("snipaste-0.2.0-windows-x64-setup.exe");
+    const QString name = QStringLiteral("snipin-0.2.0-windows-x64-setup.exe");
     const QString url = QStringLiteral("https://github.com/%1/releases/download/v0.2.0/%2").arg(repository, name);
     installer.insert(QStringLiteral("name"), name);
     installer.insert(QStringLiteral("browser_download_url"), url);
@@ -126,7 +126,7 @@ void UpdateTest::prefersWindowsInstallerAndKeepsZipFallback()
     QVERIFY(mac.release.assetName.endsWith(QStringLiteral("macos-universal.zip")));
     const auto legacy = selectGitHubRelease(QJsonDocument(QJsonArray{release(QStringLiteral("0.2.0"))}).toJson(),
                                             QStringLiteral("0.1.0"), false, QStringLiteral("windows-x64"), repository);
-    QCOMPARE(legacy.release.assetName, QStringLiteral("snipaste-0.2.0-windows-x64.zip"));
+    QCOMPARE(legacy.release.assetName, QStringLiteral("snipin-0.2.0-windows-x64.zip"));
 }
 
 void UpdateTest::prefersAppleSiliconDmgAndKeepsZipFallback()
@@ -144,7 +144,7 @@ void UpdateTest::prefersAppleSiliconDmgAndKeepsZipFallback()
     published.insert(QStringLiteral("assets"), assets);
     const auto selected = selectGitHubRelease(QJsonDocument(QJsonArray{published}).toJson(),
         QStringLiteral("0.1.0"), false, QStringLiteral("macos-arm64"), repository);
-    QCOMPARE(selected.release.assetName, QStringLiteral("snipaste-0.2.0-macos-arm64.dmg"));
+    QCOMPARE(selected.release.assetName, QStringLiteral("snipin-0.2.0-macos-arm64.dmg"));
     QCOMPARE(selected.release.checksumUrl, QUrl(url + QStringLiteral(".sha256")));
 
     published.insert(QStringLiteral("assets"), QJsonArray{image, checksum});
@@ -157,7 +157,7 @@ void UpdateTest::prefersAppleSiliconDmgAndKeepsZipFallback()
     published.insert(QStringLiteral("assets"), assets);
     const auto legacy = selectGitHubRelease(QJsonDocument(QJsonArray{published}).toJson(),
         QStringLiteral("0.1.0"), false, QStringLiteral("macos-arm64"), repository);
-    QCOMPARE(legacy.release.assetName, QStringLiteral("snipaste-0.2.0-macos-arm64.zip"));
+    QCOMPARE(legacy.release.assetName, QStringLiteral("snipin-0.2.0-macos-arm64.zip"));
 }
 
 void UpdateTest::versions_data()
@@ -215,7 +215,7 @@ void UpdateTest::selectsMatchingAssetsAndRejectsForeignUrls()
     auto object = release(QStringLiteral("0.2.0"));
     auto json = QJsonDocument(QJsonArray{object}).toJson();
     auto mac = selectGitHubRelease(json, QStringLiteral("0.1.1"), false, QStringLiteral("macos-arm64"), repository);
-    QCOMPARE(mac.release.assetName, QStringLiteral("snipaste-0.2.0-macos-universal.zip"));
+    QCOMPARE(mac.release.assetName, QStringLiteral("snipin-0.2.0-macos-universal.zip"));
     auto unavailable = selectGitHubRelease(json, QStringLiteral("0.1.1"), false, QStringLiteral("windows-arm64"), repository);
     QVERIFY(unavailable.newer && unavailable.release.assetUrl.isEmpty());
     auto foreign = asset(QStringLiteral("0.2.0"), QStringLiteral("windows-x64"));
@@ -278,7 +278,7 @@ void UpdateTest::downloadsAndChecksHash()
     GitHubUpdateClient client(repository, QStringLiteral("0.1.1"), nullptr, server.url());
     client.setProxy(QNetworkProxy(QNetworkProxy::NoProxy));
     ReleaseInfo info;
-    info.assetName = QStringLiteral("snipaste-0.2.0-windows-x64.zip");
+    info.assetName = QStringLiteral("snipin-0.2.0-windows-x64.zip");
     info.assetUrl = server.url();
     info.assetSize = server.body.size();
     info.sha256 = QCryptographicHash::hash(server.body, QCryptographicHash::Sha256).toHex();
@@ -290,7 +290,7 @@ void UpdateTest::downloadsAndChecksHash()
     QCOMPARE(file.readAll(), server.body);
     file.close();
     const QString directory = downloaded[0][1].toString();
-    QVERIFY(directory.startsWith(QDir::tempPath() + QStringLiteral("/snipaste-update-")));
+    QVERIFY(directory.startsWith(QDir::tempPath() + QStringLiteral("/snipin-update-")));
     QVERIFY(QDir(directory).removeRecursively());
 }
 
@@ -301,7 +301,7 @@ void UpdateTest::discardsCorruptDownload()
     GitHubUpdateClient client(repository, QStringLiteral("0.1.1"), nullptr, server.url());
     client.setProxy(QNetworkProxy(QNetworkProxy::NoProxy));
     ReleaseInfo info;
-    info.assetName = QStringLiteral("snipaste-0.2.0-windows-x64.zip");
+    info.assetName = QStringLiteral("snipin-0.2.0-windows-x64.zip");
     info.assetUrl = server.url();
     info.assetSize = server.body.size();
     info.sha256 = QByteArray(64, '0');
@@ -317,7 +317,7 @@ void UpdateTest::downloadsUsingChecksumFile()
 {
     HttpFixture server;
     const QByteArray payload(4096, 'z');
-    const QString name = QStringLiteral("snipaste-0.2.0-windows-x64.zip");
+    const QString name = QStringLiteral("snipin-0.2.0-windows-x64.zip");
     server.responses.insert("/checksum", QCryptographicHash::hash(payload, QCryptographicHash::Sha256).toHex()
                                         + " *" + name.toUtf8() + "\n");
     server.responses.insert("/archive", payload);
@@ -333,7 +333,7 @@ void UpdateTest::downloadsUsingChecksumFile()
     QTRY_COMPARE(downloaded.size(), 1);
     QCOMPARE(server.requests, 2);
     const QString directory = downloaded[0][1].toString();
-    QVERIFY(directory.startsWith(QDir::tempPath() + QStringLiteral("/snipaste-update-")));
+    QVERIFY(directory.startsWith(QDir::tempPath() + QStringLiteral("/snipin-update-")));
     QVERIFY(QDir(directory).removeRecursively());
 
     server.responses.insert("/checksum", QByteArray(64, '0') + " *another-package.zip\n");

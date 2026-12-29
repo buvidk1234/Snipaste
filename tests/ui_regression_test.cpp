@@ -85,7 +85,7 @@
 #include <qt_windows.h>
 #endif
 
-using namespace snipaste;
+using namespace snipin;
 
 class UiRegressionTest : public QObject
 {
@@ -208,7 +208,7 @@ void UiRegressionTest::updaterOffersInAppInstallationForLocalBuild()
     core::ReleaseResult result;
     result.hasRelease = result.newer = true;
     result.release.version = QStringLiteral("99.0.0");
-    result.release.assetUrl = QUrl(QStringLiteral("https://github.com/test/snipaste/releases/download/v99.0.0/setup.exe"));
+    result.release.assetUrl = QUrl(QStringLiteral("https://github.com/test/snipin/releases/download/v99.0.0/setup.exe"));
     bool offersInstall = false;
     QString explanation;
     QTimer::singleShot(0, [&] {
@@ -469,7 +469,7 @@ void UiRegressionTest::scrollCapturePanelUsesFloatingToolbar()
     QVERIFY(panel.findChild<QToolButton *>(QStringLiteral("scrollCaptureAuto")));
     QVERIFY(!panel.findChild<QLabel *>(QStringLiteral("scrollCapturePreview")));
 
-    const QString artifactDir = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    const QString artifactDir = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
     if (!artifactDir.isEmpty()) {
         QDir().mkpath(artifactDir);
         QVERIFY(panel.grab().save(QDir(artifactDir).filePath(QStringLiteral("scroll-capture-toolbar.png"))));
@@ -515,7 +515,7 @@ void UiRegressionTest::scrollCapturePreviewShowsStitchedImage()
     QCOMPARE(status->text(), recovery);
     QVERIFY(!status->isVisible());
 
-    const QString artifactDir = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    const QString artifactDir = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
     if (!artifactDir.isEmpty()) {
         QDir().mkpath(artifactDir);
         QVERIFY(preview.grab().save(QDir(artifactDir).filePath(QStringLiteral("scroll-capture-preview.png"))));
@@ -641,7 +641,7 @@ void UiRegressionTest::preferencesProfessionalReferencePages()
         QVERIFY(!button->isVisible());
     QCOMPARE(tabs->tabText(0), QStringLiteral("常规"));
     QCOMPARE(tabs->tabText(1), QStringLiteral("界面"));
-    const QString artifactDir = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    const QString artifactDir = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
     const auto save = [&](const QString &name) {
         if (artifactDir.isEmpty()) return true;
         QDir().mkpath(artifactDir);
@@ -814,7 +814,7 @@ void UiRegressionTest::preferencesProfessionalReferencePages()
     tabs->setCurrentIndex(9);
     QTest::qWait(20);
     QVERIFY(save(QStringLiteral("preferences-about.png")));
-    QCOMPARE(dialog.windowTitle(), QStringLiteral("Snipaste 首选项"));
+    QCOMPARE(dialog.windowTitle(), QStringLiteral("Snipin 首选项"));
     QVERIFY(dialog.findChild<QLabel *>(QStringLiteral("aboutName")));
     QVERIFY(dialog.findChild<QLabel *>(QStringLiteral("aboutVersion")));
     QVERIFY(!tabs->currentWidget()->findChild<QPushButton *>());
@@ -912,7 +912,7 @@ void UiRegressionTest::trayContextMenuMatchesReference()
     QCOMPARE(actions.at(0)->text(), QStringLiteral("截屏"));
     QCOMPARE(actions.at(0)->shortcut(), QKeySequence(Qt::Key_F1));
     QCOMPARE(actions.at(1)->text(), QStringLiteral("截屏并自动复制"));
-    QCOMPARE(actions.at(1)->shortcut(), snipaste::platform::primaryKeySequence(Qt::Key_F1));
+    QCOMPARE(actions.at(1)->shortcut(), snipin::platform::primaryKeySequence(Qt::Key_F1));
     QCOMPARE(actions.at(2)->text(), QStringLiteral("自定义截屏"));
     QCOMPARE(actions.at(2)->shortcut(), QKeySequence(Qt::SHIFT | Qt::Key_F1));
     QCOMPARE(actions.at(3)->text(), QStringLiteral("贴图"));
@@ -1414,7 +1414,7 @@ void UiRegressionTest::hoverPartialRepaintMatchesFullRepaint()
             const QImage full = snapshot();
             if (partial != full)
             {
-                const QString artifactDir = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+                const QString artifactDir = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
                 if (!artifactDir.isEmpty())
                 {
                     QDir().mkpath(artifactDir);
@@ -1441,7 +1441,7 @@ void UiRegressionTest::hoverTargetLocksUntilReset()
     QTest::mouseMove(overlay, icon.center());
     QVERIFY(!toolbar->isVisible());
     QVERIFY(!overlay->findChild<ui::AnnotationCanvas *>());
-    const QString artifactDir = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    const QString artifactDir = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
     if (!artifactDir.isEmpty()) {
         QDir().mkpath(artifactDir);
         QVERIFY(overlay->grab().save(QDir(artifactDir).filePath(QStringLiteral("hover-magnifier.png"))));
@@ -1553,7 +1553,7 @@ void UiRegressionTest::detectionModesAndColorShortcuts()
     overlay->setLastSelection(icon);
     QTest::keyClick(overlay, Qt::Key_R);
     QCOMPARE(overlay->findChild<ui::AnnotationCanvas *>()->geometry(), icon);
-    QTest::keyClick(overlay, Qt::Key_A, snipaste::platform::primaryModifier());
+    QTest::keyClick(overlay, Qt::Key_A, snipin::platform::primaryModifier());
     QCOMPARE(overlay->findChild<ui::AnnotationCanvas *>()->geometry(), overlay->rect());
     overlay->close();
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
@@ -1847,7 +1847,7 @@ void UiRegressionTest::toolbarOnlyAfterSelection()
     auto *scroll = toolbar->findChild<QToolButton *>(QStringLiteral("滚动截图"));
     QVERIFY(scroll && scroll->isEnabled());
 #endif
-    const QString artifactDir = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    const QString artifactDir = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
     if (!artifactDir.isEmpty()) {
         QDir().mkpath(artifactDir);
         QVERIFY(overlay->grab().save(QDir(artifactDir).filePath(QStringLiteral("selection-toolbar.png"))));
@@ -2146,7 +2146,7 @@ void UiRegressionTest::proHistoryAndSelectionShortcuts()
     QCOMPARE(canvas->geometry(), window.translated(1, 0).adjusted(-1, -1, 1, 1));
     QTest::keyClick(overlay, Qt::Key_2);
     QCOMPARE(canvas->geometry(), window.translated(1, 0));
-    QTest::keyClick(overlay, Qt::Key_Down, snipaste::platform::primaryModifier());
+    QTest::keyClick(overlay, Qt::Key_Down, snipin::platform::primaryModifier());
     QCOMPARE(canvas->height(), window.height() + 1);
     QTest::keyClick(overlay, Qt::Key_Down, Qt::ShiftModifier);
     QCOMPARE(canvas->height(), window.height());
@@ -2173,7 +2173,7 @@ void UiRegressionTest::proHistoryAndSelectionShortcuts()
     canvas = overlay->findChild<ui::AnnotationCanvas *>();
     QCOMPARE(canvas->geometry(), recent);
     QCOMPARE(canvas->renderedImage(), live);
-    QTest::keyClick(overlay, Qt::Key_A, snipaste::platform::primaryModifier());
+    QTest::keyClick(overlay, Qt::Key_A, snipin::platform::primaryModifier());
     QCOMPARE(canvas->geometry(), overlay->rect());
     QVERIFY(overlay->rect().contains(overlay->findChild<QFrame *>(QStringLiteral("captureSizeToolbar"))->geometry()));
     overlay->close();
@@ -2341,7 +2341,7 @@ void UiRegressionTest::proLayoutAndAnnotations()
     QMouseEvent hover(QEvent::MouseMove, QPointF(710, 260),
         QPointF(overlay->mapToGlobal(QPoint(710, 260))), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
     QApplication::sendEvent(overlay, &hover);
-    const QString artifactDir = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    const QString artifactDir = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
     const auto save = [&](const QString &name) {
         if (artifactDir.isEmpty()) return true;
         QDir().mkpath(artifactDir);
@@ -2373,7 +2373,7 @@ void UiRegressionTest::proLayoutAndAnnotations()
     auto *editor = canvas->findChild<QPlainTextEdit *>();
     QVERIFY(editor->isVisible());
     editor->setPlainText(QStringLiteral("专业版界面 · 文字输入"));
-    QTest::keyClick(editor, Qt::Key_Return, snipaste::platform::primaryModifier());
+    QTest::keyClick(editor, Qt::Key_Return, snipin::platform::primaryModifier());
     const QImage beforeMagnifier = canvas->renderedImage();
     draw(QStringLiteral("放大镜标注"), QPoint(580, 90), QPoint(780, 270));
     const QImage enlarged = canvas->renderedImage();
@@ -2602,7 +2602,7 @@ void UiRegressionTest::brushCursorsRemainDistinct()
     overlay->close();
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
 
-    const QString artifactDir = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    const QString artifactDir = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
     if (!artifactDir.isEmpty()) {
         QDir().mkpath(artifactDir);
         QVERIFY(pencil.save(QDir(artifactDir).filePath(QStringLiteral("cursor-pencil.png"))));
@@ -2687,7 +2687,7 @@ void UiRegressionTest::mosaicRendersDuringDrag()
     QCoreApplication::processEvents();
     const QImage during = canvas.grab().toImage();
     QVERIFY2(during != before, "mosaic preview did not repaint while dragging");
-    const QString artifactDir = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    const QString artifactDir = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
     if (!artifactDir.isEmpty()) {
         QDir().mkpath(artifactDir);
         QVERIFY(during.save(QDir(artifactDir).filePath(QStringLiteral("mosaic-stroke-preview.png"))));
@@ -2875,7 +2875,7 @@ void UiRegressionTest::brushesContinueOverExistingStrokes()
     QCOMPARE(canvas.renderedImage(false), second);
 
     // Ctrl must not duplicate/move brush marks either.
-    stroke(QPoint(160, 140), QPoint(260, 240), snipaste::platform::primaryModifier());
+    stroke(QPoint(160, 140), QPoint(260, 240), snipin::platform::primaryModifier());
     canvas.undo();
     QCOMPARE(canvas.renderedImage(false), second);
 }
@@ -3346,19 +3346,19 @@ void UiRegressionTest::inlineTextInputAndCancel()
     QCOMPARE(captured.count(), 0); // Enter inserts a line, not a screenshot copy/close.
     const QImage pending = canvas->renderedImage();
     QVERIFY(pending != original);
-    const QString artifactDir = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    const QString artifactDir = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
     if (!artifactDir.isEmpty()) {
         QDir().mkpath(artifactDir);
         QVERIFY(overlay->grab().save(QDir(artifactDir).filePath(
             QStringLiteral("inline-text-%1.png").arg(overlay->devicePixelRatioF()))));
     }
-    QTest::keyClick(editor, Qt::Key_Return, snipaste::platform::primaryModifier());
+    QTest::keyClick(editor, Qt::Key_Return, snipin::platform::primaryModifier());
     QVERIFY(!editor->isVisible());
     QVERIFY(overlay->isVisible());
     QCOMPARE(canvas->renderedImage(), pending);
-    QTest::keyClick(canvas, Qt::Key_Z, snipaste::platform::primaryModifier());
+    QTest::keyClick(canvas, Qt::Key_Z, snipin::platform::primaryModifier());
     QCOMPARE(canvas->renderedImage(), original);
-    QTest::keyClick(canvas, Qt::Key_Y, snipaste::platform::primaryModifier());
+    QTest::keyClick(canvas, Qt::Key_Y, snipin::platform::primaryModifier());
     QCOMPARE(canvas->renderedImage(), pending);
     QTest::mouseClick(canvas, Qt::LeftButton, Qt::NoModifier, QPoint(25, 125));
     QTest::keyClicks(editor, "Discard this");
@@ -3381,8 +3381,8 @@ void UiRegressionTest::ctrlASelectsCurrentScreenOnFirstPress()
     QSignalSpy selectionCaptured(&overlay, &ui::SnipOverlay::selectionCaptured);
     overlay.show();
     QTest::qWait(10);
-    QKeyEvent press(QEvent::KeyPress, Qt::Key_A, snipaste::platform::primaryModifier());
-    QKeyEvent release(QEvent::KeyRelease, Qt::Key_A, snipaste::platform::primaryModifier());
+    QKeyEvent press(QEvent::KeyPress, Qt::Key_A, snipin::platform::primaryModifier());
+    QKeyEvent release(QEvent::KeyRelease, Qt::Key_A, snipin::platform::primaryModifier());
     QCoreApplication::sendEvent(&overlay, &press);
     QCoreApplication::sendEvent(&overlay, &release);
     QKeyEvent confirmPress(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
@@ -3530,7 +3530,7 @@ void UiRegressionTest::pasteOutlineSurvivesFlashAndZoom()
     manager.setShadowEnabled(shadow);
     auto *pin = manager.createPaste(source);
     QVERIFY(pin);
-    const QString artifactDir = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    const QString artifactDir = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
     const auto saveFrame = [&](const QString &stage) {
         if (!artifactDir.isEmpty()) {
             QDir().mkpath(artifactDir);
@@ -3619,7 +3619,7 @@ void UiRegressionTest::pasteWheelShowsScaleAndAllowsTenfoldZoom()
     QCOMPARE(pin->size(), QSize(qRound(800 / pin->devicePixelRatioF()), qRound(600 / pin->devicePixelRatioF())));
     QCOMPARE(pin->sourceImage(), source);
     QCOMPARE(pin->displayedImage(), source);
-    const QString artifacts = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    const QString artifacts = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
     if (!artifacts.isEmpty())
     {
         QDir().mkpath(artifacts);
@@ -3702,7 +3702,7 @@ void UiRegressionTest::pasteDisplayKeepsNativePixels()
     const QImage display = pin->grab().toImage().convertToFormat(source.format());
     QCOMPARE(display.size(), source.size());
     const QRect content = source.rect().adjusted(8, 8, -8, -8);
-    const QString artifactDir = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    const QString artifactDir = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
     if (!artifactDir.isEmpty()) {
         QDir().mkpath(artifactDir);
         const QString suffix = QStringLiteral("%1-%2").arg(ratio).arg(shadow);
@@ -3866,7 +3866,7 @@ void UiRegressionTest::pasteDoubleClickRestores()
     QCOMPARE(pin->cursor().shape(), Qt::ArrowCursor);
     QTest::keyClick(pin, Qt::Key_Escape);
     QCOMPARE(manager.pasteClipboard(source), pin.data());
-    QTest::keyClick(pin, Qt::Key_W, snipaste::platform::primaryModifier());
+    QTest::keyClick(pin, Qt::Key_W, snipin::platform::primaryModifier());
     QCOMPARE(manager.pasteClipboard(source), pin.data());
     QCOMPARE(quitting.count(), 0);
 }

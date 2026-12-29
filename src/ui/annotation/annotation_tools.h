@@ -3,7 +3,7 @@
 #include "ui/annotation/annotation_canvas.h"
 #include "ui/capture_icons.h"
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 struct AnnotationToolSpec
 {
@@ -28,4 +28,4 @@ inline const AnnotationToolSpec annotationTools[] = {
     {8, CaptureIcon::Eraser, QStringLiteral("橡皮擦"), AnnotationCanvas::Tool::Eraser, QStringLiteral("E")},
 };
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

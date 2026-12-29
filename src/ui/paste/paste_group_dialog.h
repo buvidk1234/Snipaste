@@ -1,6 +1,6 @@
 #pragma once
-namespace snipaste::ui
+namespace snipin::ui
 {
 class PasteManager;
 void showPasteGroupDialog(PasteManager &pasteManager);
-} // namespace snipaste::ui
+} // namespace snipin::ui

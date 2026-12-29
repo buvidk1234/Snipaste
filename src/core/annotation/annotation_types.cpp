@@ -1,6 +1,6 @@
 #include "core/annotation/annotation_types.h"
 
-namespace snipaste::core {
+namespace snipin::core {
 
 bool isNonMovableBrush(AnnotationTool tool)
 {
@@ -20,4 +20,4 @@ void translateShape(AnnotationShape &shape, const QPointF &delta)
     shape.erasedPath.translate(delta);
 }
 
-} // namespace snipaste::core
+} // namespace snipin::core

@@ -5,7 +5,7 @@
 #include <QString>
 #include <memory>
 
-namespace snipaste::core {
+namespace snipin::core {
 
 class ConfigStore final
 {
@@ -27,4 +27,4 @@ private:
     mutable bool m_foldedKeysValid = false;
 };
 
-} // namespace snipaste::core
+} // namespace snipin::core

@@ -11,7 +11,7 @@
 #include <QScreen>
 #include <QtMath>
 
-namespace snipaste::app
+namespace snipin::app
 {
 
 InputController::InputController(core::ConfigStore &config, core::CommandRegistry &commands,
@@ -196,4 +196,4 @@ void InputController::sampleHotCorner()
         m_commands.execute(command);
 }
 
-} // namespace snipaste::app
+} // namespace snipin::app

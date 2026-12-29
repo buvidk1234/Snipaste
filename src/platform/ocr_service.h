@@ -3,7 +3,7 @@
 #include "core/recognition/ocr_result.h"
 #include <QImage>
 
-namespace snipaste::platform {
+namespace snipin::platform {
 
 class OcrService final
 {
@@ -19,4 +19,4 @@ public:
 #endif
 };
 
-} // namespace snipaste::platform
+} // namespace snipin::platform

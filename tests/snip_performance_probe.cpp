@@ -72,7 +72,7 @@ public:
 static int hoverAnimationProbe(PerformanceApplication &app)
 {
     auto *screen = app.primaryScreen();
-    std::unique_ptr<snipaste::ui::SnipOverlay> overlay(snipaste::ui::SnipOverlay::createPrepared(screen));
+    std::unique_ptr<snipin::ui::SnipOverlay> overlay(snipin::ui::SnipOverlay::createPrepared(screen));
     overlay->setWindowFlag(Qt::WindowTransparentForInput);
     overlay->setWindowFlag(Qt::WindowDoesNotAcceptFocus);
     overlay->setAttribute(Qt::WA_ShowWithoutActivating);
@@ -196,7 +196,7 @@ static QJsonObject imageFormats(QTemporaryDir &temporary)
 static int pasteMemoryProbe(QApplication &app)
 {
     QJsonArray samples;
-    QPointer<snipaste::ui::PasteWindow> inspected;
+    QPointer<snipin::ui::PasteWindow> inspected;
     const auto settle = [] {
         QEventLoop loop;
         QTimer::singleShot(100, &loop, &QEventLoop::quit);
@@ -224,17 +224,17 @@ static int pasteMemoryProbe(QApplication &app)
                     if (auto *proxy = qgraphicsitem_cast<QGraphicsProxyWidget *>(item))
                     {
                         entry["proxyCacheMode"] = int(proxy->cacheMode());
-                        auto *canvas = qobject_cast<snipaste::ui::AnnotationCanvas *>(proxy->widget());
+                        auto *canvas = qobject_cast<snipin::ui::AnnotationCanvas *>(proxy->widget());
                         entry["canvasSourceKey"] = double(canvas->unannotatedImage().cacheKey());
                     }
         }
         samples.append(entry);
     };
     sample("application");
-    std::unique_ptr<snipaste::ui::SnipOverlay> capture(
-        snipaste::ui::SnipOverlay::createPrepared(app.primaryScreen()));
+    std::unique_ptr<snipin::ui::SnipOverlay> capture(
+        snipin::ui::SnipOverlay::createPrepared(app.primaryScreen()));
     sample("capturePrepared");
-    snipaste::ui::PasteManager manager;
+    snipin::ui::PasteManager manager;
     manager.setFlashNew(false);
     manager.setActivateNew(false);
     manager.setShadowEnabled(!app.arguments().contains(QStringLiteral("--no-shadow")));
@@ -280,7 +280,7 @@ static int pasteMemoryProbe(QApplication &app)
 
 static int pasteDragProbe(PerformanceApplication &app)
 {
-    snipaste::ui::PasteManager manager;
+    snipin::ui::PasteManager manager;
     manager.setFlashNew(false);
     manager.setActivateNew(false);
     manager.setShadowEnabled(!app.arguments().contains(QStringLiteral("--no-shadow")));
@@ -380,12 +380,12 @@ int main(int argc, char **argv)
     QScreen *screen = QGuiApplication::primaryScreen();
     if (!screen)
         return 2;
-    std::unique_ptr<snipaste::ui::SnipOverlay> retained;
+    std::unique_ptr<snipin::ui::SnipOverlay> retained;
     QElapsedTimer timer;
     timer.start();
-#ifdef SNIPASTE_HAS_PREPARED_CAPTURE
+#ifdef SNIPIN_HAS_PREPARED_CAPTURE
     if (prepared)
-        retained.reset(snipaste::ui::SnipOverlay::createPrepared(screen));
+        retained.reset(snipin::ui::SnipOverlay::createPrepared(screen));
 #else
     if (prepared)
         return 3;
@@ -395,15 +395,15 @@ int main(int argc, char **argv)
     QJsonArray sessions;
     for (int i = 0; i < 12; ++i) {
         timer.restart();
-        QPointer<snipaste::ui::SnipOverlay> overlay;
-#ifdef SNIPASTE_HAS_PREPARED_CAPTURE
+        QPointer<snipin::ui::SnipOverlay> overlay;
+#ifdef SNIPIN_HAS_PREPARED_CAPTURE
         if (prepared) {
             overlay = retained.get();
             overlay->beginCapture(screen);
         } else
 #endif
         {
-            overlay = new snipaste::ui::SnipOverlay(screen);
+            overlay = new snipin::ui::SnipOverlay(screen);
         }
         overlay->setExitOnFocusLoss(false);
         overlay->setDetectionOptions(false, false, false);
@@ -437,13 +437,13 @@ int main(int argc, char **argv)
         for (int x = 0; x < source.width(); ++x)
             row[x] = qRgb((x * 7 + y) % 256, (y * 13 + x) % 256, (x + y * 3) % 256);
     }
-    snipaste::ui::AnnotationCanvas canvas(source);
+    snipin::ui::AnnotationCanvas canvas(source);
     canvas.resize(source.size());
-    using Tool = snipaste::ui::AnnotationCanvas::Tool;
+    using Tool = snipin::ui::AnnotationCanvas::Tool;
     canvas.setTool(Tool::Rectangle);
     mouse(&canvas, QEvent::MouseButtonPress, QPoint(80, 80));
     mouse(&canvas, QEvent::MouseButtonRelease, QPoint(500, 400));
-    canvas.setEffectShape(snipaste::ui::AnnotationCanvas::EffectShape::Rectangle);
+    canvas.setEffectShape(snipin::ui::AnnotationCanvas::EffectShape::Rectangle);
     for (const auto tool : {Tool::Mosaic, Tool::Blur, Tool::Magnifier}) {
         canvas.setTool(tool);
         mouse(&canvas, QEvent::MouseButtonPress, QPoint(110, 110));
@@ -461,13 +461,13 @@ int main(int argc, char **argv)
     report["pixelSha256"] = QString::fromLatin1(QCryptographicHash::hash(
         QByteArrayView(reinterpret_cast<const char *>(exported.constBits()), exported.sizeInBytes()),
         QCryptographicHash::Sha256).toHex());
-    const QImage desktop = snipaste::platform::captureScreen(screen);
+    const QImage desktop = snipin::platform::captureScreen(screen);
     report["desktopPixels"] = QJsonArray{desktop.width(), desktop.height()};
     report["desktopOpaque"] = !desktop.isNull() && desktop.pixelColor(0, 0).alpha() == 255;
     QTemporaryDir temporary;
     if (!temporary.isValid())
         return 2;
-    snipaste::core::ConfigStore config(temporary.filePath(QStringLiteral("probe.ini")));
+    snipin::core::ConfigStore config(temporary.filePath(QStringLiteral("probe.ini")));
     for (int i = 0; i < 1000; ++i)
         config.setValue(QStringLiteral("Saved/key%1").arg(i), i);
     timer.restart();
@@ -477,7 +477,7 @@ int main(int argc, char **argv)
     report["defaultLookups10000Ms"] = timer.nsecsElapsed() / 1e6;
     report["defaultValuesCorrect"] = defaults == 10000;
 
-    snipaste::ui::PasteManager manager;
+    snipin::ui::PasteManager manager;
     manager.setFlashNew(false);
     manager.setActivateNew(false);
     manager.rememberCapture(source, QRect(QPoint(20, 20), source.size()));

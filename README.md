@@ -1,20 +1,20 @@
-# Snipaste
+# Snipin
 
 一个截屏、贴图和标注工具。
 
 ## 使用
 
-从 [GitHub Releases](https://github.com/buvidk1234/snipaste/releases) 下载对应平台的安装包，包内已包含 Qt 运行库。
+从 [Snipin 官网](https://snipin.meorvo.com/zh/) 下载对应平台的安装包，包内已包含 Qt 运行库。
 
-- Windows：运行 `windows-x64-setup.exe`，以管理员权限安装到 `C:\Program Files\Snipaste`（可自选目录），完成后从开始菜单启动。
-- macOS（Apple Silicon）：打开 `macos-arm64.dmg`，将 `snipaste.app` 拖入“应用程序”。当前安装包使用 ad-hoc 签名，尚未公证。首次运行需在系统设置中授予“屏幕录制”和“辅助功能”权限。
+- Windows：运行 `windows-x64-setup.exe`，以管理员权限安装到 `C:\Program Files\Snipin`（可自选目录），完成后从开始菜单启动。
+- macOS（Apple Silicon）：打开 `macos-arm64.dmg`，将 `snipin.app` 拖入“应用程序”。当前安装包使用 ad-hoc 签名，尚未公证。首次运行需在系统设置中授予“屏幕录制”和“辅助功能”权限。
 
 - **F1**：截图。
 - **F3**：将剪贴板内容贴到屏幕。
 
 macOS 的功能键默认控制亮度等系统功能时，使用 `Fn+F1` / `Fn+F3`，或在系统设置中启用“将 F1、F2 等键用作标准功能键”。截图需要“隐私与安全性 → 屏幕与系统音频录制”权限；模拟粘贴、窗口元素识别和滚动截图还需要“辅助功能”权限。更改权限后重新启动应用。
 
-升级或重新构建后，如果权限已开启但仍被拒绝，请在系统设置中移除旧的 Snipaste 授权记录，再添加当前运行的 `snipaste.app`，然后完全退出并重新打开应用。存在同名应用时，请核对路径，确保授权的是当前运行的这一份。
+升级或重新构建后，如果权限已开启但仍被拒绝，请在系统设置中移除旧的 Snipin 授权记录，再添加当前运行的 `snipin.app`，然后完全退出并重新打开应用。存在同名应用时，请核对路径，确保授权的是当前运行的这一份。
 
 更多操作可自行探索。
 
@@ -61,14 +61,16 @@ cmake --build --preset windows-msvc-release --target package
 
 `run` 会编译并启动程序，等待从托盘菜单退出程序后才结束。运行测试前用 `--target all` 编译测试程序。同一构建目录中的构建命令应依次执行。
 
-打包前先配置并构建 Release，发布包输出到 `dist/`，包内包含 Qt 运行库，并附 SHA-256 校验文件。Windows 输出 `snipaste-<版本>-windows-x64-setup.exe`，打包还需要 NSIS 3（`makensis.exe` 在 `PATH` 中，或设置 `NSIS_ROOT`）。macOS 输出 `snipaste-<版本>-macos-arm64.dmg`，仅支持 Apple Silicon，当前使用 ad-hoc 签名，尚未公证。
+打包前先配置并构建 Release，发布包输出到 `dist/`，包内包含 Qt 运行库，并附 SHA-256 校验文件。Windows 输出 `snipin-<版本>-windows-x64-setup.exe`，打包还需要 NSIS 3（`makensis.exe` 在 `PATH` 中，或设置 `NSIS_ROOT`）。macOS 输出 `snipin-<版本>-macos-arm64.dmg`，仅支持 Apple Silicon，当前使用 ad-hoc 签名，尚未公证。
 
 只构建应用可在配置时加 `-DBUILD_TESTING=OFF`。个人配置放入不纳入版本控制的 `CMakeUserPresets.json`。`scripts/` 中仅保留安装和自动更新代码。
 
 ## 自动检查与发布
 
+发布流程会将实际发布仓库传给 `SNIPIN_UPDATE_REPOSITORY`。本地构建默认不检查更新，可在配置时通过 `-DSNIPIN_UPDATE_REPOSITORY=owner/repo` 指定更新仓库。
+
 [CI](.github/workflows/ci.yml) 在提交和 PR 时构建、测试并检查安装；OCR 测试依赖系统环境，单独运行并允许失败。
 
 macOS 测试还会用临时签名应用验证 DMG 自动更新的校验、替换、失败回滚、配置保留和重启；安装检查会验证 DMG、Apple Silicon 架构、签名和部署后的独立启动。
 
-更新 `CMakeLists.txt` 中的版本后，推送匹配的 `vX.Y.Z` 或 `vX.Y.Z-rc.1` 标签，由 [Release](.github/workflows/release.yml) 构建、测试、打包并上传 GitHub Releases。发布到其他仓库时设置 `SNIPASTE_RELEASE_REPOSITORY` 变量和 `RELEASE_TOKEN` Secret。
+更新 `CMakeLists.txt` 中的版本后，推送匹配的 `vX.Y.Z` 或 `vX.Y.Z-rc.1` 标签，由 [Release](.github/workflows/release.yml) 构建、测试、打包并上传 GitHub Releases。发布到其他仓库时设置 `SNIPIN_RELEASE_REPOSITORY` 变量和 `RELEASE_TOKEN` Secret。

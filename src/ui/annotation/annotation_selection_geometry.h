@@ -3,7 +3,7 @@
 #include <QTransform>
 #include <array>
 
-namespace snipaste::ui::annotation
+namespace snipin::ui::annotation
 {
 QRectF selectionRect(const core::AnnotationShape &shape);
 QTransform selectionTransform(const core::AnnotationShape &shape);
@@ -16,4 +16,4 @@ bool selectable(const core::AnnotationShape &shape);
 bool containsShape(const core::AnnotationShape &shape, QPointF point, qreal tolerance);
 bool textInteriorContains(const core::AnnotationShape &shape, QPointF point, qreal edgeWidth);
 void resizeShape(core::AnnotationShape &shape, int handle, QPointF delta);
-} // namespace snipaste::ui::annotation
+} // namespace snipin::ui::annotation

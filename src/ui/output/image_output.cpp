@@ -10,7 +10,7 @@
 #include <QPrinter>
 #include <QStandardPaths>
 
-namespace snipaste::ui {
+namespace snipin::ui {
 using core::expandOutputFilePattern;
 
 OutputResult saveCaptureImage(const QImage &image, QString &path, int quality, const QString &fallbackExtension)
@@ -57,8 +57,8 @@ QImage addSoftwareMetadata(const QImage &source, bool enabled)
         return source;
     QImage result = source;
     result.setText(QStringLiteral("Software"),
-                   QStringLiteral("snipaste %1").arg(QCoreApplication::applicationVersion()));
-    result.setText(QStringLiteral("Comment"), QStringLiteral("Created by snipaste"));
+                   QStringLiteral("Snipin %1").arg(QCoreApplication::applicationVersion()));
+    result.setText(QStringLiteral("Comment"), QStringLiteral("Created by Snipin"));
     return result;
 }
 
@@ -67,7 +67,7 @@ bool printImage(const QImage &image)
     if (image.isNull())
         return false;
     QPrinter printer(QPrinter::HighResolution);
-    printer.setDocName(QStringLiteral("snipaste screenshot"));
+    printer.setDocName(QStringLiteral("Snipin screenshot"));
     QPrintDialog dialog(&printer);
     if (dialog.exec() != QDialog::Accepted)
         return false;
@@ -82,7 +82,7 @@ bool printImage(const QImage &image)
     return true;
 }
 
-QString outputFilePath(const QString &value, const snipaste::core::ConfigStore &config)
+QString outputFilePath(const QString &value, const snipin::core::ConfigStore &config)
 {
     QString path = value.trimmed();
     if (path.isEmpty())
@@ -97,4 +97,4 @@ QString outputFilePath(const QString &value, const snipaste::core::ConfigStore &
     return QDir::cleanPath(path);
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

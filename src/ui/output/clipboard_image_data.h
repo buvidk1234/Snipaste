@@ -4,7 +4,7 @@
 #include <QMimeData>
 #include <functional>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 
 // Keep one shared image while offering the Bitmap compatibility format.
@@ -24,4 +24,4 @@ class ClipboardImageData final : public QMimeData
     bool m_includeWindowsBitmap;
 };
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

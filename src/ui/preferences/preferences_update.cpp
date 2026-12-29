@@ -18,7 +18,7 @@
 #include "core/command/argument_parser.h"
 #include "ui/preferences/preference_widgets.h"
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 using namespace preferences;
 QWidget *PreferencesDialog::createUpdatePage(QWidget *parent)
@@ -182,4 +182,4 @@ QWidget *PreferencesDialog::createUpdatePage(QWidget *parent)
     m_pageSavers.append(saveUpdateSettings);
     return updatePage;
 }
-} // namespace snipaste::ui
+} // namespace snipin::ui

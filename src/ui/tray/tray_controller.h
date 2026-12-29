@@ -8,12 +8,12 @@ class QSystemTrayIcon;
 class QMenu;
 class QAction;
 
-namespace snipaste::core {
+namespace snipin::core {
 class CommandRegistry;
 class ConfigStore;
 }
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 class TrayController final : public QObject
 {
@@ -38,4 +38,4 @@ private:
     QAction *m_wordbookAction = nullptr;
 };
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

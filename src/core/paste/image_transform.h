@@ -2,7 +2,7 @@
 
 #include <QImage>
 
-namespace snipaste::core
+namespace snipin::core
 {
 
 struct ImageTransform
@@ -17,4 +17,4 @@ struct ImageTransform
 // Pixel transforms are independent of window scale, screen DPI and menus.
 QImage transformImage(const QImage &source, const ImageTransform &transform);
 
-} // namespace snipaste::core
+} // namespace snipin::core

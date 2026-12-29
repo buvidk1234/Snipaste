@@ -7,7 +7,7 @@
 #include <windows.h>
 #endif
 
-namespace snipaste::platform {
+namespace snipin::platform {
 
 GlobalHotkey::GlobalHotkey(QObject *parent)
     : QObject(parent)
@@ -98,4 +98,4 @@ bool GlobalHotkey::nativeEventFilter(const QByteArray &eventType, void *message,
     return false;
 }
 
-} // namespace snipaste::platform
+} // namespace snipin::platform

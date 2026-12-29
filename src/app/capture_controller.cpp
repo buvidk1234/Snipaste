@@ -25,14 +25,14 @@
 #include <QStandardPaths>
 #include <QTimer>
 
-namespace snipaste::app
+namespace snipin::app
 {
 
-using snipaste::ui::ensureMacScreenCaptureAccess;
+using snipin::ui::ensureMacScreenCaptureAccess;
 
-using snipaste::ui::printImage;
+using snipin::ui::printImage;
 
-using snipaste::platform::trimIdleProcessMemory;
+using snipin::platform::trimIdleProcessMemory;
 
 CaptureController::CaptureController(core::ConfigStore &config, ScreenshotHistoryService &history,
                                      ScreenshotOutput &output, ui::PasteManager &pastes, QObject *parent)
@@ -128,14 +128,14 @@ void CaptureController::start(const CaptureRequest &request)
     }
 
     if (!m_preparedOverlay)
-        m_preparedOverlay.reset(snipaste::ui::SnipOverlay::createPrepared(screen));
+        m_preparedOverlay.reset(snipin::ui::SnipOverlay::createPrepared(screen));
     // Drop outgoing callbacks from the previous session (output spec,
     // autosave, pinning, etc.), keeping all child-control bindings.
     QObject::disconnect(m_preparedOverlay.get(), nullptr, nullptr, nullptr);
     m_activeOverlay = m_preparedOverlay.get();
     m_activeOverlay->beginCapture(
         screen, autoCopy, m_config.value(QStringLiteral("capture/cursor"), false).toBool(), initialSelection);
-    QObject::connect(m_activeOverlay, &snipaste::ui::SnipOverlay::sessionClosed, this,
+    QObject::connect(m_activeOverlay, &snipin::ui::SnipOverlay::sessionClosed, this,
                      [this] { m_activeOverlay = nullptr; });
     m_activeOverlay->setFixedSelectionSize(fixedSize);
     m_activeOverlay->setHoldAfterCapture(hold);
@@ -143,14 +143,14 @@ void CaptureController::start(const CaptureRequest &request)
     configureOverlay(superCaptureMode);
     QObject::connect(m_activeOverlay, &ui::SnipOverlay::translationRequested, this,
                      [this](const QImage &image) { emit translationRequested(m_activeOverlay, image); });
-    QObject::connect(m_activeOverlay, &snipaste::ui::SnipOverlay::aiRequested, this,
+    QObject::connect(m_activeOverlay, &snipin::ui::SnipOverlay::aiRequested, this,
                      [this, overlay = m_activeOverlay](const QImage &image) {
                          m_history.record(image, overlay->historyBackground(), overlay->captureGeometry());
                          overlay->showAiDialog(new ui::AiDialog(
                              image, core::AiSettings::fromConfig(m_config), overlay,
                              m_config.value(QStringLiteral("ai/saveConversations"), true).toBool()));
                      });
-    QObject::connect(m_activeOverlay, &snipaste::ui::SnipOverlay::ocrRequested, this,
+    QObject::connect(m_activeOverlay, &snipin::ui::SnipOverlay::ocrRequested, this,
                      [this, overlay = m_activeOverlay](const QImage &image) {
                          m_history.record(image, overlay->historyBackground(), overlay->captureGeometry());
                      });
@@ -162,12 +162,12 @@ void CaptureController::start(const CaptureRequest &request)
     // Keep lazy loaders and geometry bound to the same immutable order.
     // Capturing without closing can prepend to the live history meanwhile.
     const auto captureHistory =
-        std::make_shared<const snipaste::core::ScreenshotHistory>(m_history.history());
+        std::make_shared<const snipin::core::ScreenshotHistory>(m_history.history());
     m_activeOverlay->setCaptureHistory(
         captureHistory->images(), captureHistory->geometries(), captureHistory->backgrounds(),
         [captureHistory](int index) { return captureHistory->backgroundAt(index); },
         [captureHistory](int index) { return captureHistory->imageAt(index); });
-    QObject::connect(m_activeOverlay, &snipaste::ui::SnipOverlay::selectionCaptured,
+    QObject::connect(m_activeOverlay, &snipin::ui::SnipOverlay::selectionCaptured,
                      [this](const QRect &globalRect) {
                          m_lastSelection = globalRect;
                          m_recentSelections.removeAll(globalRect);
@@ -181,19 +181,19 @@ void CaptureController::start(const CaptureRequest &request)
                          m_config.setValue(QStringLiteral("capture/lastRegion"), globalRect);
                          m_config.save();
                      });
-    QObject::connect(m_activeOverlay, &snipaste::ui::SnipOverlay::screenshotCapturedWithBackground,
+    QObject::connect(m_activeOverlay, &snipin::ui::SnipOverlay::screenshotCapturedWithBackground,
                      [this, overlay = m_activeOverlay](const QImage &image, const QImage &background) {
                          m_pastes.rememberCapture(image, m_lastSelection);
                          m_history.record(image, background,
-                                          background.isNull() ? snipaste::core::CaptureGeometry{}
+                                          background.isNull() ? snipin::core::CaptureGeometry{}
                                                               : overlay->captureGeometry());
                      });
     if (!noAutoSave)
     {
-        QObject::connect(m_activeOverlay, &snipaste::ui::SnipOverlay::screenshotCaptured, this,
+        QObject::connect(m_activeOverlay, &snipin::ui::SnipOverlay::screenshotCaptured, this,
                          [this](const QImage &image) { m_output.autoSave(image); });
     }
-    QObject::connect(m_activeOverlay, &snipaste::ui::SnipOverlay::unsavedScreenshotCapturedWithBackground,
+    QObject::connect(m_activeOverlay, &snipin::ui::SnipOverlay::unsavedScreenshotCapturedWithBackground,
                      [this, overlay = m_activeOverlay](const QImage &image, const QImage &background) {
                          if (m_config.value(QStringLiteral("capture/includeUnsaved"), false).toBool())
                              m_history.record(image, background, overlay->captureGeometry());
@@ -202,7 +202,7 @@ void CaptureController::start(const CaptureRequest &request)
     m_activeOverlay->setClipboardOutputHandled(targets.contains("clipboard") || targets.contains("ocr_clipboard"));
     if (!outputSpec.isEmpty())
     {
-        QObject::connect(m_activeOverlay, &snipaste::ui::SnipOverlay::screenshotCaptured,
+        QObject::connect(m_activeOverlay, &snipin::ui::SnipOverlay::screenshotCaptured,
                          [this, outputSpec](const QImage &image) { m_output.execute(image, outputSpec); });
     }
     if (!targets.contains("pin"))
@@ -213,12 +213,12 @@ void CaptureController::start(const CaptureRequest &request)
         });
     }
     QObject::connect(
-        m_activeOverlay, &snipaste::ui::SnipOverlay::annotateRequested, [this, noAutoSave](const QImage &image) {
+        m_activeOverlay, &snipin::ui::SnipOverlay::annotateRequested, [this, noAutoSave](const QImage &image) {
             const QRect captureRegion = m_lastSelection;
             // The scroll-capture panel is scheduled for deletion before this
             // signal is emitted. Keep the editor independent from that panel
             // so closing the capture layer cannot close the editor as well.
-            snipaste::ui::AnnotationDialog dialog(image);
+            snipin::ui::AnnotationDialog dialog(image);
             dialog.setAnnotationOptions(
                 m_config.value(QStringLiteral("interface/toolbar/rememberColors"), true).toBool(),
                 m_config.value(QStringLiteral("interface/toolbar/freeSelect"), true).toBool(),
@@ -236,17 +236,17 @@ void CaptureController::start(const CaptureRequest &request)
             if (!noAutoSave)
                 m_output.autoSave(annotated);
             m_pastes.rememberCapture(annotated, captureRegion);
-            snipaste::ui::copyImageToClipboard(annotated, false,
-                                               snipaste::ui::ClipboardImageSource::Screenshot);
+            snipin::ui::copyImageToClipboard(annotated, false,
+                                               snipin::ui::ClipboardImageSource::Screenshot);
             m_pastes.createPaste(annotated);
         });
-    QObject::connect(m_activeOverlay, &snipaste::ui::SnipOverlay::ocrCompleted, this, [this] {
+    QObject::connect(m_activeOverlay, &snipin::ui::SnipOverlay::ocrCompleted, this, [this] {
         if (m_config.value(QStringLiteral("output/ocrSound"), true).toBool())
             playConfiguredSound(m_config.value(QStringLiteral("capture/soundFile"),
                                                 QStringLiteral("sound/snip.wav")).toString());
     });
-    QObject::connect(m_activeOverlay, &snipaste::ui::SnipOverlay::barcodeRequested, [](const QImage &image) {
-        const snipaste::core::BarcodeResult result = snipaste::core::BarcodeService::recognize(image);
+    QObject::connect(m_activeOverlay, &snipin::ui::SnipOverlay::barcodeRequested, [](const QImage &image) {
+        const snipin::core::BarcodeResult result = snipin::core::BarcodeService::recognize(image);
         if (result.success)
         {
             QApplication::clipboard()->setText(result.text);
@@ -257,7 +257,7 @@ void CaptureController::start(const CaptureRequest &request)
             QMessageBox::warning(nullptr, QStringLiteral("二维码/条码识别失败"), result.error);
         }
     });
-    QObject::connect(m_activeOverlay, &snipaste::ui::SnipOverlay::printRequested, [](const QImage &image) {
+    QObject::connect(m_activeOverlay, &snipin::ui::SnipOverlay::printRequested, [](const QImage &image) {
         if (!printImage(image))
             qInfo() << "printer output cancelled or unavailable";
     });
@@ -269,7 +269,7 @@ void CaptureController::configureOverlay(bool superCaptureMode)
 {
     m_activeOverlay->setAnnotationPreferences(
         m_config.value(QStringLiteral("annotation/preferences")).toMap());
-    QObject::connect(m_activeOverlay, &snipaste::ui::SnipOverlay::annotationPreferencesChanged, this,
+    QObject::connect(m_activeOverlay, &snipin::ui::SnipOverlay::annotationPreferencesChanged, this,
                      [this](const QVariantMap &preferences) {
                          m_config.setValue(QStringLiteral("annotation/preferences"), preferences);
                          m_config.save();
@@ -285,7 +285,7 @@ void CaptureController::configureOverlay(bool superCaptureMode)
     m_activeOverlay->setCopyAsFileMode(m_config.value(QStringLiteral("output/copyAsFileMode"), 1).toInt());
     m_activeOverlay->setOutputFileNamePattern(m_config
                                                   .value(QStringLiteral("output/fileNamePattern"),
-                                                         QStringLiteral("Snipaste_$yyyy-MM-dd_HH-mm-ss$.png"))
+                                                         QStringLiteral("Snipin_$yyyy-MM-dd_HH-mm-ss$.png"))
                                                   .toString());
     m_activeOverlay->setOutputImageQuality(m_config.value(QStringLiteral("output/imageQuality"), -1).toInt());
     m_activeOverlay->setRememberExtension(
@@ -363,7 +363,7 @@ void CaptureController::configureOverlay(bool superCaptureMode)
             .value(QStringLiteral("output/saveDirectory"),
                    QStandardPaths::writableLocation(QStandardPaths::PicturesLocation))
             .toString());
-    QObject::connect(m_activeOverlay, &snipaste::ui::SnipOverlay::fileSaved, [this](const QString &path) {
+    QObject::connect(m_activeOverlay, &snipin::ui::SnipOverlay::fileSaved, [this](const QString &path) {
         const QString extension = QFileInfo(path).suffix().trimmed().toLower();
         if (!extension.isEmpty())
         {
@@ -416,18 +416,18 @@ void CaptureController::startWindow(bool elementMode, QString outputSpec, bool n
     if (!ensureMacScreenCaptureAccess(QStringLiteral("窗口截图")))
         return;
 #endif
-    m_windowOverlay = new snipaste::ui::WindowCaptureOverlay(screen, elementMode);
+    m_windowOverlay = new snipin::ui::WindowCaptureOverlay(screen, elementMode);
     QObject::connect(m_windowOverlay, &QObject::destroyed, this,
                      [] { QTimer::singleShot(250, qApp, [] { trimIdleProcessMemory(); }); });
-    QObject::connect(m_windowOverlay, &snipaste::ui::WindowCaptureOverlay::screenshotCaptured,
+    QObject::connect(m_windowOverlay, &snipin::ui::WindowCaptureOverlay::screenshotCaptured,
                      [this, outputSpec, noAutoSave](const QImage &image) {
                          m_history.record(image);
                          if (!noAutoSave)
                              m_output.autoSave(image);
                          if (outputSpec.isEmpty())
                          {
-                             snipaste::ui::copyImageToClipboard(
-                                 image, false, snipaste::ui::ClipboardImageSource::Screenshot);
+                             snipin::ui::copyImageToClipboard(
+                                 image, false, snipin::ui::ClipboardImageSource::Screenshot);
                          }
                          else
                          {
@@ -437,4 +437,4 @@ void CaptureController::startWindow(bool elementMode, QString outputSpec, bool n
     m_windowOverlay->show();
 }
 
-} // namespace snipaste::app
+} // namespace snipin::app

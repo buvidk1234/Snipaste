@@ -35,7 +35,7 @@
 #include <QWindow>
 #include <memory>
 
-using namespace snipaste;
+using namespace snipin;
 
 namespace
 {
@@ -81,7 +81,7 @@ bool menuAction(ui::PasteWindow *pin, const QString &text, QKeySequence *shortcu
                 if (shortcut) *shortcut = action->shortcut();
                 if (text == QStringLiteral("显示工具条"))
                 {
-                    const QString artifacts = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+                    const QString artifacts = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
                     if (!artifacts.isEmpty())
                     {
                         QDir().mkpath(artifacts);
@@ -493,7 +493,7 @@ void PasteEditorTest::toolbarKeepsImagePixels()
     };
     const QImage before = pixels();
     pin->setToolbarVisible(true);
-    const QString artifacts = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    const QString artifacts = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
     if (!artifacts.isEmpty())
     {
         QDir().mkpath(artifacts);
@@ -621,7 +621,7 @@ void PasteEditorTest::annotationsFinishHideCopyAndUndo()
     QCOMPARE(QApplication::clipboard()->text(), QStringLiteral("finish does not copy"));
     const QImage edited = pin->displayedImage();
     QVERIFY(edited != source);
-    const QString artifacts = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    const QString artifacts = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
     if (!artifacts.isEmpty())
     {
         QDir().mkpath(artifacts);
@@ -855,7 +855,7 @@ void PasteEditorTest::zoomedTextStaysSharpAfterFinishing()
     QVERIFY(menuOpened);
     QCOMPARE(menuFrame, finished);
     QCOMPARE(pin->grab().toImage(), finished);
-    const QString artifacts = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    const QString artifacts = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
     if (!artifacts.isEmpty())
     {
         QDir().mkpath(artifacts);

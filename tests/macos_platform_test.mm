@@ -5,7 +5,7 @@
 
 #import <CoreGraphics/CoreGraphics.h>
 
-using namespace snipaste::platform;
+using namespace snipin::platform;
 
 class MacPlatformTest : public QObject
 {

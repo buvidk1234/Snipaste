@@ -11,23 +11,23 @@ SetCompress off
 !include FileFunc.nsh
 
 !ifndef APP_KEY
-    !define APP_KEY "Software\snipaste-open-source"
+    !define APP_KEY "Software\snipin-open-source"
 !endif
 !ifndef UNINSTALL_KEY
-    !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\snipaste-open-source"
+    !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\snipin-open-source"
 !endif
 !ifndef START_MENU_FOLDER
-    !define START_MENU_FOLDER "Snipaste"
+    !define START_MENU_FOLDER "Snipin"
 !endif
-Name "Snipaste"
+Name "Snipin"
 OutFile "${OUTPUT_FILE}"
 InstallDir ""
 VIProductVersion "${PRODUCT_VERSION}"
-VIAddVersionKey "ProductName" "Snipaste"
-VIAddVersionKey "FileDescription" "Snipaste Setup"
+VIAddVersionKey "ProductName" "Snipin"
+VIAddVersionKey "FileDescription" "Snipin Setup"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
-VIAddVersionKey "LegalCopyright" "snipaste contributors"
+VIAddVersionKey "LegalCopyright" "snipin contributors"
 Var PortableMode
 
 !macro RequireAdministrator suffix
@@ -66,7 +66,7 @@ Function .onInit
             ReadRegStr $INSTDIR HKLM "${APP_KEY}" "InstallDir"
         ${EndIf}
         ${If} $INSTDIR == ""
-            StrCpy $INSTDIR "$PROGRAMFILES64\Snipaste"
+            StrCpy $INSTDIR "$PROGRAMFILES64\Snipin"
         ${EndIf}
     ${EndIf}
     StrCpy $PortableMode 0
@@ -92,7 +92,7 @@ Function .onInit
     ${EndIf}
 FunctionEnd
 
-Section "Snipaste"
+Section "Snipin"
     InitPluginsDir
     SetOutPath "$PLUGINSDIR"
     File /oname=package.zip "${ARCHIVE}"
@@ -101,7 +101,7 @@ Section "Snipaste"
     nsExec::ExecToLog '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\install-windows.ps1" -Archive "$PLUGINSDIR\package.zip" -Destination "$INSTDIR"'
     Pop $0
     ${If} $0 != 0
-        MessageBox MB_ICONSTOP "安装失败，请关闭 Snipaste 并检查安装目录权限。原有文件已保留。$\r$\nInstallation failed. Close Snipaste and check folder permissions." /SD IDOK
+        MessageBox MB_ICONSTOP "安装失败，请关闭 Snipin 并检查安装目录权限。原有文件已保留。$\r$\nInstallation failed. Close Snipin and check folder permissions." /SD IDOK
         SetErrorLevel 1
         Abort
     ${EndIf}
@@ -109,12 +109,12 @@ Section "Snipaste"
     ${If} $PortableMode == 0
         WriteUninstaller "$INSTDIR\Uninstall.exe"
         CreateDirectory "$SMPROGRAMS\${START_MENU_FOLDER}"
-        CreateShortcut "$SMPROGRAMS\${START_MENU_FOLDER}\Snipaste.lnk" "$INSTDIR\Snipaste.exe"
-        CreateShortcut "$SMPROGRAMS\${START_MENU_FOLDER}\卸载 Snipaste.lnk" "$INSTDIR\Uninstall.exe"
+        CreateShortcut "$SMPROGRAMS\${START_MENU_FOLDER}\Snipin.lnk" "$INSTDIR\Snipin.exe"
+        CreateShortcut "$SMPROGRAMS\${START_MENU_FOLDER}\卸载 Snipin.lnk" "$INSTDIR\Uninstall.exe"
         WriteRegStr SHCTX "${APP_KEY}" "InstallDir" "$INSTDIR"
-        WriteRegStr SHCTX "${UNINSTALL_KEY}" "DisplayName" "Snipaste (Open Source)"
+        WriteRegStr SHCTX "${UNINSTALL_KEY}" "DisplayName" "Snipin (Open Source)"
         WriteRegStr SHCTX "${UNINSTALL_KEY}" "DisplayVersion" "${VERSION}"
-        WriteRegStr SHCTX "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\Snipaste.exe"
+        WriteRegStr SHCTX "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\Snipin.exe"
         WriteRegStr SHCTX "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
         WriteRegStr SHCTX "${UNINSTALL_KEY}" "UninstallString" '$\"$INSTDIR\Uninstall.exe$\"'
         WriteRegStr SHCTX "${UNINSTALL_KEY}" "QuietUninstallString" '$\"$INSTDIR\Uninstall.exe$\" /S'
@@ -143,7 +143,7 @@ Section "Uninstall"
     nsExec::ExecToLog '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\install-windows.ps1" -Destination "$INSTDIR" -CloseOnly'
     Pop $0
     ${If} $0 != 0
-        MessageBox MB_ICONSTOP "请关闭 Snipaste 后重试。$\r$\nClose Snipaste and try again." /SD IDOK
+        MessageBox MB_ICONSTOP "请关闭 Snipin 后重试。$\r$\nClose Snipin and try again." /SD IDOK
         SetErrorLevel 1
         Abort
     ${EndIf}
@@ -152,8 +152,8 @@ Section "Uninstall"
     RMDir "$INSTDIR"
     ReadRegStr $0 SHCTX "${APP_KEY}" "InstallDir"
     ${If} $0 == $INSTDIR
-        Delete "$SMPROGRAMS\${START_MENU_FOLDER}\Snipaste.lnk"
-        Delete "$SMPROGRAMS\${START_MENU_FOLDER}\卸载 Snipaste.lnk"
+        Delete "$SMPROGRAMS\${START_MENU_FOLDER}\Snipin.lnk"
+        Delete "$SMPROGRAMS\${START_MENU_FOLDER}\卸载 Snipin.lnk"
         RMDir "$SMPROGRAMS\${START_MENU_FOLDER}"
         DeleteRegKey SHCTX "${APP_KEY}"
         DeleteRegKey SHCTX "${UNINSTALL_KEY}"

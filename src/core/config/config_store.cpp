@@ -5,7 +5,7 @@
 #include <QFile>
 #include <QFileInfo>
 
-namespace snipaste::core {
+namespace snipin::core {
 
 ConfigStore::ConfigStore(QString filePath)
     : m_filePath(std::move(filePath))
@@ -72,7 +72,7 @@ QVariant ConfigStore::value(const QString &key, const QVariant &fallback) const
     if (m_settings->contains(key))
         return m_settings->value(key, fallback);
 
-    // Official Snipaste configuration files use section names such as
+    // Official Snipin configuration files use section names such as
     // [Paste], [Snip] and [Misc], while the application stores its runtime
     // keys in lower-case namespaces.  QSettings treats key casing as
     // significant, so accept a case-insensitive spelling here.  This keeps
@@ -103,4 +103,4 @@ QString ConfigStore::filePath() const
     return m_filePath;
 }
 
-} // namespace snipaste::core
+} // namespace snipin::core

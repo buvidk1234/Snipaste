@@ -10,7 +10,7 @@
 #include <QTimer>
 #include <functional>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 
 class PasteWindow;
@@ -93,7 +93,7 @@ class PasteManager final : public QObject
     void moveSelectedToGroup(int index);
     void toggleClickThroughSelected();
     // Toggle the pin directly under the mouse.  If no pin is under the
-    // cursor, clear click-through on every pin as in Snipaste's global action.
+    // cursor, clear click-through on every pin as in Snipin's global action.
     void toggleClickThroughAtCursor(const QPoint &globalPosition);
     void disableClickThroughAll();
     void moveSelectedBy(const QPoint &delta);
@@ -153,4 +153,4 @@ class PasteManager final : public QObject
     QList<QPointer<PasteWindow>> m_fileDialogVisible;
 };
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

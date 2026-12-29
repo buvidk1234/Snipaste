@@ -4,7 +4,7 @@
 #include "ui/recognition/ocr_overlay.h"
 #include <QFrame>
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 void SnipOverlay::setOcrOptions(const QString &engine, const QString &language)
 {
@@ -64,4 +64,4 @@ void SnipOverlay::clearOcrOverlay()
         m_selectionBorder->show();
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

@@ -14,7 +14,7 @@
 #include <QUrlQuery>
 #include <QByteArray>
 
-namespace snipaste::core
+namespace snipin::core
 {
 
 namespace
@@ -414,7 +414,7 @@ class BingWebTranslationProvider final : public TranslationProvider
         QNetworkAccessManager manager;
         manager.setCookieJar(new QNetworkCookieJar(&manager));
         QNetworkRequest pageRequest(QUrl(QStringLiteral("https://www.bing.com/translator")));
-        pageRequest.setRawHeader("User-Agent", "Snipaste");
+        pageRequest.setRawHeader("User-Agent", "Snipin");
         QNetworkReply *pageReply = manager.get(pageRequest);
         waitForReply(pageReply, token);
         if (pageReply->error() != QNetworkReply::NoError)
@@ -449,7 +449,7 @@ class BingWebTranslationProvider final : public TranslationProvider
         QNetworkRequest request(url);
         request.setHeader(QNetworkRequest::ContentTypeHeader,
                           QStringLiteral("application/x-www-form-urlencoded"));
-        request.setRawHeader("User-Agent", "Snipaste");
+        request.setRawHeader("User-Agent", "Snipin");
         request.setRawHeader("Referer", pageUrl.toEncoded());
         const auto from = sourceLanguage.isEmpty() ? QString("auto-detect") : sourceLanguage;
         // Bing decodes the text field a second time. Preserve literal '+' and '%XX' sequences.
@@ -510,4 +510,4 @@ std::unique_ptr<TranslationProvider> makeTranslationProvider(const QString &prov
     return std::make_unique<YoudaoWebTranslationProvider>();
 }
 
-} // namespace snipaste::core
+} // namespace snipin::core

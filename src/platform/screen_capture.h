@@ -4,7 +4,7 @@
 
 class QScreen;
 
-namespace snipaste::platform {
+namespace snipin::platform {
 
 #ifdef Q_OS_WIN
 QImage captureNativeRect(const QRect &rect);
@@ -21,4 +21,4 @@ QRect screenCapturePixelRect(const QRect &screenGeometry, const QSize &pixelSize
                             const QRect &globalLogicalRegion);
 QImage captureScreenRegion(QScreen *screen, const QRect &globalLogicalRegion);
 
-} // namespace snipaste::platform
+} // namespace snipin::platform

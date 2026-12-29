@@ -3,7 +3,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QPixmap>
-namespace snipaste::ui::annotation
+namespace snipin::ui::annotation
 {
 namespace
 {
@@ -274,4 +274,4 @@ QIcon makeMagnifierConnectorMenuItemIcon(int mode, int w, int h)
     return QIcon(pix);
 }
 
-} // namespace snipaste::ui::annotation
+} // namespace snipin::ui::annotation

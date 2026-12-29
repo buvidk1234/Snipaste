@@ -11,7 +11,7 @@
 #include <QPushButton>
 #include <QVBoxLayout>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 QWidget *PreferencesDialog::createAiPage(QWidget *parent)
 {
@@ -85,4 +85,4 @@ QWidget *PreferencesDialog::createAiPage(QWidget *parent)
     });
     return page;
 }
-} // namespace snipaste::ui
+} // namespace snipin::ui

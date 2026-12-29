@@ -6,7 +6,7 @@
 #include <QSet>
 #include <QSqlDatabase>
 
-namespace snipaste::core
+namespace snipin::core
 {
 
 struct WordbookEntry
@@ -47,4 +47,4 @@ class WordbookRepository final : public QObject
     bool m_readable = false;
 };
 
-} // namespace snipaste::core
+} // namespace snipin::core

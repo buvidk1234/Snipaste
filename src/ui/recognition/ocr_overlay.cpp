@@ -21,7 +21,7 @@
 #include <algorithm>
 #include <limits>
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 OcrOverlay::OcrOverlay(QImage image, QRectF imageFrame, QWidget *parent)
     : QWidget(parent), m_image(std::move(image)), m_imageFrame(imageFrame)
@@ -363,4 +363,4 @@ void OcrOverlay::resizeEvent(QResizeEvent *event)
     layoutToolbar();
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

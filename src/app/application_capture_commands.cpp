@@ -7,11 +7,11 @@
 #include <QMenu>
 #include <QScreen>
 
-namespace snipaste::app
+namespace snipin::app
 {
 
-using snipaste::ui::captureAllScreens;
-using snipaste::ui::ensureMacScreenCaptureAccess;
+using snipin::ui::captureAllScreens;
+using snipin::ui::ensureMacScreenCaptureAccess;
 
 void ApplicationController::registerCaptureCommands()
 {
@@ -34,7 +34,7 @@ void ApplicationController::registerCaptureCommands()
                 return;
             m_history.record(image, image);
             m_output.autoSave(image);
-            snipaste::ui::copyImageToClipboard(image, false, snipaste::ui::ClipboardImageSource::Screenshot);
+            snipin::ui::copyImageToClipboard(image, false, snipin::ui::ClipboardImageSource::Screenshot);
             m_pastes.createPaste(image);
         },
     });
@@ -49,13 +49,13 @@ void ApplicationController::registerCaptureCommands()
                 screen = QGuiApplication::primaryScreen();
             if (!screen)
                 return;
-            QImage image = snipaste::platform::captureScreen(screen);
+            QImage image = snipin::platform::captureScreen(screen);
             image.setDevicePixelRatio(1.0);
             if (image.isNull())
                 return;
             m_history.record(image, image);
             m_output.autoSave(image);
-            snipaste::ui::copyImageToClipboard(image, false, snipaste::ui::ClipboardImageSource::Screenshot);
+            snipin::ui::copyImageToClipboard(image, false, snipin::ui::ClipboardImageSource::Screenshot);
             m_pastes.createPaste(image);
         },
     });
@@ -122,13 +122,13 @@ void ApplicationController::registerCaptureCommands()
                     screen = QGuiApplication::primaryScreen();
                 if (!screen)
                     return;
-                QImage image = snipaste::platform::captureScreen(screen);
+                QImage image = snipin::platform::captureScreen(screen);
                 image.setDevicePixelRatio(1.0);
                 m_pastes.rememberCapture(image, screen->geometry());
                 m_history.record(image, image);
                 m_output.autoSave(image);
-                snipaste::ui::copyImageToClipboard(image, false,
-                                                   snipaste::ui::ClipboardImageSource::Screenshot);
+                snipin::ui::copyImageToClipboard(image, false,
+                                                   snipin::ui::ClipboardImageSource::Screenshot);
                 m_pastes.createPaste(image);
             }
             else if (selected == allScreensAction)
@@ -155,4 +155,4 @@ void ApplicationController::registerCaptureCommands()
     });
 }
 
-} // namespace snipaste::app
+} // namespace snipin::app

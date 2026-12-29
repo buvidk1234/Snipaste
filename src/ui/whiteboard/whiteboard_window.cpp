@@ -4,7 +4,7 @@
 #include <QScreen>
 #include <utility>
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 WhiteboardWindow::WhiteboardWindow(QScreen *screen, QColor color, bool transparent, QWidget *parent)
     : QWidget(parent)
@@ -37,4 +37,4 @@ void WhiteboardWindow::keyPressEvent(QKeyEvent *event)
         QWidget::keyPressEvent(event);
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

@@ -38,7 +38,7 @@
 #include <QWheelEvent>
 #include <memory>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 namespace
 {
@@ -72,7 +72,7 @@ QPixmap palettePreviewPixmap(const QColor &color, int extent)
     painter.setRenderHint(QPainter::Antialiasing);
     painter.fillRect(QRectF(0, 0, extent, extent), color);
 
-    // Snipaste marks the editable color swatch with a small rainbow corner.
+    // Snipin marks the editable color swatch with a small rainbow corner.
     // It remains visible for opaque colors and does not turn the preview into
     // a transparent checkerboard.
     const qreal split = extent * 0.66;
@@ -399,7 +399,7 @@ QWidget *PreferencesDialog::createGeneralPage(QWidget *parent)
     logRow->addStretch();
     connect(openLog, &QPushButton::clicked, this, [] {
         const QString path = QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation))
-                                 .filePath(QStringLiteral("snipaste.log"));
+                                 .filePath(QStringLiteral("snipin.log"));
         QDesktopServices::openUrl(QUrl::fromLocalFile(path));
     });
     auto *group = new QGroupBox(QStringLiteral("配置文件存储位置"), page);
@@ -468,7 +468,7 @@ QWidget *PreferencesDialog::createGeneralPage(QWidget *parent)
     footer->addWidget(restore);
     layout->addLayout(footer);
     connect(help, &QToolButton::clicked, this,
-            [] { QDesktopServices::openUrl(QUrl(QStringLiteral("https://docs.snipaste.com/zh-cn/"))); });
+            [] { QDesktopServices::openUrl(QUrl(QStringLiteral("https://snipin.meorvo.com/zh/#faq"))); });
     connect(restore, &QPushButton::clicked, this, [=, this] {
         m_startupCheck->setChecked(false);
         admin->setChecked(false);
@@ -864,4 +864,4 @@ QWidget *PreferencesDialog::createInterfacePage(QWidget *parent)
     return page;
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

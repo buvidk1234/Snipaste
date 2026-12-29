@@ -2,7 +2,7 @@
 #include <array>
 #include <algorithm>
 
-namespace snipaste::core::detail {
+namespace snipin::core::detail {
 namespace {
 constexpr int tileSize = 64;
 
@@ -205,4 +205,4 @@ OcrResult mergeLowContrastText(const QImage &source, const OcrResult &original,
     return result;
 }
 
-} // namespace snipaste::core::detail
+} // namespace snipin::core::detail

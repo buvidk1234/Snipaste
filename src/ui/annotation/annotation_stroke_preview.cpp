@@ -4,7 +4,7 @@
 #include <QPainter>
 #include <cmath>
 
-namespace snipaste::ui::annotation
+namespace snipin::ui::annotation
 {
 namespace
 {
@@ -78,4 +78,4 @@ void StrokePreview::draw(const AnnotationRenderer &renderer, QPainter &painter,
                         {shape.points.constData() + firstPoint, size_t(lastPoint - firstPoint + 1)});
 }
 
-} // namespace snipaste::ui::annotation
+} // namespace snipin::ui::annotation

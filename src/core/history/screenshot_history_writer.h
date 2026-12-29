@@ -7,7 +7,7 @@
 #include <QThreadPool>
 #include <optional>
 
-namespace snipaste::core {
+namespace snipin::core {
 
 // A single disk writer plus one replaceable pending snapshot. Rapid captures
 // must not queue a thread and a desktop-sized image snapshot for every request.
@@ -41,4 +41,4 @@ private:
     bool m_running = false;
 };
 
-} // namespace snipaste::core
+} // namespace snipin::core

@@ -1,6 +1,6 @@
 #include "ui/annotation/toolbar_layout.h"
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 ToolbarLayout calculateToolbarLayout(QRect area, QRect target, QSize actions, int gap, QSize sizeBar)
 {
@@ -50,4 +50,4 @@ ToolbarLayout calculateToolbarLayout(QRect area, QRect target, QSize actions, in
     return {bar, info};
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

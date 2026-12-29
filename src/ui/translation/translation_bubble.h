@@ -4,9 +4,9 @@
 #include <QToolButton>
 #include <QVariantAnimation>
 
-namespace snipaste::core { class ConfigStore; }
+namespace snipin::core { class ConfigStore; }
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 struct BubbleOptions
 {
@@ -44,4 +44,4 @@ class TranslationBubble final : public QToolButton
     QVariantAnimation m_spin;
     QPointF m_frame{0, 1}; // emphasis (collapsed, normal, highlighted), opacity
 };
-} // namespace snipaste::ui
+} // namespace snipin::ui

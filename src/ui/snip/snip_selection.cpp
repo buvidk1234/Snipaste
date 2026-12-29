@@ -6,7 +6,7 @@
 #include <QMouseEvent>
 #include <QRegion>
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 Qt::Edges SnipOverlay::resizeEdgesAt(QPoint position) const
 {
@@ -197,4 +197,4 @@ bool SnipOverlay::eventFilter(QObject *watched, QEvent *event)
     return QWidget::eventFilter(watched, event);
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

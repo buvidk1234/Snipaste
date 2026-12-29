@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace snipaste::core
+namespace snipin::core
 {
 
 int AnnotationDocument::append(AnnotationShape shape)
@@ -87,4 +87,4 @@ void AnnotationDocument::reset()
     ++m_revision;
 }
 
-} // namespace snipaste::core
+} // namespace snipin::core

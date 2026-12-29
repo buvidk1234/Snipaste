@@ -5,7 +5,7 @@
 #include <QString>
 #include <QVector>
 
-namespace snipaste::core {
+namespace snipin::core {
 
 struct OcrTextBox {
     QRectF bounds; // Original image pixels, independent of recognition scaling/DPR.
@@ -24,4 +24,4 @@ struct OcrResult {
 
 OcrResult parseTesseractTsv(const QByteArray &data);
 
-} // namespace snipaste::core
+} // namespace snipin::core

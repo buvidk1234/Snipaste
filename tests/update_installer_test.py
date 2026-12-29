@@ -36,7 +36,7 @@ class WindowsInstallerTest(unittest.TestCase):
         fixed = ctypes.cast(pointer, ctypes.POINTER(ctypes.c_uint32 * 6)).contents
         return fixed[2] >> 16, fixed[2] & 0xffff, fixed[3] >> 16, fixed[3] & 0xffff
 
-    @unittest.skipUnless(os.environ.get("SNIPASTE_TEST_SETUP"), "No packaged EXE supplied")
+    @unittest.skipUnless(os.environ.get("SNIPIN_TEST_SETUP"), "No packaged EXE supplied")
     def test_packaged_installer_can_be_launched_by_legacy_updater(self):
         kernel = ctypes.WinDLL("kernel32", use_last_error=True)
         kernel.LoadLibraryExW.argtypes = [ctypes.c_wchar_p, ctypes.c_void_p, ctypes.c_uint32]
@@ -52,7 +52,7 @@ class WindowsInstallerTest(unittest.TestCase):
         kernel.FreeLibrary.argtypes = [ctypes.c_void_p]
         kernel.FreeLibrary.restype = ctypes.c_int
         # Read PE resources as data, without executing the installer or showing UAC.
-        module = kernel.LoadLibraryExW(os.environ["SNIPASTE_TEST_SETUP"], None, 0x22)
+        module = kernel.LoadLibraryExW(os.environ["SNIPIN_TEST_SETUP"], None, 0x22)
         self.assertTrue(module, ctypes.get_last_error())
         try:
             resource = kernel.FindResourceW(module, 1, 24)  # RT_MANIFEST
@@ -67,7 +67,7 @@ class WindowsInstallerTest(unittest.TestCase):
         finally:
             kernel.FreeLibrary(module)
 
-    @unittest.skipUnless(os.environ.get("SNIPASTE_TEST_SETUP"), "No packaged EXE supplied")
+    @unittest.skipUnless(os.environ.get("SNIPIN_TEST_SETUP"), "No packaged EXE supplied")
     def test_exe_installs_and_updates_portable_without_registration(self):
         import winreg
 
@@ -75,7 +75,7 @@ class WindowsInstallerTest(unittest.TestCase):
             directories = []
             for hive in (winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER):
                 try:
-                    with winreg.OpenKey(hive, r"Software\snipaste-open-source",
+                    with winreg.OpenKey(hive, r"Software\snipin-open-source",
                                         access=winreg.KEY_READ | winreg.KEY_WOW64_64KEY) as key:
                         directories.append(winreg.QueryValueEx(key, "InstallDir")[0])
                 except FileNotFoundError:
@@ -83,20 +83,20 @@ class WindowsInstallerTest(unittest.TestCase):
             return directories
 
         before = registration()
-        with tempfile.TemporaryDirectory(prefix="snipaste-update-exe-test-") as folder:
+        with tempfile.TemporaryDirectory(prefix="snipin-update-exe-test-") as folder:
             root = Path(folder)
-            destination = root / "普通 用户" / "Snipaste"
+            destination = root / "普通 用户" / "Snipin"
             setup = root / "update.exe"
-            shutil.copy2(os.environ["SNIPASTE_TEST_SETUP"], setup)
+            shutil.copy2(os.environ["SNIPIN_TEST_SETUP"], setup)
             # NSIS /D must be last and unquoted, including paths with spaces.
             result = subprocess.run(f'"{setup}" /S /PORTABLE /D={destination}',
                                     capture_output=True, timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout.decode(errors="replace"))
             self.assertTrue((destination / "Qt6Core.dll").is_file())
-            self.assertIn("Snipaste.exe", os.listdir(destination))
-            installed = (destination / "Snipaste.exe").read_bytes()
-            self.assertEqual(self.binary_version(destination / "Snipaste.exe"), self.binary_version(setup))
-            (destination / "Snipaste.exe").write_bytes(b"old executable")
+            self.assertIn("Snipin.exe", os.listdir(destination))
+            installed = (destination / "Snipin.exe").read_bytes()
+            self.assertEqual(self.binary_version(destination / "Snipin.exe"), self.binary_version(setup))
+            (destination / "Snipin.exe").write_bytes(b"old executable")
             (destination / "config.ini").write_bytes(b"keep my settings")
             manifest = root / "install.json"
             manifest.write_text(json.dumps({
@@ -111,7 +111,7 @@ class WindowsInstallerTest(unittest.TestCase):
             status = json.loads((root / "status.json").read_text(encoding="utf-8-sig"))
             self.assertEqual(result.returncode, 0, status)
             self.assertEqual(status["state"], "installed")
-            self.assertEqual((destination / "Snipaste.exe").read_bytes(), installed)
+            self.assertEqual((destination / "Snipin.exe").read_bytes(), installed)
             self.assertEqual((destination / "config.ini").read_bytes(), b"keep my settings")
             self.assertFalse((destination / "Uninstall.exe").exists())
             self.assertEqual(registration(), before)
@@ -121,8 +121,8 @@ class WindowsInstallerTest(unittest.TestCase):
         import winreg
 
         # Compile the production installer with isolated registry and shortcut
-        # names so this test never changes a real Snipaste installation.
-        name = "snipaste-installer-test-" + uuid.uuid4().hex
+        # names so this test never changes a real Snipin installation.
+        name = "snipin-installer-test-" + uuid.uuid4().hex
         app_key = "Software\\" + name
         uninstall_key = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + name
         access = winreg.KEY_ALL_ACCESS | winreg.KEY_WOW64_64KEY
@@ -130,12 +130,12 @@ class WindowsInstallerTest(unittest.TestCase):
                             (SCRIPT.parents[1] / "CMakeLists.txt").read_text(encoding="utf-8"))[1]
         shortcuts = Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs" / name
         try:
-            with tempfile.TemporaryDirectory(prefix="snipaste-update-legacy-test-") as folder:
+            with tempfile.TemporaryDirectory(prefix="snipin-update-legacy-test-") as folder:
                 root = Path(folder).resolve()
                 self.assertTrue(root.is_relative_to(Path(tempfile.gettempdir()).resolve()))
-                destination = root / "普通 用户" / "Snipaste"
+                destination = root / "普通 用户" / "Snipin"
                 destination.mkdir(parents=True)
-                (destination / "snipaste.exe").write_bytes(b"old executable")
+                (destination / "snipin.exe").write_bytes(b"old executable")
                 (destination / "config.ini").write_bytes(b"keep my settings")
                 with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, app_key, access=access) as key:
                     winreg.SetValueEx(key, "InstallDir", 0, winreg.REG_SZ, str(destination))
@@ -143,10 +143,10 @@ class WindowsInstallerTest(unittest.TestCase):
                     winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, "0.1.3")
                 archive = root / "payload.zip"
                 with zipfile.ZipFile(archive, "w") as package:
-                    package.writestr("snipaste.exe", b"new executable")
+                    package.writestr("snipin.exe", b"new executable")
                     package.writestr("Qt6Core.dll", b"runtime")
                 uninstall_files = root / "uninstall-files.nsh"
-                uninstall_files.write_text('Delete "$INSTDIR\\snipaste.exe"\n'
+                uninstall_files.write_text('Delete "$INSTDIR\\snipin.exe"\n'
                                            'Delete "$INSTDIR\\Qt6Core.dll"\n', encoding="utf-8")
                 setup = root / "setup.exe"
                 command = [str(Path(os.environ["NSIS_ROOT"]) / "makensis.exe"), "/V2", "/INPUTCHARSET", "UTF8",
@@ -162,17 +162,17 @@ class WindowsInstallerTest(unittest.TestCase):
                 # No /D: discover its HKCU install even on a fresh installer.
                 result = subprocess.run([str(setup), "/S"], capture_output=True, timeout=30)
                 self.assertEqual(result.returncode, 0, result.stdout.decode(errors="replace"))
-                self.assertEqual((destination / "snipaste.exe").read_bytes(), b"new executable")
+                self.assertEqual((destination / "snipin.exe").read_bytes(), b"new executable")
                 self.assertEqual((destination / "config.ini").read_bytes(), b"keep my settings")
                 with winreg.OpenKey(winreg.HKEY_CURRENT_USER, uninstall_key, access=access) as key:
                     self.assertEqual(winreg.QueryValueEx(key, "DisplayVersion")[0], version)
-                self.assertTrue((shortcuts / "snipaste.lnk").is_file())
+                self.assertTrue((shortcuts / "snipin.lnk").is_file())
                 with self.assertRaises(FileNotFoundError):
                     winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, app_key,
                                    access=winreg.KEY_READ | winreg.KEY_WOW64_64KEY)
                 # Also exercise the real updater's EXE path, including /D and
                 # the wait/exit-status handoff, without any machine registry.
-                (destination / "snipaste.exe").write_bytes(b"old executable")
+                (destination / "snipin.exe").write_bytes(b"old executable")
                 manifest = root / "install.json"
                 manifest.write_text(json.dumps({
                     "archive": str(setup), "destination": str(destination),
@@ -185,12 +185,12 @@ class WindowsInstallerTest(unittest.TestCase):
                 status = json.loads((root / "status.json").read_text(encoding="utf-8-sig"))
                 self.assertEqual(result.returncode, 0, status)
                 self.assertEqual(status["state"], "installed")
-                self.assertEqual((destination / "snipaste.exe").read_bytes(), b"new executable")
+                self.assertEqual((destination / "snipin.exe").read_bytes(), b"new executable")
                 # The generated uninstaller must use the same user scope.
                 result = subprocess.run(f'"{destination / "Uninstall.exe"}" /S _?={destination}',
                                         capture_output=True, timeout=30)
                 self.assertEqual(result.returncode, 0)
-                self.assertFalse((destination / "snipaste.exe").exists())
+                self.assertFalse((destination / "snipin.exe").exists())
                 self.assertEqual((destination / "config.ini").read_bytes(), b"keep my settings")
                 with self.assertRaises(FileNotFoundError):
                     winreg.OpenKey(winreg.HKEY_CURRENT_USER, app_key, access=access)
@@ -206,28 +206,28 @@ class WindowsInstallerTest(unittest.TestCase):
                 shutil.rmtree(shortcuts)
 
     def test_setup_installs_and_upgrades_in_a_unicode_path(self):
-        with tempfile.TemporaryDirectory(prefix="snipaste-setup-test-") as folder:
+        with tempfile.TemporaryDirectory(prefix="snipin-setup-test-") as folder:
             root = Path(folder)
-            destination = root / "普通 用户" / "Snipaste"
+            destination = root / "普通 用户" / "Snipin"
             archive = root / "package.zip"
             setup = root / SCRIPT.name
             shutil.copy2(SCRIPT, setup)
             for version in (b"first", b"second"):
                 with zipfile.ZipFile(archive, "w") as package:
-                    package.writestr("snipaste.exe", version)
+                    package.writestr("snipin.exe", version)
                     package.writestr("Qt6Core.dll", b"runtime")
                 result = subprocess.run([
                     str(POWERSHELL), "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
                     "-File", str(setup), "-Archive", str(archive), "-Destination", str(destination),
                 ], capture_output=True, timeout=20)
                 self.assertEqual(result.returncode, 0, result.stdout.decode(errors="replace"))
-                self.assertEqual((destination / "snipaste.exe").read_bytes(), version)
+                self.assertEqual((destination / "snipin.exe").read_bytes(), version)
                 if version == b"first":
                     (destination / "config.ini").write_bytes(b"keep my settings")
             self.assertEqual((destination / "config.ini").read_bytes(), b"keep my settings")
 
     def test_restarts_with_config_arguments_and_without_sdk_plugins(self):
-        with tempfile.TemporaryDirectory(prefix="snipaste-update-test-") as folder:
+        with tempfile.TemporaryDirectory(prefix="snipin-update-test-") as folder:
             root = Path(folder)
             probe = root / "restart-probe.exe"
             compiler = root / "compile.ps1"
@@ -249,10 +249,10 @@ class RestartProbe {
                                        "-ExecutionPolicy", "Bypass", "-File", str(compiler),
                                        "-Output", str(probe)], capture_output=True, timeout=20)
             self.assertEqual(compiled.returncode, 0, compiled.stderr.decode(errors="replace"))
-            arguments = ["--snipaste-restart", "--config", str(root / "普通 用户" / "settings.ini")]
+            arguments = ["--snipin-restart", "--config", str(root / "普通 用户" / "settings.ini")]
             environment = dict(os.environ, QT_PLUGIN_PATH="invalid-sdk-plugin-directory")
             destination, code, status = self.run_update(root, {
-                "snipaste.exe": probe.read_bytes(), "Qt6Core.dll": b"runtime",
+                "snipin.exe": probe.read_bytes(), "Qt6Core.dll": b"runtime",
             }, restart_args=arguments, environment=environment)
             self.assertEqual(code, 0, status)
             marker = destination / "restart.txt"
@@ -268,7 +268,7 @@ class RestartProbe {
         self.assertTrue(root.is_relative_to(Path(tempfile.gettempdir()).resolve()))
         destination = root / "application"
         destination.mkdir(exist_ok=True)
-        (destination / "snipaste.exe").write_bytes(b"original executable")
+        (destination / "snipin.exe").write_bytes(b"original executable")
         (destination / "Qt6Core.dll").write_bytes(b"original runtime")
         (destination / "config.ini").write_bytes(b"user settings")
         archive = root / "update.zip"
@@ -301,63 +301,63 @@ class RestartProbe {
         return destination, result.returncode, status
 
     def test_installs_runtime_and_preserves_settings(self):
-        with tempfile.TemporaryDirectory(prefix="snipaste-update-test-") as root:
+        with tempfile.TemporaryDirectory(prefix="snipin-update-test-") as root:
             destination, code, status = self.run_update(root, {
-                "Snipaste.exe": b"new executable", "Qt6Core.dll": b"new runtime",
+                "Snipin.exe": b"new executable", "Qt6Core.dll": b"new runtime",
                 "plugins/platforms/qwindows.dll": b"new plugin",
             })
             self.assertEqual(code, 0, status)
             self.assertEqual(status["state"], "installed")
-            self.assertIn("Snipaste.exe", os.listdir(destination))
-            self.assertEqual((destination / "Snipaste.exe").read_bytes(), b"new executable")
+            self.assertIn("Snipin.exe", os.listdir(destination))
+            self.assertEqual((destination / "Snipin.exe").read_bytes(), b"new executable")
             self.assertEqual((destination / "Qt6Core.dll").read_bytes(), b"new runtime")
             self.assertEqual((destination / "config.ini").read_bytes(), b"user settings")
             self.assertEqual((destination / "plugins/platforms/qwindows.dll").read_bytes(), b"new plugin")
 
     def test_installs_without_file_hash_cmdlet(self):
-        with tempfile.TemporaryDirectory(prefix="snipaste-update-test-") as root:
+        with tempfile.TemporaryDirectory(prefix="snipin-update-test-") as root:
             destination, code, status = self.run_update(root, {
-                "snipaste.exe": b"new executable", "Qt6Core.dll": b"new runtime",
+                "snipin.exe": b"new executable", "Qt6Core.dll": b"new runtime",
             }, without_hash_cmdlet=True)
             self.assertEqual(code, 0, status)
             self.assertEqual(status["state"], "installed")
-            self.assertEqual((destination / "snipaste.exe").read_bytes(), b"new executable")
+            self.assertEqual((destination / "snipin.exe").read_bytes(), b"new executable")
             self.assertEqual((destination / "config.ini").read_bytes(), b"user settings")
 
     def test_rejects_changed_archive(self):
-        with tempfile.TemporaryDirectory(prefix="snipaste-update-test-") as root:
+        with tempfile.TemporaryDirectory(prefix="snipin-update-test-") as root:
             destination, code, status = self.run_update(root, {
-                "snipaste.exe": b"new executable", "Qt6Core.dll": b"new runtime",
+                "snipin.exe": b"new executable", "Qt6Core.dll": b"new runtime",
             }, expected_hash="0" * 64)
             self.assertEqual(code, 1)
             self.assertEqual(status["state"], "failed")
             self.assertIn("checksum has changed", status["message"])
-            self.assertEqual((destination / "snipaste.exe").read_bytes(), b"original executable")
+            self.assertEqual((destination / "snipin.exe").read_bytes(), b"original executable")
 
     def test_rejects_zip_path_traversal(self):
-        with tempfile.TemporaryDirectory(prefix="snipaste-update-test-") as root:
+        with tempfile.TemporaryDirectory(prefix="snipin-update-test-") as root:
             destination, code, status = self.run_update(root, {
-                "snipaste.exe": b"new executable", "Qt6Core.dll": b"new runtime",
+                "snipin.exe": b"new executable", "Qt6Core.dll": b"new runtime",
                 "../escape.txt": b"outside",
             })
             self.assertEqual(code, 1)
             self.assertEqual(status["state"], "failed")
             self.assertIn("unsafe path", status["message"])
             self.assertFalse((Path(root) / "escape.txt").exists())
-            self.assertEqual((destination / "snipaste.exe").read_bytes(), b"original executable")
+            self.assertEqual((destination / "snipin.exe").read_bytes(), b"original executable")
 
     def test_restores_files_after_partial_install_failure(self):
-        with tempfile.TemporaryDirectory(prefix="snipaste-update-test-") as root:
+        with tempfile.TemporaryDirectory(prefix="snipin-update-test-") as root:
             destination = Path(root) / "application"
             destination.mkdir()
             (destination / "blocked").write_bytes(b"user file blocks a directory")
             destination, code, status = self.run_update(root, {
-                "snipaste.exe": b"new executable", "Qt6Core.dll": b"new runtime",
+                "snipin.exe": b"new executable", "Qt6Core.dll": b"new runtime",
                 "new-runtime.dll": b"new file", "blocked/child.dll": b"cannot install",
             })
             self.assertEqual(code, 1)
             self.assertEqual(status["state"], "failed")
-            self.assertEqual((destination / "snipaste.exe").read_bytes(), b"original executable")
+            self.assertEqual((destination / "snipin.exe").read_bytes(), b"original executable")
             self.assertEqual((destination / "Qt6Core.dll").read_bytes(), b"original runtime")
             self.assertEqual((destination / "blocked").read_bytes(), b"user file blocks a directory")
             self.assertFalse((destination / "new-runtime.dll").exists())

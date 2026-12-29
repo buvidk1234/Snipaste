@@ -16,7 +16,7 @@
 #include <cmath>
 #include <utility>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 using core::isNonMovableBrush;
 using core::translateShape;
@@ -364,7 +364,7 @@ void AnnotationCanvas::mousePressEvent(QMouseEvent *event)
     const int hit = drawingBrush ? -1 : shapeAt(imagePoint);
     if (hit >= 0 && m_document.shapes().at(hit).tool == Tool::Text && m_tool != Tool::Eraser &&
         m_tool != Tool::Number && (m_freeSelect || m_tool == Tool::Text ||
-                                 event->modifiers().testFlag(snipaste::platform::primaryModifier())))
+                                 event->modifiers().testFlag(snipin::platform::primaryModifier())))
     {
         m_selectedShape = hit;
         const qreal edgeWidth = 5 * m_image.width() / qMax<qreal>(1, imageRect().width());
@@ -385,7 +385,7 @@ void AnnotationCanvas::mousePressEvent(QMouseEvent *event)
         event->accept();
         return;
     }
-    if (hit >= 0 && event->modifiers().testFlag(snipaste::platform::primaryModifier()) &&
+    if (hit >= 0 && event->modifiers().testFlag(snipin::platform::primaryModifier()) &&
         m_tool != Tool::Eraser && m_tool != Tool::Text && m_tool != Tool::Number)
     {
         // Ctrl-drag duplicates an existing annotation.  The small initial
@@ -409,7 +409,7 @@ void AnnotationCanvas::mousePressEvent(QMouseEvent *event)
         return;
     }
     if (hit >= 0 &&
-        (hit == m_selectedShape || m_freeSelect || event->modifiers().testFlag(snipaste::platform::primaryModifier()) ||
+        (hit == m_selectedShape || m_freeSelect || event->modifiers().testFlag(snipin::platform::primaryModifier()) ||
          m_document.shapes().at(hit).tool == m_tool) &&
         m_tool != Tool::Eraser && m_tool != Tool::Text &&
         (m_tool != Tool::Number || m_document.shapes().at(hit).tool != Tool::Number))
@@ -771,33 +771,33 @@ void AnnotationCanvas::keyPressEvent(QKeyEvent *event)
         update();
         return;
     }
-    if (event->modifiers().testFlag(snipaste::platform::primaryModifier()) &&
+    if (event->modifiers().testFlag(snipin::platform::primaryModifier()) &&
         event->modifiers().testFlag(Qt::ShiftModifier) && event->key() == Qt::Key_C)
     {
         copySelectedShape();
         event->accept();
         return;
     }
-    if (event->modifiers().testFlag(snipaste::platform::primaryModifier()) &&
+    if (event->modifiers().testFlag(snipin::platform::primaryModifier()) &&
         event->modifiers().testFlag(Qt::ShiftModifier) && event->key() == Qt::Key_V)
     {
         pasteShape();
         event->accept();
         return;
     }
-    if (event->modifiers().testFlag(snipaste::platform::primaryModifier()) &&
+    if (event->modifiers().testFlag(snipin::platform::primaryModifier()) &&
         event->modifiers().testFlag(Qt::ShiftModifier) && event->key() == Qt::Key_Z)
     {
         clearAnnotations();
         event->accept();
         return;
     }
-    if (event->modifiers().testFlag(snipaste::platform::primaryModifier()) && event->key() == Qt::Key_Z)
+    if (event->modifiers().testFlag(snipin::platform::primaryModifier()) && event->key() == Qt::Key_Z)
     {
         undo();
         return;
     }
-    if (event->modifiers().testFlag(snipaste::platform::primaryModifier()) &&
+    if (event->modifiers().testFlag(snipin::platform::primaryModifier()) &&
         (event->key() == Qt::Key_Y || event->key() == Qt::Key_R))
     {
         redo();
@@ -845,4 +845,4 @@ void AnnotationCanvas::pasteShape()
     update();
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

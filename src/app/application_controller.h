@@ -13,15 +13,15 @@
 #include <memory>
 class QApplication;
 class QCommandLineParser;
-namespace snipaste::ui
+namespace snipin::ui
 {
 class PreferencesDialog;
 }
-namespace snipaste::platform
+namespace snipin::platform
 {
 class SingleInstance;
 }
-namespace snipaste::app
+namespace snipin::app
 {
 // Composition root and command wiring. Capture, input, persistence and
 // output each own their own state and lifetimes.
@@ -61,4 +61,4 @@ class ApplicationController final : public QObject
     QString m_pasteStatePath;
     std::unique_ptr<ui::PreferencesDialog> m_preferences;
 };
-} // namespace snipaste::app
+} // namespace snipin::app

@@ -16,7 +16,7 @@
 #include <QPushButton>
 #include <QVBoxLayout>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 using namespace preferences;
 
@@ -200,4 +200,4 @@ QWidget *PreferencesDialog::createTranslationPage(QWidget *parent)
     return page;
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

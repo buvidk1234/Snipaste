@@ -4,7 +4,7 @@
 #include <QRect>
 #include <QtGlobal>
 
-namespace snipaste::platform {
+namespace snipin::platform {
 
 #if defined(Q_OS_MACOS)
 // QImage declares CGImageRef without pulling Apple framework headers into C++.
@@ -22,4 +22,4 @@ bool macWindowExists(quintptr nativeWindow);
 bool activateMacWindow(quintptr nativeWindow);
 bool postMacScrollStep(quintptr nativeWindow, const QPoint &globalPoint);
 
-} // namespace snipaste::platform
+} // namespace snipin::platform

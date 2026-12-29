@@ -22,7 +22,7 @@
 #include <QToolButton>
 #include <QWheelEvent>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 QString PasteWindow::mouseAction(int index, const QString &fallback) const
 {
@@ -38,9 +38,9 @@ bool PasteWindow::mouseModifierMatches(const QString &value, Qt::KeyboardModifie
     if (expected.isEmpty() || expected == QStringLiteral("无"))
         return actual == Qt::NoModifier;
     if (expected == QStringLiteral("Ctrl"))
-        return actual == snipaste::platform::physicalControlModifier();
+        return actual == snipin::platform::physicalControlModifier();
     if (expected == QStringLiteral("Command") || expected == QStringLiteral("Cmd"))
-        return actual == snipaste::platform::primaryModifier();
+        return actual == snipin::platform::primaryModifier();
     if (expected == QStringLiteral("Shift"))
         return actual == Qt::ShiftModifier;
     if (expected == QStringLiteral("Alt"))
@@ -338,7 +338,7 @@ void PasteWindow::keyPressEvent(QKeyEvent *event)
 {
     const Qt::KeyboardModifiers modifiers = event->modifiers();
     const bool plain = modifiers == Qt::NoModifier;
-    const bool primary = modifiers == snipaste::platform::primaryModifier();
+    const bool primary = modifiers == snipin::platform::primaryModifier();
     if (plain && event->key() == Qt::Key_Space)
     {
         if (!event->isAutoRepeat())
@@ -381,7 +381,7 @@ void PasteWindow::keyPressEvent(QKeyEvent *event)
             event->accept();
             return;
         }
-        const bool history = modifiers.testFlag(snipaste::platform::primaryModifier()) &&
+        const bool history = modifiers.testFlag(snipin::platform::primaryModifier()) &&
                              (event->key() == Qt::Key_Z || event->key() == Qt::Key_Y);
         const bool editing = m_editor->isInteractive();
         if (history || (editing && plain && (event->key() == Qt::Key_Delete ||
@@ -406,7 +406,7 @@ void PasteWindow::keyPressEvent(QKeyEvent *event)
     }
 
     if (event->key() == Qt::Key_Escape ||
-        (event->key() == Qt::Key_W && modifiers.testFlag(snipaste::platform::primaryModifier())))
+        (event->key() == Qt::Key_W && modifiers.testFlag(snipin::platform::primaryModifier())))
     {
         if (m_escapeAction == QStringLiteral("关闭贴图"))
             hidePaste();
@@ -415,7 +415,7 @@ void PasteWindow::keyPressEvent(QKeyEvent *event)
         return;
     }
 
-    if (modifiers.testFlag(snipaste::platform::primaryModifier()))
+    if (modifiers.testFlag(snipin::platform::primaryModifier()))
     {
         if (event->key() == Qt::Key_S && modifiers.testFlag(Qt::AltModifier) && m_copyAsFileShortcutEnabled)
         {
@@ -453,13 +453,13 @@ void PasteWindow::keyPressEvent(QKeyEvent *event)
             {
                 const QString directory = QStandardPaths::writableLocation(QStandardPaths::PicturesLocation);
                 path = QDir(directory).filePath(
-                    QStringLiteral("snipaste-%1.png")
+                    QStringLiteral("snipin-%1.png")
                         .arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss"))));
             }
             else
             {
                 path = QFileDialog::getSaveFileName(
-                    this, QStringLiteral("保存贴图"), QStringLiteral("snipaste.png"),
+                    this, QStringLiteral("保存贴图"), QStringLiteral("snipin.png"),
                     QStringLiteral("PNG 图片 (*.png);;JPEG 图片 (*.jpg *.jpeg);;所有文件 (*.*)"));
             }
             if (!path.isEmpty())
@@ -481,7 +481,7 @@ void PasteWindow::keyPressEvent(QKeyEvent *event)
     const bool minus = event->key() == Qt::Key_Minus || event->key() == Qt::Key_Underscore;
     if (plus || minus)
     {
-        if (modifiers.testFlag(snipaste::platform::primaryModifier()))
+        if (modifiers.testFlag(snipin::platform::primaryModifier()))
             adjustOpacity(plus ? 0.05 : -0.05);
         else
             changeScale(plus ? 1.1 : 1.0 / 1.1);
@@ -565,7 +565,7 @@ void PasteWindow::keyPressEvent(QKeyEvent *event)
         rebuildImage();
         return;
     case Qt::Key_V:
-        if (modifiers.testFlag(snipaste::platform::primaryModifier()))
+        if (modifiers.testFlag(snipin::platform::primaryModifier()))
         {
             const QImage image = QApplication::clipboard()->image();
             if (!image.isNull())
@@ -596,7 +596,7 @@ void PasteWindow::wheelEvent(QWheelEvent *event)
         return;
     }
     const bool opacityAction =
-        mouseModifierMatches(mouseAction(4, snipaste::platform::primaryModifierText()), event->modifiers()) &&
+        mouseModifierMatches(mouseAction(4, snipin::platform::primaryModifierText()), event->modifiers()) &&
         mouseAction(6, QStringLiteral("鼠标滚轮")) == QStringLiteral("鼠标滚轮");
     if (opacityAction)
     {
@@ -609,4 +609,4 @@ void PasteWindow::wheelEvent(QWheelEvent *event)
 
     QWidget::wheelEvent(event);
 }
-} // namespace snipaste::ui
+} // namespace snipin::ui

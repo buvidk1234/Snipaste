@@ -16,7 +16,7 @@
 #include <QTextLayout>
 #include <QTimer>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 void AnnotationCanvas::syncTextStyle(const Shape &)
 {
@@ -222,7 +222,7 @@ bool AnnotationCanvas::eventFilter(QObject *watched, QEvent *event)
         auto *key = static_cast<QKeyEvent *>(event);
         if (key->key() == Qt::Key_Escape ||
             ((key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter) &&
-             key->modifiers().testFlag(snipaste::platform::primaryModifier())))
+             key->modifiers().testFlag(snipin::platform::primaryModifier())))
         {
             if (event->type() == QEvent::KeyPress)
             {
@@ -300,4 +300,4 @@ bool AnnotationCanvas::handleTextEditorPointer(QObject *watched, QEvent *event)
     }
     return false;
 }
-} // namespace snipaste::ui
+} // namespace snipin::ui

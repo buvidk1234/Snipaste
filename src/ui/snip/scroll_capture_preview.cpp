@@ -7,7 +7,7 @@
 #include <QGuiApplication>
 #include <QScreen>
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 class ScrollCaptureImage final : public QWidget
 {
@@ -114,4 +114,4 @@ void ScrollCapturePreview::paintEvent(QPaintEvent *event)
     Q_UNUSED(event);
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

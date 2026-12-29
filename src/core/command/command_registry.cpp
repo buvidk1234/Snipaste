@@ -2,7 +2,7 @@
 
 #include <QDebug>
 
-namespace snipaste::core {
+namespace snipin::core {
 
 QString CommandRegistry::canonicalId(const QString &command)
 {
@@ -74,4 +74,4 @@ QStringList CommandRegistry::ids() const
     return m_commands.keys();
 }
 
-} // namespace snipaste::core
+} // namespace snipin::core

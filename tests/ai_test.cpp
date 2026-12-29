@@ -41,7 +41,7 @@
 #include <QTest>
 #include <QToolButton>
 
-using namespace snipaste;
+using namespace snipin;
 
 namespace
 {
@@ -143,7 +143,7 @@ class ResponsesServer final : public QTcpServer
 
 void saveArtifact(QWidget &widget, const QString &name)
 {
-    const QString directory = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    const QString directory = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
     if (directory.isEmpty())
         return;
     QDir().mkpath(directory);

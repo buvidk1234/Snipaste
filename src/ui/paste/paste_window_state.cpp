@@ -4,7 +4,7 @@
 #include <QDataStream>
 #include <QIODevice>
 #include <QJsonObject>
-namespace snipaste::ui
+namespace snipin::ui
 {
 namespace
 {
@@ -131,4 +131,4 @@ void PasteWindow::restore(const core::PasteWindowState &state)
     m_savedImageKey = sourceImage().cacheKey();
     m_savedImagePath = state.savedImagePath;
 }
-} // namespace snipaste::ui
+} // namespace snipin::ui

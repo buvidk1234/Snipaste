@@ -5,7 +5,7 @@
 #include <QRect>
 #include <Qt>
 
-namespace snipaste::platform {
+namespace snipin::platform {
 
 class SuperCapture final : public QObject
 {
@@ -57,4 +57,4 @@ private:
     QPoint m_start;
 };
 
-} // namespace snipaste::platform
+} // namespace snipin::platform

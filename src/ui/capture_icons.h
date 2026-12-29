@@ -2,7 +2,7 @@
 
 #include <QIcon>
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 enum class CaptureIcon { Rectangle, Ellipse, Line, Arrow, Pen, Edit, Marker, Mosaic, Blur,
                          Text, Eraser, Undo, Redo, Cancel, Save, Paste, Finish,
@@ -19,4 +19,4 @@ enum class CaptureIcon { Rectangle, Ellipse, Line, Arrow, Pen, Edit, Marker, Mos
 int captureToolbarButtonSize(int availableWidth);
 QIcon captureIcon(CaptureIcon kind, bool light = false);
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

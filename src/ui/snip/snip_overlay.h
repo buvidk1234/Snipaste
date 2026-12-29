@@ -26,7 +26,7 @@ class QToolButton;
 class QStackedLayout;
 class QVariantAnimation;
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 
 class AnnotationCanvas;
@@ -421,7 +421,7 @@ class SnipOverlay final : public QWidget
     bool m_uppercaseHexColor = true;
     bool m_hideOutputOptions = false;
     QString m_quickSaveDirectory;
-    QString m_outputFileNamePattern = QStringLiteral("Snipaste_$yyyy-MM-dd_HH-mm-ss$.png");
+    QString m_outputFileNamePattern = QStringLiteral("Snipin_$yyyy-MM-dd_HH-mm-ss$.png");
     QString m_lastSavedExtension;
     int m_outputImageQuality = -1;
     bool m_rememberExtension = true;
@@ -446,4 +446,4 @@ class SnipOverlay final : public QWidget
     std::unique_ptr<ScrollCaptureSession> m_scroll;
 };
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

@@ -25,7 +25,7 @@
 #include <QTimer>
 #include <QToolButton>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 namespace
 {
@@ -525,4 +525,4 @@ void AnnotationOptions::addWidthPresets(QHBoxLayout *layout, std::initializer_li
     }
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

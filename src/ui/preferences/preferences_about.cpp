@@ -5,7 +5,7 @@
 #include <QLabel>
 #include <QVBoxLayout>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 QWidget *PreferencesDialog::createAboutPage(QWidget *parent)
 {
@@ -14,7 +14,7 @@ QWidget *PreferencesDialog::createAboutPage(QWidget *parent)
     auto *aboutLayout = new QVBoxLayout(aboutPage);
     aboutLayout->setContentsMargins(10, 10, 10, 8);
     aboutLayout->setSpacing(6);
-    auto *aboutName = new QLabel(QStringLiteral("Snipaste <small>(64 位)</small>"), aboutPage);
+    auto *aboutName = new QLabel(QStringLiteral("Snipin <small>(64 位)</small>"), aboutPage);
     aboutName->setObjectName(QStringLiteral("aboutName"));
     aboutName->setTextFormat(Qt::RichText);
     QFont aboutFont = aboutName->font();
@@ -28,4 +28,4 @@ QWidget *PreferencesDialog::createAboutPage(QWidget *parent)
     aboutLayout->addStretch();
     return aboutPage;
 }
-} // namespace snipaste::ui
+} // namespace snipin::ui

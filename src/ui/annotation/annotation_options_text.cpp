@@ -8,7 +8,7 @@
 #include <QHBoxLayout>
 #include <QSignalBlocker>
 #include <QToolButton>
-namespace snipaste::ui
+namespace snipin::ui
 {
 using namespace annotation;
 QWidget *AnnotationOptions::createTextPage()
@@ -195,4 +195,4 @@ QWidget *AnnotationOptions::createNumberPage()
     layoutNumber->addWidget(makeColorModule(pageNumber));
     return pageNumber;
 }
-} // namespace snipaste::ui
+} // namespace snipin::ui

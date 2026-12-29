@@ -19,9 +19,9 @@
 #include <QWindow>
 #include <algorithm>
 
-namespace snipaste::app
+namespace snipin::app
 {
-using snipaste::ui::WhiteboardWindow;
+using snipin::ui::WhiteboardWindow;
 
 ApplicationController::ApplicationController(QApplication &app, core::ConfigStore &config,
                                              platform::SingleInstance &instance)
@@ -46,7 +46,7 @@ ApplicationController::ApplicationController(QApplication &app, core::ConfigStor
         &m_instance, &platform::SingleInstance::messageReceivedWithSocket, this,
         [this](const QStringList &arguments, QLocalSocket *socket) {
             QStringList args = arguments;
-            const bool awaitCompletion = args.removeAll(QStringLiteral("--snipaste-await")) > 0;
+            const bool awaitCompletion = args.removeAll(QStringLiteral("--snipin-await")) > 0;
             dispatchArguments(args, false);
             if (!awaitCompletion)
                 return;
@@ -124,7 +124,7 @@ void ApplicationController::start(const QStringList &arguments)
         m_tray.hide();
     QTimer::singleShot(0, this, [this, arguments] { dispatchArguments(arguments); });
     m_updates.start();
-    qInfo() << "snipaste started" << QCoreApplication::applicationVersion();
+    qInfo() << "snipin started" << QCoreApplication::applicationVersion();
 }
 void ApplicationController::applySettings()
 {
@@ -165,4 +165,4 @@ void ApplicationController::openWhiteboard(QColor color, bool transparent, bool 
     }
 }
 
-} // namespace snipaste::app
+} // namespace snipin::app

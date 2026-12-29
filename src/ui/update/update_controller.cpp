@@ -14,11 +14,11 @@
 #include <QProgressDialog>
 #include <QPushButton>
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 UpdateController::UpdateController(core::ConfigStore &config, QObject *parent)
     : QObject(parent), m_config(config),
-      m_client(QStringLiteral(SNIPASTE_UPDATE_REPOSITORY), QCoreApplication::applicationVersion(), this),
+      m_client(QStringLiteral(SNIPIN_UPDATE_REPOSITORY), QCoreApplication::applicationVersion(), this),
       m_lastCheck(QDateTime::currentDateTimeUtc())
 {
     connect(&m_client, &core::GitHubUpdateClient::checked, this, [this](const auto &result) {
@@ -133,6 +133,12 @@ void UpdateController::checkNow(QWidget *parent)
 
 void UpdateController::check(bool manual, QWidget *parent)
 {
+    if (QStringLiteral(SNIPIN_UPDATE_REPOSITORY).isEmpty()) {
+        if (manual)
+            QMessageBox::information(parent, QStringLiteral("检查更新"),
+                                     QStringLiteral("此构建未指定 Snipin 更新仓库。"));
+        return;
+    }
     if (m_client.isBusy()) {
         if (manual && m_progress) {
             m_progress->show();
@@ -182,7 +188,7 @@ void UpdateController::handleResult(const core::ReleaseResult &result)
     QString reason;
     m_install = !updateInstallationDirectory(&reason).isEmpty();
     QMessageBox dialog(QMessageBox::Information, QStringLiteral("发现新版本"),
-                      QStringLiteral("snipaste %1 已发布\n当前版本：%2")
+                      QStringLiteral("Snipin %1 已发布\n当前版本：%2")
                           .arg(result.release.version, QCoreApplication::applicationVersion()),
                       QMessageBox::Cancel, m_parent);
     dialog.setTextFormat(Qt::PlainText);
@@ -218,4 +224,4 @@ void UpdateController::beginDownload(const core::ReleaseInfo &release)
     m_client.download(release);
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

@@ -23,12 +23,12 @@ class QMenu;
 class QPainter;
 class QLabel;
 
-namespace snipaste::core
+namespace snipin::core
 {
 struct PasteWindowState;
 class AnnotationDocument;
 }
-namespace snipaste::ui
+namespace snipin::ui
 {
 
 class PasteManager;
@@ -113,14 +113,14 @@ class PasteWindow final : public QWidget
                           bool inverted, qreal scale, bool transparentBackground, bool alwaysOnTop);
 
   signals:
-    void activated(snipaste::ui::PasteWindow *window, Qt::KeyboardModifiers modifiers);
-    void pasteClosed(snipaste::ui::PasteWindow *window);
-    void selectAllRequested(snipaste::ui::PasteWindow *window);
-    void copyRequested(snipaste::ui::PasteWindow *window);
-    void copyAsFileRequested(snipaste::ui::PasteWindow *window);
-    void moveRequested(snipaste::ui::PasteWindow *window, QPoint delta);
-    void positionChanged(snipaste::ui::PasteWindow *window, Qt::KeyboardModifiers modifiers);
-    void wheelTransformRequested(snipaste::ui::PasteWindow *window, qreal scaleFactor, qreal opacityDelta);
+    void activated(snipin::ui::PasteWindow *window, Qt::KeyboardModifiers modifiers);
+    void pasteClosed(snipin::ui::PasteWindow *window);
+    void selectAllRequested(snipin::ui::PasteWindow *window);
+    void copyRequested(snipin::ui::PasteWindow *window);
+    void copyAsFileRequested(snipin::ui::PasteWindow *window);
+    void moveRequested(snipin::ui::PasteWindow *window, QPoint delta);
+    void positionChanged(snipin::ui::PasteWindow *window, Qt::KeyboardModifiers modifiers);
+    void wheelTransformRequested(snipin::ui::PasteWindow *window, qreal scaleFactor, qreal opacityDelta);
 
   protected:
     bool event(QEvent *event) override;
@@ -258,4 +258,4 @@ class PasteWindow final : public QWidget
     QPoint m_resizeStartGlobal;
 };
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

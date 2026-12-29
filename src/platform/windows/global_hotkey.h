@@ -3,7 +3,7 @@
 #include <QAbstractNativeEventFilter>
 #include <QObject>
 
-namespace snipaste::platform {
+namespace snipin::platform {
 
 class GlobalHotkey final : public QObject, public QAbstractNativeEventFilter
 {
@@ -38,4 +38,4 @@ private:
 #endif
 };
 
-} // namespace snipaste::platform
+} // namespace snipin::platform

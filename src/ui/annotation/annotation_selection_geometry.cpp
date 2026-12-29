@@ -3,7 +3,7 @@
 #include <QLineF>
 #include <QPainterPathStroker>
 
-namespace snipaste::ui::annotation
+namespace snipin::ui::annotation
 {
 using Tool = core::AnnotationTool;
 using Shape = core::AnnotationShape;
@@ -191,4 +191,4 @@ void resizeShape(Shape &shape, int handle, QPointF delta)
     const QPointF after = newTransform.map(selectionHandles(selectionRect(shape))[opposite]);
     core::translateShape(shape, before - after);
 }
-} // namespace snipaste::ui::annotation
+} // namespace snipin::ui::annotation

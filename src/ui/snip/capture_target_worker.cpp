@@ -2,7 +2,7 @@
 
 #include <QMutexLocker>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 
 CaptureTargetWorker::CaptureTargetWorker()
@@ -59,4 +59,4 @@ void CaptureTargetWorker::run()
     }
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

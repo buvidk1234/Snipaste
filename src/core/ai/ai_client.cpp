@@ -7,7 +7,7 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 
-namespace snipaste::core
+namespace snipin::core
 {
 AiSettings AiSettings::fromConfig(const ConfigStore &config)
 {
@@ -194,4 +194,4 @@ void AiClient::post(const QString &question, bool includeScreenshot, const QStri
         emit answered(text, images);
     });
 }
-} // namespace snipaste::core
+} // namespace snipin::core

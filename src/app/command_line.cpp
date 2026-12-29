@@ -3,10 +3,10 @@
 #include <QCommandLineParser>
 #include <QDateTime>
 
-namespace snipaste::app
+namespace snipin::app
 {
 
-using snipaste::core::normalizeMultiValueOptions;
+using snipin::core::normalizeMultiValueOptions;
 
 void configureCommandLine(QCommandLineParser &parser)
 {
@@ -66,7 +66,7 @@ void configureCommandLine(QCommandLineParser &parser)
                            QStringLiteral("path")),
         QCommandLineOption(QStringLiteral("html"), QStringLiteral("将 HTML 贴出"), QStringLiteral("html")),
     });
-    QCommandLineOption restartOption(QStringLiteral("snipaste-restart"), QStringLiteral("内部重启标记"));
+    QCommandLineOption restartOption(QStringLiteral("snipin-restart"), QStringLiteral("内部重启标记"));
     restartOption.setFlags(QCommandLineOption::HiddenFromHelp);
     parser.addPositionalArgument(QStringLiteral("command"),
                                  QStringLiteral("附加命令，如 create-group、switch-group、exit"));
@@ -76,10 +76,10 @@ qint64 commandBlockDeadline(const QStringList &arguments)
 {
     QCommandLineParser parser;
     configureCommandLine(parser);
-    parser.parse(QStringList{QStringLiteral("snipaste")} + normalizeMultiValueOptions(arguments));
+    parser.parse(QStringList{QStringLiteral("snipin")} + normalizeMultiValueOptions(arguments));
     bool ok = false;
     const double seconds = parser.value(QStringLiteral("block")).toDouble(&ok);
     return ok && seconds > 0 ? QDateTime::currentMSecsSinceEpoch() + qRound64(seconds * 1000.0) : 0;
 }
 
-} // namespace snipaste::app
+} // namespace snipin::app

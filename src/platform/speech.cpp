@@ -9,7 +9,7 @@
 #include <sapi.h>
 #include <windows.h>
 
-namespace snipaste::platform
+namespace snipin::platform
 {
 namespace
 {
@@ -86,11 +86,11 @@ void stopSpeech()
     speechGeneration.fetch_add(1, std::memory_order_relaxed);
 }
 
-} // namespace snipaste::platform
+} // namespace snipin::platform
 
 #else
 
-namespace snipaste::platform
+namespace snipin::platform
 {
 
 void speakText(const QString &, const QString &)
@@ -101,6 +101,6 @@ void stopSpeech()
 {
 }
 
-} // namespace snipaste::platform
+} // namespace snipin::platform
 
 #endif

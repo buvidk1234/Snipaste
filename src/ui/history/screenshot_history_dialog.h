@@ -8,11 +8,11 @@ class QLabel;
 class QPushButton;
 template <typename T> class QFutureWatcher;
 
-namespace snipaste::core {
+namespace snipin::core {
 class ScreenshotHistory;
 }
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 class ScreenshotHistoryDialog final : public QDialog
 {
@@ -46,4 +46,4 @@ private:
     bool m_previewPending = false;
 };
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

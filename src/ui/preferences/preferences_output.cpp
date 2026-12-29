@@ -28,7 +28,7 @@
 #include "core/command/argument_parser.h"
 #include "ui/preferences/preference_widgets.h"
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 using namespace preferences;
 QWidget *PreferencesDialog::createOutputPage(QWidget *parent)
@@ -280,7 +280,7 @@ QWidget *PreferencesDialog::createOutputPage(QWidget *parent)
     copyFileLayout->addWidget(new QLabel(QStringLiteral("复制图像为文件:"), copyFileRow));
     controls->outputCopyAsFileAlwaysRadio = new QRadioButton(QStringLiteral("总是"), copyFileRow);
     controls->outputCopyAsFileShortcutRadio = new QRadioButton(
-        QStringLiteral("%1 + Alt + S").arg(snipaste::platform::primaryModifierText()), copyFileRow);
+        QStringLiteral("%1 + Alt + S").arg(snipin::platform::primaryModifierText()), copyFileRow);
     controls->outputCopyAsFileDisabledRadio = new QRadioButton(QStringLiteral("禁用"), copyFileRow);
     copyFileLayout->addWidget(controls->outputCopyAsFileAlwaysRadio);
     copyFileLayout->addWidget(controls->outputCopyAsFileShortcutRadio);
@@ -386,4 +386,4 @@ QWidget *PreferencesDialog::createOutputPage(QWidget *parent)
     });
     return outputPage;
 }
-} // namespace snipaste::ui
+} // namespace snipin::ui

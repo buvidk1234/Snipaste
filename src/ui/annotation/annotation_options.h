@@ -9,7 +9,7 @@
 class QStackedLayout;
 class QHBoxLayout;
 class QToolButton;
-namespace snipaste::ui
+namespace snipin::ui
 {
 class AnnotationCanvas;
 class AnnotationOptions final : public QFrame
@@ -66,4 +66,4 @@ class AnnotationOptions final : public QFrame
     QToolButton *m_toggleArrowButton = nullptr;
     core::ArrowStyle m_lastArrowStyle = core::ArrowStyle::End;
 };
-} // namespace snipaste::ui
+} // namespace snipin::ui

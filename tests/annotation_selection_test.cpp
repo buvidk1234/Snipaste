@@ -17,7 +17,7 @@
 #include <QToolButton>
 #include <QWheelEvent>
 
-using namespace snipaste;
+using namespace snipin;
 using Canvas = ui::AnnotationCanvas;
 
 namespace
@@ -434,7 +434,7 @@ void AnnotationSelectionTest::overlayKeepsAnnotationGesture()
     wheel(width);
     QCOMPARE(canvas->penWidth(), oldWidth + 1);
     QVERIFY(canvas->renderedImage() != previous);
-    const QString dir = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    const QString dir = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
     if (!dir.isEmpty())
     {
         QDir().mkpath(dir);
@@ -529,7 +529,7 @@ void AnnotationSelectionTest::arrowDropdownGeometryAndItems()
     QApplication::processEvents();
     for (int index = 0; index < listWidget->count(); ++index)
         QVERIFY(listWidget->viewport()->rect().contains(listWidget->visualItemRect(listWidget->item(index))));
-    const QString artifacts = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+    const QString artifacts = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
     if (!artifacts.isEmpty())
     {
         QVERIFY(QDir().mkpath(artifacts));
@@ -565,7 +565,7 @@ void AnnotationSelectionTest::lineStyleMenusAndHistory()
     {
         const auto actions = button->menu()->actions();
         QCOMPARE(actions.size(), expected.size());
-        const QString artifacts = qEnvironmentVariable("SNIPASTE_TEST_ARTIFACTS");
+        const QString artifacts = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
         if (!artifacts.isEmpty() && button == menus.first())
         {
             QVERIFY(QDir().mkpath(artifacts));

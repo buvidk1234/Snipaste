@@ -25,7 +25,7 @@
 #include <QWindow>
 #include <algorithm>
 
-namespace snipaste::ui
+namespace snipin::ui
 {
 namespace
 {
@@ -599,4 +599,4 @@ void WordbookDialog::toggleDetail(QListWidgetItem *item)
     m_list->scrollToItem(m_detail);
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

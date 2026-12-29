@@ -6,7 +6,7 @@
 
 class QLocalSocket;
 
-namespace snipaste::platform {
+namespace snipin::platform {
 
 class SingleInstance final : public QObject
 {
@@ -28,4 +28,4 @@ private:
     QLocalServer m_server;
 };
 
-} // namespace snipaste::platform
+} // namespace snipin::platform

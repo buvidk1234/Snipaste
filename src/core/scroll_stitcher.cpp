@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace snipaste::core {
+namespace snipin::core {
 
 namespace {
 
@@ -156,4 +156,4 @@ bool VerticalScrollStitcher::append(const QImage &source, ScrollDirection direct
     return true;
 }
 
-} // namespace snipaste::core
+} // namespace snipin::core

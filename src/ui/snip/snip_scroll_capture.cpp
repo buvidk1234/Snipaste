@@ -31,7 +31,7 @@
 #include <windows.h>
 #endif
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 #ifdef Q_OS_MACOS
 class ScrollCaptureOverlay final : public QWidget
@@ -156,7 +156,7 @@ void uninstallScrollInputHook(SnipOverlay *overlay)
 }
 #endif
 
-QString captureStatus(const snipaste::core::VerticalScrollStitcher &stitcher)
+QString captureStatus(const snipin::core::VerticalScrollStitcher &stitcher)
 {
     const QSize size = stitcher.size();
     if (size.isEmpty())
@@ -867,4 +867,4 @@ void SnipOverlay::cancelScrollCapture()
     update();
 }
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

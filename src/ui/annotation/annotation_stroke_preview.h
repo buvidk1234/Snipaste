@@ -4,7 +4,7 @@
 
 class QPainter;
 
-namespace snipaste::ui::annotation
+namespace snipin::ui::annotation
 {
 
 class AnnotationRenderer;
@@ -23,4 +23,4 @@ class StrokePreview
     QPointF m_lastIndexed;
 };
 
-} // namespace snipaste::ui::annotation
+} // namespace snipin::ui::annotation

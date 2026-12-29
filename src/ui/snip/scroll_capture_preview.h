@@ -5,9 +5,9 @@
 
 class QLabel;
 
-namespace snipaste::core { class VerticalScrollStitcher; }
+namespace snipin::core { class VerticalScrollStitcher; }
 
-namespace snipaste::ui {
+namespace snipin::ui {
 
 class ScrollCaptureImage;
 
@@ -33,4 +33,4 @@ private:
     QSize m_previewBounds = QSize(220, 720);
 };
 
-} // namespace snipaste::ui
+} // namespace snipin::ui

@@ -10,7 +10,7 @@
 #include <wrl/client.h>
 #endif
 
-namespace snipaste::platform {
+namespace snipin::platform {
 
 #ifdef Q_OS_WIN
 namespace {
@@ -409,4 +409,4 @@ QRect captureTargetAt(QPoint localPosition, QSize logicalScreenSize, WId overlay
     return hierarchy.isEmpty() ? QRect() : hierarchy.first();
 }
 
-} // namespace snipaste::platform
+} // namespace snipin::platform

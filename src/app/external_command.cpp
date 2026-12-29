@@ -12,7 +12,7 @@
 #include <mmsystem.h>
 #endif
 
-namespace snipaste::app {
+namespace snipin::app {
 
 QString expandEnvironmentVariables(const QString &value)
 {
@@ -76,4 +76,4 @@ void playConfiguredSound(const QString &configuredFile)
 #endif
 }
 
-} // namespace snipaste::app
+} // namespace snipin::app
