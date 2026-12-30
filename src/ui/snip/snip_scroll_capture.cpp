@@ -6,6 +6,8 @@
 #if defined(Q_OS_MACOS)
 #include "platform/macos/capture.h"
 #include "platform/macos/system.h"
+#include "ui/clipboard_output.h"
+#include <QScopeGuard>
 #endif
 #include "ui/snip/scroll_capture_panel.h"
 #include "ui/snip/scroll_capture_preview.h"
@@ -302,6 +304,13 @@ void SnipOverlay::startScrollCapture()
     m_scrollPreview = new ScrollCapturePreview();
     connect(m_scrollPanel, &ScrollCapturePanel::statusChanged,
             m_scrollPreview, &ScrollCapturePreview::setStatus);
+#ifdef Q_OS_MACOS
+    connect(m_scrollPanel, &ScrollCapturePanel::statusChanged, this, [this] {
+        if (m_scroll)
+            updateScrollCaptureLayout();
+    });
+    m_scrollPanel->setStatus(QStringLiteral("正在采集首屏，请稍候…"));
+#endif
     // Hide normal selection toolbars and border resize handles
     m_toolbar->hide();
     if (m_sizeToolbar)
@@ -327,7 +336,10 @@ void SnipOverlay::startScrollCapture()
 #ifdef Q_OS_WIN
     installScrollInputHook(this, reinterpret_cast<HWND>(m_scroll->window), m_scroll->globalSelection);
 #else
-    platform::startMacScrollInputMonitor(this, m_scroll->globalSelection);
+    // A browser's scrollbar and much of its scrollable content can be
+    // outside a narrow selection. Only the selected pixels are stitched.
+    const QRect window = platform::macWindowBounds(m_scroll->window);
+    platform::startMacScrollInputMonitor(this, window.united(m_scroll->globalSelection));
 #endif
 
     // Capture initial frame
@@ -431,8 +443,15 @@ void SnipOverlay::scheduleManualScrollCapture(int direction)
     Q_UNUSED(direction)
     return;
 #else
+#ifdef Q_OS_MACOS
+    if (!m_scroll || m_scroll->autoRunning || !m_scrollPanel)
+        return;
+    m_scrollPanel->setBusy(true);
+    m_scroll->scheduleManualFrame(direction);
+#else
     if (m_scroll && !m_scroll->autoRunning && m_scrollPanel)
         m_scroll->scheduleManualFrame(direction);
+#endif
 #endif
 }
 
@@ -471,10 +490,18 @@ void SnipOverlay::captureScrollFrame()
     if (!targetExists) {
         requestAutoScroll(false);
         m_scrollPanel->setStatus(QStringLiteral("目标窗口已关闭。"));
+#ifdef Q_OS_MACOS
+        m_scroll->inputPending = false;
+        m_scroll->matchRetryCount = 0;
+        m_scrollPanel->setBusy(!m_scroll->outputReady());
+#endif
         return;
     }
 
     m_scroll->busy = true;
+#ifdef Q_OS_MACOS
+    m_scrollPanel->setBusy(true);
+#endif
     m_scroll->frameDirection = m_scroll->pendingDirection < 0 ? -1 : 1;
     m_scroll->inputPending = false;
     m_scroll->streamAdded = false;
@@ -552,7 +579,19 @@ void SnipOverlay::completeScrollCaptureFrame(const QImage &frame, bool settled)
     const bool streamed = m_scroll->streamAdded;
     m_scroll->streamAdded = false;
     m_scroll->busy = false;
+#ifdef Q_OS_MACOS
+    // A wheel gesture can arrive while ScreenCaptureKit is settling. Service it
+    // even on error or timeout, before allowing output of a stale viewport.
+    const auto refresh = qScopeGuard([this] {
+        if (!m_scroll || !m_scrollPanel)
+            return;
+        if (!m_scroll->autoRunning && m_scroll->inputPending && !m_scroll->manualTimer.isActive())
+            m_scroll->manualTimer.start(24);
+        m_scrollPanel->setBusy(!m_scroll->outputReady());
+    });
+#else
     m_scrollPanel->setBusy(false);
+#endif
     m_scroll->stability.reset();
     if (!settled || frame.isNull()) {
         m_scroll->matchRetryCount = 0;
@@ -564,8 +603,13 @@ void SnipOverlay::completeScrollCaptureFrame(const QImage &frame, bool settled)
             return;
         }
         requestAutoScroll(false);
+#ifdef Q_OS_MACOS
+        m_scrollPanel->setStatus(settled ? QStringLiteral("采集失败，点左侧按钮重新采集。")
+                                        : QStringLiteral("画面仍在变化，停稳后点左侧按钮补采。"));
+#else
         m_scrollPanel->setStatus(settled ? QStringLiteral("采集画面失败，请重试。")
                                         : QStringLiteral("画面仍在滚动或变化，请停稳后重试；已有长图已保留。"));
+#endif
         return;
     }
     ++m_scroll->frameCount;
@@ -766,6 +810,10 @@ void SnipOverlay::finishScrollCapture()
 {
     if (!m_scroll)
         return;
+#ifdef Q_OS_MACOS
+    if (!m_scroll->outputReady())
+        return;
+#endif
     if (m_scrollPreview)
         m_scrollPreview->clear();
     const QImage result = m_scroll->stitcher.takeImage();
@@ -778,7 +826,12 @@ void SnipOverlay::finishScrollCapture()
     cleanupScrollCapture();
 
     completeOutput(result, savedSelection, {});
+#ifdef Q_OS_MACOS
+    if (!m_clipboardOutputHandled)
+        copyImageToClipboard(result, m_copyAsFileMode);
+#else
     QApplication::clipboard()->setImage(result);
+#endif
     close();
 }
 
@@ -786,6 +839,10 @@ void SnipOverlay::editScrollCapture()
 {
     if (!m_scroll)
         return;
+#ifdef Q_OS_MACOS
+    if (!m_scroll->outputReady())
+        return;
+#endif
     if (m_scroll->busy || m_scroll->stitcher.size().isEmpty()) {
         if (m_scrollPanel)
             m_scrollPanel->setStatus(QStringLiteral("长图仍在生成，请稍候。"));
@@ -817,6 +874,10 @@ void SnipOverlay::saveScrollCapture()
 {
     if (!m_scroll)
         return;
+#ifdef Q_OS_MACOS
+    if (!m_scroll->outputReady())
+        return;
+#endif
     // Keep the session alive while the native save dialog is open. Cancelling
     // or failing to save should return to the same stitched preview instead
     // of closing the capture and losing the accumulated image.
@@ -846,7 +907,12 @@ void SnipOverlay::saveScrollCapture()
     cleanupScrollCapture();
     emit fileSaved(path);
     completeOutput(result, savedSelection, {});
+#ifdef Q_OS_MACOS
+    if (!m_clipboardOutputHandled)
+        copyImageToClipboard(result, m_copyAsFileMode);
+#else
     QApplication::clipboard()->setImage(result);
+#endif
     close();
 }
 

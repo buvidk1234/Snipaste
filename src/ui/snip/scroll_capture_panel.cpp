@@ -79,7 +79,13 @@ ScrollCapturePanel::ScrollCapturePanel(QWidget *parent)
     m_capture = makeActionButton(QStringLiteral("scrollCaptureCurrent"),
                                  QStringLiteral("采集当前视口"),
                                  captureIcon(CaptureIcon::Scroll));
+#ifdef Q_OS_MACOS
+    m_capture->setToolTip(QStringLiteral("重新采集当前画面"));
+    layout->setSpacing(4);
+    layout->insertWidget(0, m_capture);
+#else
     m_capture->setVisible(false);
+#endif
 
     m_auto = makeActionButton(QStringLiteral("scrollCaptureAuto"),
                               QStringLiteral("自动滚动"),
@@ -139,6 +145,12 @@ void ScrollCapturePanel::keyPressEvent(QKeyEvent *event)
         event->accept();
         return;
     }
+#ifdef Q_OS_MACOS
+    if (!m_finish->isEnabled()) {
+        event->accept();
+        return;
+    }
+#endif
     if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
         emit finishRequested();
         event->accept();

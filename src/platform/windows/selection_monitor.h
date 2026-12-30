@@ -58,6 +58,10 @@ class SelectionMonitor final : public QObject
     bool m_doubleClick = false;
     bool m_selection = true;
     bool m_active = false;
+#ifdef Q_OS_MACOS
+    void *m_mouseMonitor = nullptr;
+    bool m_hover = false;
+#endif
 };
 
 } // namespace snipin::platform

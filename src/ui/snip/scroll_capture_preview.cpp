@@ -65,6 +65,8 @@ ScrollCapturePreview::ScrollCapturePreview(QWidget *parent)
     setAttribute(Qt::WA_TransparentForMouseEvents, true);
 #if defined(Q_OS_MACOS)
     setAttribute(Qt::WA_MacAlwaysShowToolWindow, true);
+    setWindowFlag(Qt::WindowTransparentForInput);
+    setWindowFlag(Qt::WindowDoesNotAcceptFocus);
 #endif
     setFocusPolicy(Qt::NoFocus);
     setStyleSheet(QStringLiteral("QWidget#scrollCapturePreviewPanel { background: transparent; border: none; }"));
@@ -75,13 +77,23 @@ ScrollCapturePreview::ScrollCapturePreview(QWidget *parent)
 
     m_status = new QLabel(this);
     m_status->setObjectName(QStringLiteral("scrollCaptureStatus"));
+#ifdef Q_OS_MACOS
+    m_status->setWordWrap(true);
+    m_status->setAlignment(Qt::AlignCenter);
+    m_status->setStyleSheet(QStringLiteral("background:#233041; color:white; padding:6px; border-radius:6px;"));
+#endif
     m_status->hide();
     clear();
 }
 
 void ScrollCapturePreview::setCapture(const core::VerticalScrollStitcher &capture)
 {
+#ifdef Q_OS_MACOS
+    m_status->hide();
+    m_imageWidget->setCapture(capture, {m_previewBounds.width(), qMax(1, m_previewBounds.height() - 72)});
+#else
     m_imageWidget->setCapture(capture, m_previewBounds);
+#endif
     const QSize imageSize = m_imageWidget->size();
     setFixedSize(imageSize);
     m_imageWidget->move(0, 0);
@@ -102,6 +114,20 @@ void ScrollCapturePreview::clear()
 void ScrollCapturePreview::setStatus(const QString &status)
 {
     m_status->setText(status);
+#ifdef Q_OS_MACOS
+    const QSize image = m_imageWidget->size();
+    if (status.isEmpty()) {
+        m_status->hide();
+        setFixedSize(image);
+        return;
+    }
+    const int width = m_previewBounds.width();
+    const int height = qMax(m_status->sizeHint().height(), m_status->heightForWidth(width));
+    setFixedSize(width, image.height() + height + 4);
+    m_imageWidget->move((width - image.width()) / 2, 0);
+    m_status->setGeometry(0, image.height() + 4, width, height);
+    m_status->show();
+#endif
 }
 
 QSize ScrollCapturePreview::imageSize() const

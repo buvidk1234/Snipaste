@@ -808,7 +808,11 @@ void SnipOverlay::showOutputMenu(const QPoint &position, bool shareOnly)
         a2->setShortcut(QKeySequence(snipin::platform::primaryModifier() | Qt::AltModifier | Qt::Key_S));
     a3->setShortcut(QKeySequence::Save);
     a4->setShortcut(QKeySequence(snipin::platform::primaryModifier() | Qt::ShiftModifier | Qt::Key_S));
+#ifdef Q_OS_MACOS
+    a5->setShortcut(m_printShortcut);
+#else
     a5->setShortcut(QKeySequence::Print);
+#endif
     a6->setShortcut(QKeySequence(snipin::platform::primaryModifier() | Qt::Key_T));
     a8->setShortcut(QKeySequence(Qt::Key_F5));
     hints->setCheckable(true); hints->setChecked(m_showShortcutHints);

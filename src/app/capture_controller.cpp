@@ -283,6 +283,10 @@ void CaptureController::configureOverlay(bool superCaptureMode)
         !captureDisabled && m_config.value(QStringLiteral("capture/autoDetectElements"), true).toBool(),
         !captureDisabled && m_config.value(QStringLiteral("capture/shortcutHints"), true).toBool());
     m_activeOverlay->setCopyAsFileMode(m_config.value(QStringLiteral("output/copyAsFileMode"), 1).toInt());
+#ifdef Q_OS_MACOS
+    m_activeOverlay->setPrintShortcut(QKeySequence::fromString(
+        m_config.value("hotkeys/print", "Ctrl+P").toString(), QKeySequence::PortableText));
+#endif
     m_activeOverlay->setOutputFileNamePattern(m_config
                                                   .value(QStringLiteral("output/fileNamePattern"),
                                                          QStringLiteral("Snipin_$yyyy-MM-dd_HH-mm-ss$.png"))

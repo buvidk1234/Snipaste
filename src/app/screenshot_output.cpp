@@ -81,7 +81,12 @@ void ScreenshotOutput::autoSave(const QImage &image)
             if (!QDir().mkpath(directory))
                 return;
             QImage output = addSoftwareMetadata(removeRedundantAlpha(source, removeAlpha), softwareMetadata);
+#ifdef Q_OS_MACOS
+            QString path = QDir(directory).filePath(fileName);
+            if (!ui::saveGeneratedImage(output, path, quality))
+#else
             if (!saveImage(output, QDir(directory).filePath(fileName), quality))
+#endif
                 qWarning() << "failed to auto-save screenshot" << directory;
         });
 }
@@ -162,8 +167,13 @@ ScreenshotOutput::Results ScreenshotOutput::execute(const QImage &image, const Q
             QString fileName = expandOutputFilePattern(pattern, QDateTime::currentDateTime());
             if (QFileInfo(fileName).suffix().isEmpty())
                 fileName += QStringLiteral(".png");
+#ifdef Q_OS_MACOS
+            QString savedPath = QDir(directory).filePath(fileName);
+            if (!ui::saveGeneratedImage(outputImage, savedPath, imageQuality()))
+#else
             const QString savedPath = QDir(directory).filePath(fileName);
             if (!saveImage(outputImage, savedPath, imageQuality()))
+#endif
                 return OutputResult::Failed;
             if (m_config.value(QStringLiteral("output/quickSaveNotification"), true).toBool())
                 QToolTip::showText(QCursor::pos(), QStringLiteral("已保存截图：%1").arg(savedPath), nullptr,

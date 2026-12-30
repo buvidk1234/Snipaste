@@ -8,6 +8,10 @@ namespace snipin::ui {
 
 enum class OutputResult { Success, Cancelled, Failed };
 
+#ifdef Q_OS_MACOS
+bool saveGeneratedImage(const QImage &image, QString &path, int quality);
+#endif
+
 OutputResult saveCaptureImage(const QImage &image, QString &path, int quality,
                               const QString &fallbackExtension = {});
 QImage addDropShadow(const QImage &source);

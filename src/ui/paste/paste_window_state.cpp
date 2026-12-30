@@ -69,7 +69,11 @@ core::PasteWindowState PasteWindow::snapshot() const
     object.insert(QStringLiteral("flipVertical"), this->flipVertical());
     object.insert(QStringLiteral("grayscale"), this->grayscale());
     object.insert(QStringLiteral("inverted"), this->inverted());
+#ifdef Q_OS_MACOS
+    object.insert(QStringLiteral("scale"), m_thumbnailMode ? m_scaleBeforeThumbnail : scale());
+#else
     object.insert(QStringLiteral("scale"), this->scale());
+#endif
     object.insert(QStringLiteral("transparentBackground"), this->transparentBackground());
     object.insert(QStringLiteral("backgroundMode"), this->backgroundMode());
     object.insert(QStringLiteral("alwaysOnTop"), this->alwaysOnTop());

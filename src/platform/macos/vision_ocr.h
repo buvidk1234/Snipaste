@@ -10,6 +10,6 @@ namespace snipin::platform {
 // lives in Objective-C++ so the rest of the application can remain portable
 // C++/Qt code.
 core::OcrResult recognizeWithMacVision(const QImage &image,
-                                       const QString &language = QString());
+                                       const QString &language = QString(), bool wordBoxes = false);
 
 } // namespace snipin::platform

@@ -69,6 +69,12 @@ void PasteManager::syncWindow(PasteWindow *window, const PasteWindowSettings *pr
         window->setDestroyConfirm(m_windowSettings.destroyConfirm);
     if (!previous || previous->shadowEnabled != m_windowSettings.shadowEnabled)
         window->setShadowEnabled(m_windowSettings.shadowEnabled);
+#ifdef Q_OS_MACOS
+    if (!previous || previous->shadowColor != m_windowSettings.shadowColor) {
+        window->m_shadowColor = m_windowSettings.shadowColor;
+        window->updateShadow();
+    }
+#endif
     if (!previous || previous->backgroundMode != m_windowSettings.backgroundMode)
         window->setBackgroundMode(m_windowSettings.backgroundMode);
     if (!previous || previous->smoothScale != m_windowSettings.smoothScale)
@@ -542,8 +548,24 @@ void PasteManager::trimClosed()
     }
 }
 
+#ifdef Q_OS_MACOS
+void PasteManager::endSoloWithoutRestoring()
+{
+    if (!m_soloMode)
+        return;
+    // Explicit visibility commands supersede Solo's temporary hide, including
+    // when switching groups. Don't briefly expose the old group on the way out.
+    m_soloMode = false;
+    clearSelection();
+    forEachWindow([](PasteWindow *window) { window->m_soloHidden = false; });
+}
+#endif
+
 void PasteManager::toggleAll()
 {
+#ifdef Q_OS_MACOS
+    endSoloWithoutRestoring();
+#endif
     prune();
     const bool anyVisible = visibleCount() > 0;
     for (Group &group : m_groups)
@@ -562,16 +584,25 @@ void PasteManager::toggleAll()
 
 void PasteManager::showAll()
 {
+#ifdef Q_OS_MACOS
+    endSoloWithoutRestoring();
+#endif
     forEachWindow([&](PasteWindow *window) { window->showExisting(); });
 }
 
 void PasteManager::hideAll()
 {
+#ifdef Q_OS_MACOS
+    endSoloWithoutRestoring();
+#endif
     forEachWindow([&](PasteWindow *window) { window->hide(); });
 }
 
 void PasteManager::switchGroup()
 {
+#ifdef Q_OS_MACOS
+    endSoloWithoutRestoring();
+#endif
     prune();
     if (m_groups.size() < 2)
         m_groups.append(Group{QStringLiteral("组 2"), {}});
@@ -592,6 +623,9 @@ void PasteManager::switchGroup(int index)
     prune();
     if (index < 0 || index >= m_groups.size() || index == m_activeGroup)
         return;
+#ifdef Q_OS_MACOS
+    endSoloWithoutRestoring();
+#endif
     setGroupVisible(m_activeGroup, false);
     m_activeGroup = index;
     setGroupVisible(m_activeGroup, true);
@@ -659,6 +693,9 @@ void PasteManager::moveWindowToGroup(PasteWindow *window, int index)
     m_groups[current].windows.removeAll(window);
     m_groups[index].windows.append(window);
     const bool shouldShow = index == m_activeGroup && !m_soloMode;
+#ifdef Q_OS_MACOS
+    window->m_soloHidden = index == m_activeGroup && m_soloMode;
+#endif
     if (shouldShow)
         window->showExisting();
     else

@@ -263,11 +263,12 @@ void MacScrollCaptureTest::captureFailureKeepsControlsAndFinishCleansSession()
     QVERIFY(overlay->m_scrollOverlay->isVisible());
     auto *finish = overlay->m_scrollPanel->findChild<QToolButton *>(QStringLiteral("scrollCaptureFinish"));
     QVERIFY(finish);
-    QVERIFY(finish->isEnabled());
+    QVERIFY(!finish->isEnabled());
 
     QImage frame(220, 180, QImage::Format_RGB32);
     frame.fill(QColor(30, 90, 160));
     overlay->completeScrollCaptureFrame(frame, true);
+    QVERIFY(finish->isEnabled());
     finish->click();
     QCOMPARE(captured.count(), 1);
     QCOMPARE(qvariant_cast<QImage>(captured.first().first()), frame);

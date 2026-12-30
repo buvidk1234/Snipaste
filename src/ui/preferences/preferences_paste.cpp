@@ -75,6 +75,25 @@ QWidget *PreferencesDialog::createPastePage(QWidget *parent)
     shadowLayout->addWidget(controls->pasteShadowCheck);
     auto *shadowColor = makeColorButton(QColor(QStringLiteral("#808080")), shadowRow);
     shadowColor->setObjectName(QStringLiteral("pasteShadowColor"));
+#ifdef Q_OS_MACOS
+    const QColor defaultShadow(60, 68, 80, 100);
+    const auto previewShadow = [shadowColor](const QColor &color) {
+        shadowColor->setProperty("color", color);
+        shadowColor->setStyleSheet(QStringLiteral("background:%1; border:1px solid #9b9b9b;").arg(color.name()));
+    };
+    const QColor savedColor(m_config.value("paste/shadowColor").toString());
+    previewShadow(savedColor.isValid() ? savedColor : defaultShadow);
+    connect(shadowColor, &QPushButton::clicked, this, [this, shadowColor, previewShadow] {
+        auto *dialog = new QColorDialog(shadowColor->property("color").value<QColor>(), this);
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        dialog->setOption(QColorDialog::ShowAlphaChannel);
+        connect(dialog, &QColorDialog::colorSelected, shadowColor, previewShadow);
+        dialog->open();
+    });
+    m_pageSavers.append([this, shadowColor] {
+        m_config.setValue("paste/shadowColor", shadowColor->property("color").value<QColor>().name(QColor::HexArgb));
+    });
+#endif
     shadowLayout->addWidget(shadowColor);
     shadowLayout->addStretch();
     pasteDisplayForm->addRow(shadowRow);
@@ -130,6 +149,9 @@ QWidget *PreferencesDialog::createPastePage(QWidget *parent)
     pasteDisplayForm->addRow(pasteDisplayFooter);
     QObject::connect(pasteDisplayRestore, &QPushButton::clicked, this, [=] {
         controls->pasteShadowCheck->setChecked(true);
+#ifdef Q_OS_MACOS
+        previewShadow(defaultShadow);
+#endif
         controls->pasteHelpKeysCheck->setChecked(false);
         controls->pasteOpacitySpin->setValue(100);
         controls->pasteMaxSizeSpin->setValue(12000);

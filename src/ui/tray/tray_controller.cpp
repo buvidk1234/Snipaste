@@ -154,6 +154,11 @@ void TrayController::refreshIcon()
         trayIcon = QIcon(trayIcon.pixmap(size, 1.0));
     }
 #endif
+#ifdef Q_OS_MACOS
+    // QIcon loads custom files lazily. A corrupt file otherwise leaves an empty status item.
+    if (trayIconMode == 2 && trayIcon.pixmap(18, 18).isNull())
+        trayIcon = applicationIcon();
+#endif
     m_tray->setIcon(trayIcon);
 }
 

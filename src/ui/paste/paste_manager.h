@@ -29,6 +29,9 @@ struct PasteWindowSettings
     bool closeConfirm = true;
     bool destroyConfirm = true;
     bool shadowEnabled = true;
+#ifdef Q_OS_MACOS
+    QColor shadowColor = QColor(60, 68, 80, 100);
+#endif
     QString backgroundMode = QStringLiteral("伪透明");
     bool smoothScale = true;
     QString escapeAction = QStringLiteral("关闭贴图");
@@ -116,6 +119,9 @@ class PasteManager final : public QObject
     void forEachWindow(const std::function<void(PasteWindow *)> &action);
     void prune();
     void setGroupVisible(int groupIndex, bool visible);
+#ifdef Q_OS_MACOS
+    void endSoloWithoutRestoring();
+#endif
     void onWindowActivated(PasteWindow *window, Qt::KeyboardModifiers modifiers);
     void connectWindow(PasteWindow *window);
     void snapWindowToNearby(PasteWindow *window);

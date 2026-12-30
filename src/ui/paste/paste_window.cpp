@@ -374,10 +374,17 @@ void PasteWindow::setClickThrough(bool enabled)
 {
     if (m_clickThrough == enabled)
         return;
+#ifdef Q_OS_MACOS
+    const bool wasVisible = isVisible();
+#endif
     m_clickThrough = enabled;
     Qt::WindowFlags flags = windowFlags();
     flags.setFlag(Qt::WindowTransparentForInput, enabled);
     setWindowFlags(flags);
+#ifdef Q_OS_MACOS
+    if (!wasVisible)
+        return;
+#endif
     showExisting();
 }
 
@@ -388,6 +395,11 @@ bool PasteWindow::isSoloHidden() const
 
 void PasteWindow::setSoloHidden(bool hidden)
 {
+#ifdef Q_OS_MACOS
+    // Solo owns only the windows that it actually hid.
+    if (hidden == m_soloHidden || (hidden && !isVisible()))
+        return;
+#endif
     m_soloHidden = hidden;
     if (hidden)
         hide();

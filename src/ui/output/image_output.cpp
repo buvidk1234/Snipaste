@@ -4,6 +4,9 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
+#ifdef Q_OS_MACOS
+#include <QFile>
+#endif
 #include <QFileInfo>
 #include <QPainter>
 #include <QPrintDialog>
@@ -12,6 +15,35 @@
 
 namespace snipin::ui {
 using core::expandOutputFilePattern;
+
+#ifdef Q_OS_MACOS
+// Only for generated paths. Explicit Save As keeps the user's overwrite choice.
+bool saveGeneratedImage(const QImage &image, QString &path, int quality)
+{
+    if (image.isNull() || path.isEmpty())
+        return false;
+    if (QFileInfo(path).suffix().isEmpty())
+        path += QStringLiteral(".png");
+    const QFileInfo target(path);
+    const QByteArray format = target.suffix().toLatin1();
+    for (int index = 0; ; ++index) {
+        const QString candidate = index == 0 ? path : target.dir().filePath(
+            target.completeBaseName() + QStringLiteral(" (%1).").arg(index) + target.suffix());
+        QFile file(candidate);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
+            if (QFileInfo(candidate).isFile())
+                continue;
+            return false;
+        }
+        if (!image.save(&file, format.constData(), quality) || !file.flush()) {
+            file.remove();
+            return false;
+        }
+        path = candidate;
+        return true;
+    }
+}
+#endif
 
 OutputResult saveCaptureImage(const QImage &image, QString &path, int quality, const QString &fallbackExtension)
 {
