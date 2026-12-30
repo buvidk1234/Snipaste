@@ -275,6 +275,14 @@ QWidget *PreferencesDialog::createControlPage(QWidget *parent)
         QStringLiteral("打印:"),
         QKeySequence(snipin::platform::primaryPortableShortcutText(QStringLiteral("P"))), applicationKeys);
     applicationLayout->addWidget(printHotkey->parentWidget());
+#ifdef Q_OS_MACOS
+    const QString printKey = QStringLiteral("hotkeys/print");
+    printHotkey->setKeySequence(QKeySequence::fromString(
+        m_config.value(printKey, QStringLiteral("Ctrl+P")).toString(), QKeySequence::PortableText));
+    m_pageSavers.append([this, printHotkey, printKey] {
+        m_config.setValue(printKey, printHotkey->keySequence().toString(QKeySequence::PortableText));
+    });
+#endif
     auto *addApplicationCommand = new QPushButton(QStringLiteral("＋ 添加新命令"), applicationKeys);
     addApplicationCommand->setToolTip(
         QStringLiteral("打开命令快捷键编辑器；应用内命令和全局命令使用同一套配置。"));

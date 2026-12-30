@@ -108,7 +108,11 @@ void SnipOverlay::quickSaveSelection(bool closeAfter)
         return;
     QString fileName = outputFileName();
     QString path = QFileInfo(fileName).isAbsolute() ? QDir::cleanPath(fileName) : QDir(directory).filePath(fileName);
+#ifdef Q_OS_MACOS
+    if (!saveGeneratedImage(image, path, m_outputImageQuality))
+#else
     if (saveCaptureImage(image, path, m_outputImageQuality) != OutputResult::Success)
+#endif
         return;
     completeOutput(image, globalSelection(), m_cleanBackground);
     if (m_captureSoundQuickSave)

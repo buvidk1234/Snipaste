@@ -513,7 +513,13 @@ void UiRegressionTest::scrollCapturePreviewShowsStitchedImage()
     auto *status = preview.findChild<QLabel *>(QStringLiteral("scrollCaptureStatus"));
     QVERIFY(status);
     QCOMPARE(status->text(), recovery);
+#ifdef Q_OS_MACOS
+    QVERIFY(status->isVisible());
+    QVERIFY(preview.rect().contains(status->geometry()));
+    QVERIFY(!status->geometry().intersects(imageWidget->geometry()));
+#else
     QVERIFY(!status->isVisible());
+#endif
 
     const QString artifactDir = qEnvironmentVariable("SNIPIN_TEST_ARTIFACTS");
     if (!artifactDir.isEmpty()) {
@@ -895,6 +901,15 @@ void UiRegressionTest::trayUsesApplicationIconUnlessCustomized()
     config.setValue(QStringLiteral("interface/trayIconPath"), path);
     tray.refreshIcon();
     QCOMPARE(systemTray->icon().pixmap(16, 16).toImage().pixelColor(0, 0), QColor(Qt::red));
+#ifdef Q_OS_MACOS
+    QFile broken(directory.filePath("unreadable.png"));
+    QVERIFY(broken.open(QIODevice::WriteOnly));
+    broken.write("invalid");
+    broken.close();
+    config.setValue(QStringLiteral("interface/trayIconPath"), broken.fileName());
+    tray.refreshIcon();
+    QCOMPARE(systemTray->icon().pixmap(16, 16).toImage(), icon.toImage());
+#endif
 }
 
 void UiRegressionTest::trayContextMenuMatchesReference()

@@ -28,7 +28,7 @@ void releaseObject(id object)
 
 } // namespace
 
-core::OcrResult recognizeWithMacVision(const QImage &image, const QString &language)
+core::OcrResult recognizeWithMacVision(const QImage &image, const QString &language, bool wordBoxes)
 {
     if (image.isNull())
         return {false, {}, QStringLiteral("没有可识别的图像")};
@@ -67,11 +67,24 @@ core::OcrResult recognizeWithMacVision(const QImage &image, const QString &langu
                         if (!recognized.text.isEmpty())
                             recognized.text += QChar('\n');
                         const QString text = qStringFromNSString(candidate.string);
-                        const CGRect box = observation.boundingBox;
-                        recognized.boxes.append({QRectF(box.origin.x * image.width(),
-                            (1 - box.origin.y - box.size.height) * image.height(),
-                            box.size.width * image.width(), box.size.height * image.height()),
-                            recognized.text.size(), text.size(), int(recognized.boxes.size())});
+                        const int line = int(recognized.boxes.size());
+                        const auto addBox = ^(CGRect box, NSRange range) {
+                            recognized.boxes.append({QRectF(box.origin.x * image.width(),
+                                (1 - box.origin.y - box.size.height) * image.height(),
+                                box.size.width * image.width(), box.size.height * image.height()),
+                                recognized.text.size() + qsizetype(range.location), qsizetype(range.length), line});
+                        };
+                        const NSRange all = NSMakeRange(0, candidate.string.length);
+                        if (wordBoxes) {
+                            [candidate.string enumerateSubstringsInRange:all options:NSStringEnumerationByWords
+                                usingBlock:^(NSString *, NSRange range, NSRange, BOOL *) {
+                                    VNRectangleObservation *box = [candidate boundingBoxForRange:range error:nil];
+                                    if (box)
+                                        addBox(box.boundingBox, range);
+                                }];
+                        } else {
+                            addBox(observation.boundingBox, all);
+                        }
                         recognized.text += text;
                     }
                 }

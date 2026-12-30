@@ -171,6 +171,18 @@ HotkeySpec parseHotkey(const QString &text)
     {
         switch (base)
         {
+        case Qt::Key_Comma: result.key = kVK_ANSI_Comma; break;
+        case Qt::Key_Period: result.key = kVK_ANSI_Period; break;
+        case Qt::Key_Slash: result.key = kVK_ANSI_Slash; break;
+        case Qt::Key_Backslash: result.key = kVK_ANSI_Backslash; break;
+        case Qt::Key_Semicolon: result.key = kVK_ANSI_Semicolon; break;
+        case Qt::Key_Apostrophe: result.key = kVK_ANSI_Quote; break;
+        case Qt::Key_BracketLeft: result.key = kVK_ANSI_LeftBracket; break;
+        case Qt::Key_BracketRight: result.key = kVK_ANSI_RightBracket; break;
+        case Qt::Key_QuoteLeft: result.key = kVK_ANSI_Grave; break;
+        case Qt::Key_Equal: result.key = kVK_ANSI_Equal; break;
+        case Qt::Key_Minus: result.key = kVK_ANSI_Minus; break;
+        case Qt::Key_Backspace: result.key = kVK_Delete; break;
         case Qt::Key_Space:
             result.key = kVK_Space;
             break;

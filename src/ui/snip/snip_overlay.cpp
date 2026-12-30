@@ -1265,7 +1265,11 @@ void SnipOverlay::keyPressEvent(QKeyEvent *event)
         return;
     }
 
+#ifdef Q_OS_MACOS
+    if (!m_printShortcut.isEmpty() && event->keyCombination() == m_printShortcut[0])
+#else
     if (event->key() == Qt::Key_P && event->modifiers() == snipin::platform::primaryModifier())
+#endif
     {
         printSelection();
         return;

@@ -200,7 +200,13 @@ set(SNIPIN_UI_SOURCES
 if(WIN32)
     list(APPEND SNIPIN_PLATFORM_SOURCES src/platform/windows/windows_ocr.cpp)
 elseif(APPLE)
+    list(REMOVE_ITEM SNIPIN_CORE_SOURCES src/core/recognition/barcode_service.cpp)
+    list(APPEND SNIPIN_CORE_SOURCES src/platform/macos/barcode_service.mm)
+    list(REMOVE_ITEM SNIPIN_PLATFORM_SOURCES
+        src/platform/speech.cpp src/platform/windows/selection_monitor.cpp)
     list(APPEND SNIPIN_PLATFORM_SOURCES
+        src/platform/macos/speech.cpp
+        src/platform/macos/selection_monitor.mm
         src/platform/macos/vision_ocr.mm
         src/platform/macos/system.mm
     )
@@ -355,6 +361,11 @@ qt_add_library(snipin_core STATIC
 )
 target_include_directories(snipin_core PUBLIC src)
 target_link_libraries(snipin_core PUBLIC Qt6::Core Qt6::Gui Qt6::Network Qt6::Sql)
+if(APPLE)
+    target_link_libraries(snipin_core PRIVATE "-framework Vision" "-framework Foundation" "-framework CoreGraphics")
+    set_source_files_properties(src/platform/macos/barcode_service.mm
+        src/platform/macos/selection_monitor.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+endif()
 
 qt_add_library(snipin_platform STATIC
     ${SNIPIN_PLATFORM_SOURCES}
@@ -639,6 +650,12 @@ if(BUILD_TESTING)
         snipin_apply_compile_options(macos_platform_test)
         add_test(NAME macos_platform_test COMMAND macos_platform_test)
         set_tests_properties(macos_platform_test PROPERTIES TIMEOUT 30)
+
+        qt_add_executable(snipin_macos_functional_tests tests/macos_functional_test.mm)
+        target_link_libraries(snipin_macos_functional_tests PRIVATE snipin_app Qt6::Test "-framework CoreImage")
+        set_source_files_properties(tests/macos_functional_test.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+        add_test(NAME macos_functional COMMAND snipin_macos_functional_tests)
+        set_tests_properties(macos_functional PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
 
         qt_add_executable(snipin_macos_scroll_tests tests/macos_scroll_capture_test.mm)
         target_link_libraries(snipin_macos_scroll_tests PRIVATE snipin_ui Qt6::Test)

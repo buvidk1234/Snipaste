@@ -161,7 +161,9 @@ void startMacScrollInputMonitor(QObject *receiver, const QRect &globalSelection)
             if (qAbs(delta.x()) >= 4 || qAbs(delta.y()) >= 4)
                 state->dragged = true;
         }
-        const bool wheel = event.type == NSEventTypeScrollWheel && insideSelection;
+        // Gesture end and horizontal-only events have no vertical direction.
+        const bool wheel = event.type == NSEventTypeScrollWheel && insideSelection
+            && event.scrollingDeltaY != 0;
         const bool dragRelease = event.type == NSEventTypeLeftMouseUp && state->dragged;
         if (wheel || dragRelease) {
             int direction = 0;

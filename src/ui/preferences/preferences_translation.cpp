@@ -73,7 +73,11 @@ QWidget *PreferencesDialog::createTranslationPage(QWidget *parent)
     hover->setChecked(m_config.value("translation/hover", false).toBool());
     groupLayout->addWidget(selection);
     groupLayout->addWidget(hover);
+#ifdef Q_OS_MACOS
+    groupLayout->addWidget(makeHint("允许辅助功能后可直接读取选中文字。悬停或无法读取时改用本地 OCR，需要录屏权限。", group));
+#else
     groupLayout->addWidget(makeHint("无法直接读取选区时，悬停或点击浮标才模拟复制。悬停取词可使用本地 OCR。", group));
+#endif
 
     auto *form = new QFormLayout;
     form->setContentsMargins(0, 4, 0, 0);

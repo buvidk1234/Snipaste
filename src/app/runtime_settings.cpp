@@ -76,6 +76,9 @@ void applyPasteSettings(const snipin::core::ConfigStore &config, snipin::ui::Pas
     pasteManager.setDefaultOpacity(configuredPasteOpacity(config));
     ui::PasteWindowSettings windows;
     windows.shadowEnabled = config.value(QStringLiteral("paste/shadow"), true).toBool();
+#ifdef Q_OS_MACOS
+    windows.shadowColor = parseColorSpec(config.value("paste/shadowColor").toString(), windows.shadowColor);
+#endif
     windows.resizeEnabled = !config.value(QStringLiteral("paste/disable_frame_resize"), false).toBool();
     pasteManager.setMagneticAttachThreshold(
         config

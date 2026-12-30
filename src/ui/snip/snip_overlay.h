@@ -5,6 +5,9 @@
 #include <QColor>
 #include <QElapsedTimer>
 #include <QImage>
+#ifdef Q_OS_MACOS
+#include <QKeySequence>
+#endif
 #include <QList>
 #include <QPointer>
 #include <QRect>
@@ -48,6 +51,9 @@ class SnipOverlay final : public QWidget
     friend class SnipBorderOverlay;
     friend class ScrollCaptureOverlay;
     friend class MacScrollCaptureTest;
+#ifdef Q_OS_MACOS
+    friend class MacFunctionalTest;
+#endif
     friend class ::ApplicationControllerTest;
 
   public:
@@ -130,6 +136,9 @@ class SnipOverlay final : public QWidget
     // 0 = always copy images as files, 1 = only the copy-as-file shortcut,
     // 2 = copy image data.  These values match output/copyAsFileMode.
     void setClipboardOutputHandled(bool handled) { m_clipboardOutputHandled = handled; }
+#ifdef Q_OS_MACOS
+    void setPrintShortcut(const QKeySequence &sequence) { m_printShortcut = sequence; }
+#endif
     void setCopyAsFileMode(int mode) { m_copyAsFileMode = mode >= 0 && mode <= 2 ? mode : 2; }
     void setQuickSaveDirectory(const QString &directory) { m_quickSaveDirectory = directory; }
     // Output settings are supplied by the application when a capture session
@@ -333,6 +342,9 @@ class SnipOverlay final : public QWidget
     bool m_refreshing = false;
     bool m_autoCopy = false;
     bool m_clipboardOutputHandled = false;
+#ifdef Q_OS_MACOS
+    QKeySequence m_printShortcut = QKeySequence::Print;
+#endif
     int m_copyAsFileMode = 2;
     bool m_captureCursor = false;
     QRect m_initialSelection;

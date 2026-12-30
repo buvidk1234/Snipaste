@@ -37,6 +37,14 @@ struct ScrollCaptureSession final : QObject
         }
     }
 
+#ifdef Q_OS_MACOS
+    bool outputReady() const
+    {
+        return !stitcher.size().isEmpty() && !busy && !inputPending
+            && !manualTimer.isActive() && !matchRetryCount;
+    }
+#endif
+
     core::VerticalScrollStitcher stitcher;
     QPointer<QScreen> screen;
     QRect globalSelection;
