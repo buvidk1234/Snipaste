@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.28)
 
 project(snipin
-    VERSION 0.1.11
+    VERSION 0.1.12
     DESCRIPTION "Open source screenshot, pin and annotation tool"
     LANGUAGES CXX
 )
