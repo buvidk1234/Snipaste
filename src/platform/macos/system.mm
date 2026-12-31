@@ -135,6 +135,15 @@ bool setMacWindowCollectionBehavior(quintptr nativeId, bool enabled)
     }
 }
 
+void raiseMacCaptureOverlay(quintptr nativeId)
+{
+    if (!nativeId || QGuiApplication::platformName() != QStringLiteral("cocoa"))
+        return;
+
+    NSView *view = (__bridge NSView *)(void *)nativeId;
+    view.window.level = NSStatusWindowLevel + 1;
+}
+
 void startMacScrollInputMonitor(QObject *receiver, const QRect &globalSelection)
 {
     stopMacScrollInputMonitor(receiver);

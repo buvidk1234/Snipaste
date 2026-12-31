@@ -76,6 +76,8 @@ class MacScrollCaptureTest final : public QObject
 
 private slots:
     void initTestCase();
+    void screenEdgeSelectionKeepsToolbarsInReach_data();
+    void screenEdgeSelectionKeepsToolbarsInReach();
     void cancelCleansWindowsAndAllowsAnotherSession();
     void focusLossKeepsScrollSessionAlive();
     void captureFailureKeepsControlsAndFinishCleansSession();
@@ -93,6 +95,48 @@ void MacScrollCaptureTest::initTestCase()
         QSKIP("This lifecycle test requires the Cocoa platform plugin.");
     QApplication::setQuitOnLastWindowClosed(false);
     QVERIFY(QGuiApplication::primaryScreen());
+}
+
+void MacScrollCaptureTest::screenEdgeSelectionKeepsToolbarsInReach_data()
+{
+    const QSize size = QGuiApplication::primaryScreen()->size();
+    QTest::addColumn<QSize>("selectionSize");
+    QTest::newRow("menu-bar") << QSize(size.width(), 24);
+    QTest::newRow("full-screen") << size;
+}
+
+void MacScrollCaptureTest::screenEdgeSelectionKeepsToolbarsInReach()
+{
+    QFETCH(QSize, selectionSize);
+    auto *screen = QGuiApplication::primaryScreen();
+    std::unique_ptr<SnipOverlay> overlay(SnipOverlay::createPrepared(screen));
+    // Exercise the native window without capturing the user's desktop.
+    overlay->setWindowOpacity(0);
+    overlay->m_captureActive = true;
+    overlay->m_screenGeometry = screen->geometry();
+    overlay->m_background = QImage(screen->size(), QImage::Format_RGB32);
+    overlay->m_background.fill(Qt::white);
+    QPainter(&overlay->m_background).fillRect(0, 0, screen->size().width(), 1, Qt::blue);
+    overlay->m_cleanBackground = overlay->m_background;
+    overlay->m_selection = QRect(QPoint(), selectionSize);
+    overlay->setDetectionOptions(false, false, false);
+    overlay->show();
+
+    NSView *view = (__bridge NSView *)(void *)overlay->winId();
+    QTRY_VERIFY_WITH_TIMEOUT(view.window.visible, 3000);
+    QTRY_VERIFY_WITH_TIMEOUT(view.window.level > NSStatusWindowLevel, 3000);
+    QCOMPARE(overlay->geometry(), screen->geometry());
+    const auto image = overlay->selectionImage();
+    QCOMPARE(image.size(), selectionSize);
+    QCOMPARE(image.pixelColor(0, 0), QColor(Qt::blue));
+
+    const QRect available = screen->availableGeometry().translated(-screen->geometry().topLeft());
+    for (const auto *name : {"captureToolbar", "captureSizeToolbar"}) {
+        auto *bar = overlay->findChild<QFrame *>(QString::fromLatin1(name));
+        QVERIFY(bar && bar->isVisible());
+        QVERIFY2(available.contains(bar->geometry()), name);
+    }
+    overlay->close();
 }
 
 bool MacScrollCaptureTest::showTargetWindow(QWidget &target)

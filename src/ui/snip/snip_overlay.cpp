@@ -41,6 +41,10 @@
 #include <algorithm>
 #include <cmath>
 
+#ifdef Q_OS_MACOS
+#include "platform/macos/system.h"
+#endif
+
 #ifdef Q_OS_WIN
 #include <windows.h>
 
@@ -1354,6 +1358,7 @@ void SnipOverlay::showEvent(QShowEvent *event)
         if (generation != m_sessionGeneration || !m_captureActive ||
             m_scroll || !isVisible())
             return;
+        platform::raiseMacCaptureOverlay(winId());
         raise();
         activateWindow();
     });
@@ -1735,7 +1740,23 @@ void SnipOverlay::updateToolbarGeometry()
 
     updateSizeToolbar();
     m_toolbar->adjustSize();
+#ifdef Q_OS_MACOS
+    // Let the selection span the display while keeping both toolbars
+    // clear of the menu bar, camera housing and Dock.
+    QRect toolbarArea = rect();
+    QScreen *screen = QGuiApplication::screenAt(mapToGlobal(m_selection.center()));
+    if (!screen && windowHandle())
+        screen = windowHandle()->screen();
+    if (screen) {
+        const QRect available = screen->availableGeometry();
+        const QRect local = QRect(mapFromGlobal(available.topLeft()), available.size()).intersected(rect());
+        if (!local.isEmpty())
+            toolbarArea = local;
+    }
+    const auto layout = calculateToolbarLayout(toolbarArea, m_selection, m_toolbar->size(), 6, m_sizeToolbar->size());
+#else
     const auto layout = calculateToolbarLayout(rect(), m_selection, m_toolbar->size(), 6, m_sizeToolbar->size());
+#endif
     m_sizeToolbar->move(layout.sizeBar.topLeft());
     m_sizeToolbar->show();
     m_sizeToolbar->raise();
